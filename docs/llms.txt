@@ -268,6 +268,20 @@ shape2d.ToDXF(path, cells)   shape2d.ToSVG(path, cells)   shape2d.ToPNG(path, w,
 
 Render time scales as cells cubed. Iterate at 1 to 2 cells/mm, finish a 50 mm bracket at 5, a 10 mm gear at 15 to 20. Tiny parts hit `solid.MinCells` (32) so a 1 mm sphere still renders.
 
+## Supports (`support` package)
+
+Fins are thin upright walls under an overhang, a small gap off the part and tied to it by a few tines, so they snap off. They make it cheap to print a part leaning over, with its layers across the load instead of along it. The part is supported as it stands: minimum Z is the plate, so rotate into the print frame first.
+
+```go
+leaning := hook.RotateY(35).ZeroZ()
+support.SaveSTL(leaning, "hook.stl", 6, support.FinOptions{})   // part and fins in one file, fins a separate shell; the gap is exact at any density
+fins := support.Fins(leaning, support.FinOptions{Spacing: 8})    // the fins alone as a solid; nil when nothing overhangs past MaxDeg
+support.WithFins(leaning, support.FinOptions{})                  // one solid; the 0.2 mm gap only survives a render finer than 10 cells/mm
+support.STLFile("in.stl", "out.stl", 8, support.FinOptions{})    // an existing STL: its triangles kept, fins appended; returns an error
+```
+
+`go run github.com/snowbldr/fluent-sdfx/tools/support-stl part.stl` does the last one from the command line. Defaults: fins every 5 mm along X (`Direction` turns them), 0.8 thick, 0.2 gap, a 0.6 tine every 5 mm, a 1.6 mm foot on the plate, faces over 45 degrees from vertical. Fins have no bridge detection: a hole's flat ceiling gets fins like any other.
+
 ## Traps, ranked by what they have cost
 
 Each of these has produced a wrong part in the record this file comes from.

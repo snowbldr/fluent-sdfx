@@ -728,6 +728,17 @@ Functions:
 `validate.WallReport` — WallReport is the thinnest material run MinWall found: its thickness in mm, the interior sample point it was measured through, the axis it was measured along, and how many interior points were sampled.
 - `.String() string` — String returns the one-line report, e.g.
 
+### support — Print supports: fins under overhangs, for a solid or an existing STL.
+
+Functions:
+- `support.Fins(part *solid.Solid, o FinOptions) *solid.Solid` — Fins returns the fins that support part, as one solid separate from it, or nil when nothing overhangs past the threshold.
+- `support.MeshFins(tris []*mesh.Triangle3, o FinOptions) *solid.Solid` — MeshFins returns the fins that support a closed triangle mesh, or nil when nothing overhangs past the threshold.
+- `support.STLFile(in, out string, cellsPerMM float64, o FinOptions) error` — STLFile reads the STL at in, adds fins under its overhangs and writes both to out.
+- `support.SaveSTL(part *solid.Solid, path string, cellsPerMM float64, o FinOptions)` — SaveSTL renders part to an STL file with its fins as a separate shell beside it, each meshed at cellsPerMM.
+- `support.WithFins(part *solid.Solid, o FinOptions) *solid.Solid` — WithFins returns part with its fins added, or part itself when it needs none.
+
+`support.FinOptions` — FinOptions controls fin generation.
+
 ### render — Output formats and renderer constructors.
 
 Constants and variables:
