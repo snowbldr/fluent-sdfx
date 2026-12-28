@@ -120,6 +120,17 @@ The audit is the one from the source project, exactly: a downward face fails whe
 
 `RequireMaxOverhang` and `OverhangArea` remain for the simple mesh-level version.
 
+## Will it stand up
+
+```go
+bal := validate.Balance(part, 5)             // bal.Center, bal.Base, bal.TipDeg, bal.Toward, bal.Stands()
+validate.RequireStable(t, part, 5, 10)       // stands, and takes a 10° lean in any direction
+```
+
+Put the part in the pose it will sit in first. A part goes over when its centre of gravity passes outside the outline of its ground contact, stretched tight round the contact points: a table is as steady as the rectangle between its feet. `TipDeg` is the smallest lean that does it, `Toward` is the way it goes, and zero or less means it falls on its own. `CenterOfGravity` gives the point alone, from any closed mesh.
+
+The material is taken as solid and even. Sparse infill moves the real centre of gravity toward the skin, so leave a margin, and weigh a hollow or weighted part by hand.
+
 ## Regression guards
 
 ```go

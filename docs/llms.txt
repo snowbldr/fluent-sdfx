@@ -342,6 +342,10 @@ validate.RequireSweepBlocked(t, flippedKey, socket, validate.LinearPoses(v3.Z(-1
 validate.RequireOverhangArea(t, part.RotateX(90), 8, validate.OverhangOptions{MaxDeg: 45}, 2.0)
 validate.RequireStandsOn(t, part, 0, 0.01)
 
+// Balance, in the pose it will sit in: centre of gravity (solid, even material) and the smallest lean that tips it over.
+bal := validate.Balance(part, 5)                                 // bal.Center, bal.TipDeg, bal.Toward, bal.Stands()
+validate.RequireStable(t, part, 5, 10)                           // stands, and takes a 10° lean any way
+
 // Moldability along a draw direction: can a mold half pull away from this?
 // The direction is an argument, so a part is scored along candidates without being rotated.
 rep := validate.Moldability(part, v3.Z(1), 5, validate.MoldOptions{})

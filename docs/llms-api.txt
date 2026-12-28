@@ -621,6 +621,9 @@ Constants and variables:
 
 Functions:
 - `validate.At(s *solid.Solid, p v3.Vec) float64` — At returns the signed distance field of s at p: negative inside material, positive in air, zero on the surface.
+- `validate.Balance(s *solid.Solid, cellsPerMM float64) BalanceReport` — Balance meshes s at cellsPerMM and reports its centre of gravity, the base it rests on and the smallest lean that tips it over, in the current frame with Z up.
+- `validate.BalanceMesh(tris []mesh.Triangle3) BalanceReport` — BalanceMesh is Balance for a mesh that is already rendered, which must be watertight.
+- `validate.CenterOfGravity(tris []mesh.Triangle3) v3.Vec` — CenterOfGravity returns the centre of gravity of a closed mesh, taking the material as solid and even.
 - `validate.ChangedRegion(a, b *solid.Solid, cellsPerMM, tol float64) (v3.Box, int)` — ChangedRegion returns the bounding box of every surface point of either solid (sampled at cellsPerMM) at which the other solid's field exceeds tol in magnitude — that is, where a and b actually differ — together with the number of such points.
 - `validate.Clearance(a, b *solid.Solid, cellsPerMM float64) Gap` — Clearance samples a's surface at cellsPerMM and reads b's signed field at every one of those points: Min is the worst clearance in mm (negative means a penetrates b).
 - `validate.ClearanceIn(a, b *solid.Solid, region v3.Box, cellsPerMM float64) Gap` — ClearanceIn is Clearance restricted to the surface points of a that lie inside region (an axis-aligned box in world coordinates) — the way to ask about one feature of a big part without meshing it differently.
@@ -668,6 +671,7 @@ Functions:
 - `validate.RequireOverhangArea(t testing.TB, s *solid.Solid, cellsPerMM float64, o OverhangOptions, areaBudget float64)` — RequireOverhangArea logs the audit and fails the test when the unsupported over-threshold area exceeds areaBudget (mm²).
 - `validate.RequireProbes(t testing.TB, s *solid.Solid, probes []Probe)` — RequireProbes evaluates probes against s, logs one report line per probe plus an "N/M probes passed" summary, and calls t.Errorf for every probe whose material state (or margin) was wrong.
 - `validate.RequireProbesIn(t testing.TB, solids map[string]*solid.Solid, probes []NamedProbe)` — RequireProbesIn evaluates a multi-solid probe table, logs one report line per probe plus an "N/M probes passed" summary, and calls t.Errorf for every failure.
+- `validate.RequireStable(t testing.TB, s *solid.Solid, cellsPerMM, minTipDeg float64)` — RequireStable fails the test unless s stands in its current frame and takes a lean of at least minTipDeg in every direction before it goes over.
 - `validate.RequireStandsOn(t testing.TB, s *solid.Solid, z, tol float64)` — RequireStandsOn calls t.Errorf unless the minimum Z of s's bounding box is within tol mm of z — the print-plate assertion, normally z = 0, that catches a part left floating or sunk after a transform.
 - `validate.RequireSweepBlocked(t testing.TB, moving, fixed *solid.Solid, poses []Pose, cellsPerMM, atLeast float64)` — RequireSweepBlocked fails the test unless the moving body collides with the fixed body by at least atLeast mm somewhere in the motion (r.Min <= -atLeast).
 - `validate.RequireSweepClear(t testing.TB, moving, fixed *solid.Solid, poses []Pose, cellsPerMM, minClear float64)` — RequireSweepClear fails the test unless the moving body stays at least minClear mm away from the fixed body at every pose (r.Min >= minClear).
@@ -685,6 +689,10 @@ Functions:
 - `validate.Vertices(tris []mesh.Triangle3) []v3.Vec` — Vertices returns the deduplicated vertices of a triangle mesh.
 - `validate.Volume(tris []mesh.Triangle3) float64` — Volume returns the enclosed volume in mm³, computed as the sum of signed tetrahedron volumes from the origin.
 - `validate.WallThickness(s *solid.Solid, p, dir v3.Vec, max float64) (float64, bool)` — WallThickness measures the material run (mm) through p along ±dir: p must be inside material (At < 0), and the result is the distance between the two surfaces found within max mm either side.
+
+`validate.BalanceReport` — BalanceReport says how a part stands on its lowest point, in the solid's current frame with Z up.
+- `.Stands() bool` — Stands reports whether the part stays up when let go: its centre of gravity is over its base.
+- `.String() string` — String renders the report as one test-log line.
 
 `validate.Gap` — Gap describes how one solid's surface sits relative to another solid's field: every sampled value is the second solid's signed field (mm) at a surface point of the first.
 - `.String() string` — String renders the gap as one test-log line: worst and best readings with the points they occurred at, plus the median and 95th percentile.
