@@ -19,9 +19,9 @@ func main() {
 
 	leaning := hook.RotateY(35).ZeroZ()
 
-	// The part and its fins in one file, the fins a separate shell.
+	// The part and its supports in one file, the supports separate shells.
 	support.SaveSTL(leaning, "hook.stl", 6, support.FinOptions{})
 
-	// Or the fins on their own, to load as a second object in the slicer.
-	support.Fins(leaning, support.FinOptions{}).STL("hook-fins.stl", 8)
+	// Or the supports on their own, to load as a second object in the slicer.
+	support.SaveFinsSTL(leaning, "hook-fins.stl", support.FinOptions{})
 }

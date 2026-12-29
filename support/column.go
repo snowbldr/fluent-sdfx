@@ -74,6 +74,7 @@ func fieldColumn(part *solid.Solid, zStep float64) column {
 type meshGrid struct {
 	tris     []*sdf.Triangle3
 	nz       []float64 // unit normal z of each triangle
+	shell    []int32   // which closed surface each triangle belongs to
 	minX     float64
 	minY     float64
 	cell     float64
@@ -99,6 +100,7 @@ func newMeshGrid(tris []*sdf.Triangle3) *meshGrid {
 	g.ny = clampInt(int(math.Ceil(size.Y/cell)), 1, meshMaxGrid)
 	g.cell = math.Max(math.Max(size.X/float64(g.nx), size.Y/float64(g.ny)), 1e-9)
 	g.buckets = make([][]int32, g.nx*g.ny)
+	g.shell = shells(tris)
 	for i, t := range tris {
 		n := t[1].Sub(t[0]).Cross(t[2].Sub(t[0]))
 		l := n.Length()
@@ -131,12 +133,50 @@ func clampInt(v, lo, hi int) int {
 	return v
 }
 
+// shells labels each triangle with the connected surface it is part of:
+// triangles that share a vertex, to within a micron, are one shell.
+func shells(tris []*sdf.Triangle3) []int32 {
+	type key [3]int64
+	parent := make([]int32, 0, len(tris)/2)
+	var find func(i int32) int32
+	find = func(i int32) int32 {
+		for parent[i] != i {
+			parent[i] = parent[parent[i]]
+			i = parent[i]
+		}
+		return i
+	}
+	ids := make(map[key]int32, len(tris)/2)
+	vert := func(x, y, z float64) int32 {
+		k := key{int64(math.Round(x * 1e6)), int64(math.Round(y * 1e6)), int64(math.Round(z * 1e6))}
+		id, ok := ids[k]
+		if !ok {
+			id = int32(len(parent))
+			ids[k] = id
+			parent = append(parent, id)
+		}
+		return id
+	}
+	first := make([]int32, len(tris))
+	for i, t := range tris {
+		a, b, c := find(vert(t[0].X, t[0].Y, t[0].Z)), find(vert(t[1].X, t[1].Y, t[1].Z)), find(vert(t[2].X, t[2].Y, t[2].Z))
+		parent[b], parent[c] = a, a
+		first[i] = a
+	}
+	out := make([]int32, len(tris))
+	for i := range tris {
+		out[i] = find(first[i])
+	}
+	return out
+}
+
 // column is the exact crossing of a vertical line with the mesh. Each
 // crossing counts in or out by its triangle's facing, so shells that overlap
 // (a part with fins already appended) read as one body.
 func (g *meshGrid) column(x, y float64) []span {
 	type hit struct {
 		z, nz float64
+		shell int32
 	}
 	var hits []hit
 	for _, ti := range g.buckets[g.iy(y)*g.nx+g.ix(x)] {
@@ -151,7 +191,7 @@ func (g *meshGrid) column(x, y float64) []span {
 		if w1 < 0 || w2 < 0 || w1+w2 > 1 {
 			continue
 		}
-		hits = append(hits, hit{a.Z + w1*(b.Z-a.Z) + w2*(c.Z-a.Z), g.nz[ti]})
+		hits = append(hits, hit{a.Z + w1*(b.Z-a.Z) + w2*(c.Z-a.Z), g.nz[ti], g.shell[ti]})
 	}
 	sort.Slice(hits, func(i, j int) bool { return hits[i].z < hits[j].z })
 	var out []span
@@ -159,7 +199,9 @@ func (g *meshGrid) column(x, y float64) []span {
 	depth := 0
 	for i, h := range hits {
 		// A line through a shared edge hits both neighbours at one point.
-		if i > 0 && h.z-hits[i-1].z < 1e-7 && (h.nz < 0) == (hits[i-1].nz < 0) {
+		// Two shells that meet in one plane (a fin and its foot, both on the
+		// plate) are two crossings.
+		if i > 0 && h.z-hits[i-1].z < 1e-7 && (h.nz < 0) == (hits[i-1].nz < 0) && h.shell == hits[i-1].shell {
 			continue
 		}
 		if h.nz < 0 {

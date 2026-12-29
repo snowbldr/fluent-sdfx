@@ -270,17 +270,27 @@ Render time scales as cells cubed. Iterate at 1 to 2 cells/mm, finish a 50 mm br
 
 ## Supports (`support` package)
 
-Fins are thin upright walls under an overhang, a small gap off the part and tied to it by a few tines, so they snap off. They make it cheap to print a part leaning over, with its layers across the load instead of along it. The part is supported as it stands: minimum Z is the plate, so rotate into the print frame first.
+Fins are thin upright walls under an overhang, a small gap off the part and tied to it by one-layer tines, so they snap off. They make it cheap to print a part leaning over, with its layers across the load instead of along it. The part is supported as it stands: minimum Z is the plate, so rotate into the print frame first. The rules follow the support-fins project (github.com/gittrahan/support-fins, docs/FIN-SPEC.md), which automates Slant3D's fin.
 
 ```go
 leaning := hook.RotateY(35).ZeroZ()
-support.SaveSTL(leaning, "hook.stl", 6, support.FinOptions{})   // part and fins in one file, fins a separate shell; the gap is exact at any density
-fins := support.Fins(leaning, support.FinOptions{Spacing: 8})    // the fins alone as a solid; nil when nothing overhangs past MaxDeg
-support.WithFins(leaning, support.FinOptions{})                  // one solid; the 0.2 mm gap only survives a render finer than 10 cells/mm
-support.STLFile("in.stl", "out.stl", 8, support.FinOptions{})    // an existing STL: its triangles kept, fins appended; returns an error
+support.SaveSTL(leaning, "hook.stl", 6, support.FinOptions{})            // part at 6 cells/mm, supports beside it as exact shells
+support.SaveFinsSTL(leaning, "hook-fins.stl", support.FinOptions{})      // the supports alone, to add as a second object in the slicer; false when none are needed
+support.STLFile("in.stl", "out.stl", support.FinOptions{})               // an existing STL: its triangles kept, supports appended; returns an error
+fins := support.Fins(leaning, support.FinOptions{LayerHeight: 0.16})     // the supports as a solid; nil when none are needed
+support.WithFins(leaning, support.FinOptions{})                          // one solid
 ```
 
-`go run github.com/snowbldr/fluent-sdfx/tools/support-stl part.stl` does the last one from the command line. Defaults: fins every 5 mm along X (`Direction` turns them), 0.8 thick, 0.2 gap, a 0.6 tine every 5 mm, a 1.6 mm foot on the plate, faces over 45 degrees from vertical. Fins have no bridge detection: a hole's flat ceiling gets fins like any other.
+Write files with `SaveSTL`, `SaveFinsSTL` or `STLFile`: they write the supports as exact triangles. Rendering the solid from `Fins` or `WithFins` needs about 20 cells/mm to keep the 0.2 mm tines and gap. `go run github.com/snowbldr/fluent-sdfx/tools/support-stl part.stl` runs `STLFile` from the command line.
+
+What it lays, by default:
+
+- Fins 0.6 thick, 9 mm apart, 1 mm inside a patch's edges. They run down the slope of a tilted face, along the shorter side of a level one, and as spokes under a dome. A fin carries on up to 3 mm past the end of its overhang.
+- A 0.2 gap above every fin, and below it where it stands on the part. On the plate a fin gets a 0.6 mm flange that widens with its height (1.6 to 3 mm each side); one under 1.5 mm tall gets a thin wide brim.
+- Tines: one layer tall (`LayerHeight`, default 0.2; set it to the print's), 0.5 wide, level, reaching sideways to the part. 2 mm apart within 8 mm of a fin's ends, 4 mm between. Only a sloping face takes them. Under a level ceiling there are none and the ceiling bridges onto the fins.
+- A bed pad, one layer thick, round a part that touches the plate over less than 60 mm2 (a part tipped onto an edge). `PadMargin: -1` leaves it out.
+
+Left out on purpose: a fin on the plate shorter than 6 mm (4 or 3 as a last resort), and any overhang under 12 mm2, which is left to bridge. Not carried over from support-fins: wedges under faces that lean less than 45 degrees, curved fins along a narrow band, sway braces, gussets, the fill pass, and small-hole detection (a hole's flat ceiling gets fins like any other).
 
 ## Traps, ranked by what they have cost
 

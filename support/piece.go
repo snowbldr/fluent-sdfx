@@ -1,0 +1,186 @@
+package support
+
+import (
+	"math"
+
+	"github.com/snowbldr/fluent-sdfx/shape"
+	"github.com/snowbldr/fluent-sdfx/solid"
+	v2 "github.com/snowbldr/fluent-sdfx/vec/v2"
+	v3 "github.com/snowbldr/fluent-sdfx/vec/v3"
+	"github.com/snowbldr/sdfx/sdf"
+)
+
+// section is one cut across a piece's outline: its low edge at (al, bl) and
+// its high edge at (ah, bh). The two a's differ only where an end leans (a
+// tine's end follows the part's surface).
+type section struct {
+	al, bl, ah, bh float64
+}
+
+// piece is one closed solid of a support: an outline drawn as sections
+// along a, pushed through a thickness. Everything a support is made of (a
+// wall, a foot, a tine, a pad strip) is one, so it can be written as exact
+// triangles for a mesh or as a solid for a field, from the same numbers.
+//
+// An upright piece has its outline in (a, z) and its thickness across,
+// centred on the line through o at ang. A flat piece has its outline in
+// (a, across) and its thickness from z0 to z1.
+type piece struct {
+	o      v2.Vec  // world XY of a = 0, across = 0
+	ang    float64 // radians counter-clockwise from +X: the way a runs
+	secs   []section
+	flat   bool
+	half   float64 // upright: half the thickness across
+	z0, z1 float64 // flat: the vertical extent
+}
+
+// world maps a point of the outline (a, b) at depth e through the
+// thickness to world coordinates.
+func (p piece) world(a, b, e float64) v3.Vec {
+	c, s := math.Cos(p.ang), math.Sin(p.ang)
+	if p.flat {
+		return v3.XYZ(p.o.X+a*c-b*s, p.o.Y+a*s+b*c, e)
+	}
+	return v3.XYZ(p.o.X+a*c-e*s, p.o.Y+a*s+e*c, b)
+}
+
+func (p piece) depth() (float64, float64) {
+	if p.flat {
+		return p.z0, p.z1
+	}
+	return -p.half, p.half
+}
+
+// tris is the piece as a closed triangle shell, normals outward.
+func (p piece) tris() []*sdf.Triangle3 {
+	e0, e1 := p.depth()
+	var out []*sdf.Triangle3
+	tri := func(a, b, c v3.Vec) {
+		if a.Sub(b).Cross(c.Sub(b)).Length() < 1e-12 {
+			return // a section pinched to a point leaves no face
+		}
+		t := v3.Triangle3{a, b, c}.SDF()
+		out = append(out, &t)
+	}
+	quad := func(a, b, c, d v3.Vec) { tri(a, b, c); tri(a, c, d) }
+	lo := func(i int, e float64) v3.Vec { return p.world(p.secs[i].al, p.secs[i].bl, e) }
+	hi := func(i int, e float64) v3.Vec { return p.world(p.secs[i].ah, p.secs[i].bh, e) }
+	n := len(p.secs)
+	for i := 0; i+1 < n; i++ {
+		quad(lo(i, e0), lo(i+1, e0), hi(i+1, e0), hi(i, e0)) // one face of the outline
+		quad(lo(i, e1), hi(i, e1), hi(i+1, e1), lo(i+1, e1)) // the other
+		quad(lo(i, e0), lo(i, e1), lo(i+1, e1), lo(i+1, e0)) // along the low edge
+		quad(hi(i, e0), hi(i+1, e0), hi(i+1, e1), hi(i, e1)) // along the high edge
+	}
+	quad(lo(0, e0), hi(0, e0), hi(0, e1), lo(0, e1))         // first end
+	quad(lo(n-1, e0), lo(n-1, e1), hi(n-1, e1), hi(n-1, e0)) // last end
+	// The winding above is right for one handedness of (a, b, depth). Turn
+	// every face over if the shell came out inside out.
+	vol := 0.0
+	for _, t := range out {
+		vol += t[0].Dot(t[1].Cross(t[2]))
+	}
+	if vol < 0 {
+		for _, t := range out {
+			t[1], t[2] = t[2], t[1]
+		}
+	}
+	return out
+}
+
+// solid is the piece as a field.
+func (p piece) solid() *solid.Solid {
+	var pts []v2.Vec
+	add := func(a, b float64) {
+		q := v2.XY(a, b)
+		if n := len(pts); n > 0 && math.Hypot(pts[n-1].X-a, pts[n-1].Y-b) < 1e-9 {
+			return
+		}
+		pts = append(pts, q)
+	}
+	for _, s := range p.secs {
+		add(s.al, s.bl)
+	}
+	for i := len(p.secs) - 1; i >= 0; i-- {
+		add(p.secs[i].ah, p.secs[i].bh)
+	}
+	if n := len(pts); n > 1 && math.Hypot(pts[n-1].X-pts[0].X, pts[n-1].Y-pts[0].Y) < 1e-9 {
+		pts = pts[:n-1]
+	}
+	e0, e1 := p.depth()
+	s := shape.Polygon(pts).Extrude(e1 - e0)
+	if p.flat {
+		s = s.Translate(v3.Z((e0 + e1) / 2))
+	} else {
+		s = s.RotateX(90)
+	}
+	return s.RotateZ(p.ang * 180 / math.Pi).Translate(v3.XYZ(p.o.X, p.o.Y, 0))
+}
+
+func solidOf(pieces []piece) *solid.Solid {
+	if len(pieces) == 0 {
+		return nil
+	}
+	solids := make([]*solid.Solid, len(pieces))
+	for i, p := range pieces {
+		solids[i] = p.solid()
+	}
+	return solid.UnionAll(solids...)
+}
+
+func trisOf(pieces []piece) []*sdf.Triangle3 {
+	var out []*sdf.Triangle3
+	for _, p := range pieces {
+		out = append(out, p.tris()...)
+	}
+	return out
+}
+
+// thinSections drops the sections whose low and high edges both lie within
+// simplifyMM of the straight line between their kept neighbours.
+func thinSections(secs []section) []section {
+	if len(secs) < 3 {
+		return secs
+	}
+	keep := make([]bool, len(secs))
+	keep[0], keep[len(secs)-1] = true, true
+	var mark func(i, j int)
+	mark = func(i, j int) {
+		if j-i < 2 {
+			return
+		}
+		worst, at := 0.0, 0
+		for k := i + 1; k < j; k++ {
+			d := math.Max(
+				offLine(secs[i].al, secs[i].bl, secs[j].al, secs[j].bl, secs[k].al, secs[k].bl),
+				offLine(secs[i].ah, secs[i].bh, secs[j].ah, secs[j].bh, secs[k].ah, secs[k].bh))
+			if d > worst {
+				worst, at = d, k
+			}
+		}
+		if worst > simplifyMM {
+			keep[at] = true
+			mark(i, at)
+			mark(at, j)
+		}
+	}
+	mark(0, len(secs)-1)
+	var out []section
+	for i, s := range secs {
+		if keep[i] {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// offLine is the distance from (px, py) to the line through (ax, ay) and
+// (bx, by).
+func offLine(ax, ay, bx, by, px, py float64) float64 {
+	dx, dy := bx-ax, by-ay
+	l := math.Hypot(dx, dy)
+	if l == 0 {
+		return math.Hypot(px-ax, py-ay)
+	}
+	return math.Abs((px-ax)*dy-(py-ay)*dx) / l
+}

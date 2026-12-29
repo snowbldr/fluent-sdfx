@@ -739,11 +739,12 @@ Functions:
 ### support — Print supports: fins under overhangs, for a solid or an existing STL.
 
 Functions:
-- `support.Fins(part *solid.Solid, o FinOptions) *solid.Solid` — Fins returns the fins that support part, as one solid separate from it, or nil when nothing overhangs past the threshold.
-- `support.MeshFins(tris []*mesh.Triangle3, o FinOptions) *solid.Solid` — MeshFins returns the fins that support a closed triangle mesh, or nil when nothing overhangs past the threshold.
-- `support.STLFile(in, out string, cellsPerMM float64, o FinOptions) error` — STLFile reads the STL at in, adds fins under its overhangs and writes both to out.
-- `support.SaveSTL(part *solid.Solid, path string, cellsPerMM float64, o FinOptions)` — SaveSTL renders part to an STL file with its fins as a separate shell beside it, each meshed at cellsPerMM.
-- `support.WithFins(part *solid.Solid, o FinOptions) *solid.Solid` — WithFins returns part with its fins added, or part itself when it needs none.
+- `support.Fins(part *solid.Solid, o FinOptions) *solid.Solid` — Fins returns the supports for part as one solid separate from it: its fins and, where it touches the plate over little area, its bed pad.
+- `support.MeshFins(tris []*mesh.Triangle3, o FinOptions) *solid.Solid` — MeshFins returns the supports for a closed triangle mesh, or nil when it needs none.
+- `support.STLFile(in, out string, o FinOptions) error` — STLFile reads the STL at in, adds supports under its overhangs and writes both to out.
+- `support.SaveFinsSTL(part *solid.Solid, path string, o FinOptions) bool` — SaveFinsSTL writes the supports for part on their own, exactly, to load beside the part as a second object in the slicer.
+- `support.SaveSTL(part *solid.Solid, path string, cellsPerMM float64, o FinOptions)` — SaveSTL renders part to an STL file at cellsPerMM with its supports beside it as separate closed shells, which the slicer joins.
+- `support.WithFins(part *solid.Solid, o FinOptions) *solid.Solid` — WithFins returns part with its supports added, or part itself when it needs none.
 
 `support.FinOptions` — FinOptions controls fin generation.
 

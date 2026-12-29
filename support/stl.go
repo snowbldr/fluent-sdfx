@@ -13,20 +13,46 @@ import (
 	"github.com/snowbldr/sdfx/sdf"
 )
 
-// MeshFins returns the fins that support a closed triangle mesh, or nil
-// when nothing overhangs past the threshold. The mesh is read directly (a
-// vertical line against its triangles), never turned into a field, so the
-// fins follow the mesh exactly. The mesh's minimum Z is the build plate.
+// Fins returns the supports for part as one solid separate from it: its
+// fins and, where it touches the plate over little area, its bed pad. It
+// returns nil when the part needs none. Tines are one layer tall, so a
+// render of this solid needs about 20 cells per mm to keep them: to write a
+// file, use SaveSTL or SaveFinsSTL, which write the supports exactly.
+func Fins(part *solid.Solid, o FinOptions) *solid.Solid {
+	return solidOf(partFins(part, o))
+}
+
+func partFins(part *solid.Solid, o FinOptions) []piece {
+	o = o.resolved()
+	return build(fieldColumn(part, o.Resolution/5), part.Bounds().Box, o)
+}
+
+// WithFins returns part with its supports added, or part itself when it
+// needs none. The gap between fin and part only survives a render whose
+// cells are smaller than half the gap; SaveSTL keeps the supports a
+// separate shell at any density.
+func WithFins(part *solid.Solid, o FinOptions) *solid.Solid {
+	fins := Fins(part, o)
+	if fins == nil {
+		return part
+	}
+	return part.Union(fins)
+}
+
+// MeshFins returns the supports for a closed triangle mesh, or nil when it
+// needs none. The mesh is read directly (a vertical line against its
+// triangles), never turned into a field, so the fins follow the mesh
+// exactly. The mesh's minimum Z is the build plate.
 func MeshFins(tris []*mesh.Triangle3, o FinOptions) *solid.Solid {
 	raw := make([]*sdf.Triangle3, len(tris))
 	for i, t := range tris {
 		st := t.SDF()
 		raw[i] = &st
 	}
-	return meshFins(raw, o)
+	return solidOf(meshFins(raw, o))
 }
 
-func meshFins(tris []*sdf.Triangle3, o FinOptions) *solid.Solid {
+func meshFins(tris []*sdf.Triangle3, o FinOptions) []piece {
 	if len(tris) == 0 {
 		panic("support: the mesh has no triangles")
 	}
@@ -38,26 +64,38 @@ func meshFins(tris []*sdf.Triangle3, o FinOptions) *solid.Solid {
 	return build(g.column, v3.FromSDF(bb), o.resolved())
 }
 
-// SaveSTL renders part to an STL file with its fins as a separate shell
-// beside it, each meshed at cellsPerMM. The slicer joins the shells, and
-// the gap between them is exact whatever the density. Fins want at least 5
-// cells per mm to keep their tines.
+// SaveSTL renders part to an STL file at cellsPerMM with its supports
+// beside it as separate closed shells, which the slicer joins. The supports
+// are written as exact triangles, so the gap and the one-layer tines are
+// what the options say whatever the density.
 func SaveSTL(part *solid.Solid, path string, cellsPerMM float64, o FinOptions) {
 	tris := render.ToTriangles(part.SDF3, flrender.NewMarchingCubesOctreeParallel(solid.CellsFor(part, cellsPerMM)))
-	if fins := Fins(part, o); fins != nil {
-		tris = append(tris, finMesh(fins, cellsPerMM)...)
-	}
+	tris = append(tris, trisOf(partFins(part, o))...)
 	if err := writeSTL(path, tris); err != nil {
 		panic(err)
 	}
 }
 
-// STLFile reads the STL at in, adds fins under its overhangs and writes
+// SaveFinsSTL writes the supports for part on their own, exactly, to load
+// beside the part as a second object in the slicer. It writes nothing and
+// returns false when the part needs none.
+func SaveFinsSTL(part *solid.Solid, path string, o FinOptions) bool {
+	tris := trisOf(partFins(part, o))
+	if len(tris) == 0 {
+		return false
+	}
+	if err := writeSTL(path, tris); err != nil {
+		panic(err)
+	}
+	return true
+}
+
+// STLFile reads the STL at in, adds supports under its overhangs and writes
 // both to out. The part's own triangles are written back untouched and the
-// fins follow as a separate shell meshed at cellsPerMM. The file's minimum
-// Z is the build plate: orient it before calling. out may be the same path
-// as in, and a file that already has its fins gets no more.
-func STLFile(in, out string, cellsPerMM float64, o FinOptions) error {
+// supports follow as separate closed shells. The file's minimum Z is the
+// build plate: orient it before calling. out may be the same path as in,
+// and a file that already has its supports gets no more.
+func STLFile(in, out string, o FinOptions) error {
 	tris, err := render.LoadSTL(in)
 	if err != nil {
 		return fmt.Errorf("support: read %s: %w", in, err)
@@ -65,20 +103,7 @@ func STLFile(in, out string, cellsPerMM float64, o FinOptions) error {
 	if len(tris) == 0 {
 		return fmt.Errorf("support: %s has no triangles", in)
 	}
-	if fins := meshFins(tris, o); fins != nil {
-		tris = append(tris, finMesh(fins, cellsPerMM)...)
-	}
-	return writeSTL(out, tris)
-}
-
-// finDecimateMM is how far thinning the fin mesh may move its surface: a
-// twentieth of the default gap, so flat walls collapse to a few triangles
-// and neither the gap nor a tine's bite is eaten.
-const finDecimateMM = 0.01
-
-func finMesh(fins *solid.Solid, cellsPerMM float64) []*sdf.Triangle3 {
-	tris := render.ToTriangles(fins.SDF3, flrender.NewMarchingCubesOctreeParallel(solid.CellsFor(fins, cellsPerMM)))
-	return flrender.DecimateMesh(tris, 0.5, finDecimateMM)
+	return writeSTL(out, append(tris, trisOf(meshFins(tris, o))...))
 }
 
 // writeSTL writes to a temporary file beside path and renames it into
