@@ -58,6 +58,13 @@ func count(pieces []piece, is func(piece) bool) int {
 	return n
 }
 
+// shelf is a 10 x 24 x 20 post with a 40 x 24 x 4 cap out over one side of
+// it: a level overhang 30 long and 24 wide, too broad to be a band.
+func shelf() *solid.Solid {
+	post := solid.Box(v3.XYZ(10, 24, 20), 0).Translate(v3.XYZ(-15, 0, 10))
+	return post.Union(solid.Box(v3.XYZ(40, 24, 4), 0).Translate(v3.Z(22)))
+}
+
 // slab is a 40 x 20 x 4 plate leaning 30 degrees off level, one long edge on
 // the plate: its underside overhangs at 60 degrees and slopes along X.
 func slab() *solid.Solid {
@@ -65,23 +72,22 @@ func slab() *solid.Solid {
 }
 
 func TestLevelCeilingGetsFinsTheShortWayNineApart(t *testing.T) {
-	part := tee()
+	part := shelf()
 	fins := Fins(part, FinOptions{})
 	if fins == nil {
-		t.Fatal("a tee's arms overhang at 90 degrees and got no fins")
+		t.Fatal("a shelf overhangs at 90 degrees and got no fins")
 	}
-	// The cap's underside is level, 40 long and 20 wide, so fins run the 20
-	// and stand along the 40: 1 mm inside each end and no more than 9 apart,
-	// which is six places 7.6 apart. The two that would cross the stem leave
-	// 4.65 mm stubs each side of it, too short to stand, so four remain.
-	want := []float64{-19, -11.4, 11.4, 19}
-	for _, y := range []float64{0, -7.5} {
-		runs := insideRuns(fins, v3.XYZ(-22, y, 10), v3.X(0.01), 4400)
+	// The overhang is level, 30 along X and 24 along Y, so fins run the 24
+	// and stand along the 30: 1 mm inside each end and no more than 9 apart,
+	// which is five places 7 apart.
+	want := []float64{-9, -2, 5, 12, 19}
+	for _, y := range []float64{0, -9.5} {
+		runs := insideRuns(fins, v3.XYZ(-9.9, y, 10), v3.X(0.01), 3200)
 		if len(runs) != len(want) {
 			t.Fatalf("y=%v: %d fins along the cap, want %d: %v", y, len(runs), len(want), runs)
 		}
 		for i, r := range runs {
-			lo, hi := r[0]-22, r[1]-22
+			lo, hi := r[0]-9.9, r[1]-9.9
 			if w := hi - lo; math.Abs(w-0.6) > 0.03 {
 				t.Errorf("y=%v: fin at x=%.2f is %.3f thick, want 0.6", y, (lo+hi)/2, w)
 			}
@@ -203,7 +209,7 @@ func TestSlopedFaceGetsFinsDownTheSlopeWithOneLayerTines(t *testing.T) {
 }
 
 func TestFootOnlyOnThePlateAndGrowsWithHeight(t *testing.T) {
-	part := tee()
+	part := shelf()
 	fins := Fins(part, FinOptions{})
 	// The fin at x = 19 is 19.8 tall: its flange reaches 12 percent of that,
 	// 2.38 mm, each side, and is 0.6 tall.
@@ -485,24 +491,24 @@ func TestMeshColumnReadsACube(t *testing.T) {
 	}
 }
 
-func TestMeshFinsMatchAHandBuiltTee(t *testing.T) {
-	// The tee again, as two overlapping closed shells of triangles.
-	tris := append(cube(v3.XYZ(-5, -5, 0), v3.XYZ(5, 5, 21)), cube(v3.XYZ(-20, -10, 20), v3.XYZ(20, 10, 24))...)
+func TestMeshFinsMatchAHandBuiltShelf(t *testing.T) {
+	// The shelf again, as two overlapping closed shells of triangles.
+	tris := append(cube(v3.XYZ(-20, -12, 0), v3.XYZ(-10, 12, 21)), cube(v3.XYZ(-20, -12, 20), v3.XYZ(20, 12, 24))...)
 	fins := solidOf(meshFins(tris, FinOptions{}))
 	if fins == nil {
-		t.Fatal("a tee mesh got no fins")
+		t.Fatal("a shelf mesh got no fins")
 	}
-	part := tee()
+	part := shelf()
 	if d, at := closest(part, fins, 0.1); d < 0.2-0.01 || d > 0.2+0.1 {
 		t.Errorf("mesh fins come within %.3f mm of the part at %v, want the 0.2 gap", d, at)
 	}
-	if runs := insideRuns(fins, v3.XYZ(-22, 0, 10), v3.X(0.01), 4400); len(runs) != 4 {
-		t.Errorf("%d fins along the cap, want 4", len(runs))
+	if runs := insideRuns(fins, v3.XYZ(-9.9, 0, 10), v3.X(0.01), 3200); len(runs) != 5 {
+		t.Errorf("%d fins along the cap, want 5", len(runs))
 	}
 }
 
 func TestSTLFileKeepsThePartAndAddsSupportsOnce(t *testing.T) {
-	for name, part := range map[string]*solid.Solid{"tee": tee(), "slab": slab()} {
+	for name, part := range map[string]*solid.Solid{"tee": tee(), "slab": slab(), "leaning": leaning(30), "ball": solid.Sphere(10).ZeroZ()} {
 		dir := t.TempDir()
 		in, out := filepath.Join(dir, "part.stl"), filepath.Join(dir, "part-fins.stl")
 		part.STL(in, 4)
@@ -556,16 +562,17 @@ func TestSaveFinsSTLWritesOnlyTheSupports(t *testing.T) {
 	if SaveFinsSTL(solid.Box(v3.XYZ(20, 20, 10), 0).ZeroZ(), path, FinOptions{}) {
 		t.Errorf("a box on the plate needs no supports and a file was written")
 	}
-	if !SaveFinsSTL(tee(), path, FinOptions{}) {
-		t.Fatal("no supports written for a tee")
+	if !SaveFinsSTL(shelf(), path, FinOptions{}) {
+		t.Fatal("no supports written for a shelf")
 	}
 	tris, err := render.LoadSTL(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Four fins and their four feet, each a box: 12 triangles apiece.
-	if len(tris) != 8*12 {
-		t.Errorf("%d triangles, want 96: four fins and four feet", len(tris))
+	// Five fins and four feet (the fin a millimetre off the post has no room
+	// for one), each a box: 12 triangles apiece.
+	if len(tris) != 9*12 {
+		t.Errorf("%d triangles, want 108: five fins and four feet", len(tris))
 	}
 }
 
@@ -574,9 +581,9 @@ func TestWithFinsLeavesASupportedPartAlone(t *testing.T) {
 	if WithFins(box, FinOptions{}) != box {
 		t.Errorf("a part with no overhang came back changed")
 	}
-	part := tee()
+	part := shelf()
 	both := WithFins(part, FinOptions{})
-	if !validate.Inside(both, v3.XYZ(0, 0, 10)) || !validate.Inside(both, v3.XYZ(19, 0, 10)) {
+	if !validate.Inside(both, v3.XYZ(-15, 0, 10)) || !validate.Inside(both, v3.XYZ(19, 0, 10)) {
 		t.Errorf("WithFins is missing the part or its fins")
 	}
 }
@@ -610,5 +617,407 @@ func TestMeshColumnReadsShellsThatShareAPlane(t *testing.T) {
 	spans := newMeshGrid(tris).column(0.5, 5)
 	if len(spans) != 1 || spans[0].lo != 0 || spans[0].hi != 20 {
 		t.Errorf("read %v through a fin on its foot, want one span 0..20", spans)
+	}
+}
+
+// walls returns the fin walls among pieces, and each one's ends in plan.
+func walls(pieces []piece) (out []piece, ends [][2]v3.Vec) {
+	for _, p := range pieces {
+		if isWall(p) {
+			a, b := p.secs[0], p.secs[len(p.secs)-1]
+			out, ends = append(out, p), append(ends, [2]v3.Vec{p.world(a.al, 0, 0), p.world(b.al, 0, 0)})
+		}
+	}
+	return out, ends
+}
+
+func TestNarrowLedgeGetsOneFinAlongItsMiddle(t *testing.T) {
+	// A ledge 8 wide and 44 long, level, out of the side of a post. Across
+	// it fins would be six stubs; a strip no wider than 10 takes one line of
+	// fin down its middle instead, broken every 30 mm so it pulls out.
+	post := solid.Box(v3.XYZ(10, 44, 20), 0).Translate(v3.XYZ(-5, 0, 10))
+	part := post.Union(solid.Box(v3.XYZ(8, 44, 4), 0).Translate(v3.XYZ(4, 0, 18)))
+	_, ends := walls(partFins(part, FinOptions{PadMargin: -1}))
+	if len(ends) != 2 {
+		t.Fatalf("%d fins under the ledge, want 2: one line, broken once", len(ends))
+	}
+	total := 0.0
+	for _, e := range ends {
+		if math.Abs(e[0].X-4) > 0.1 || math.Abs(e[1].X-4) > 0.1 {
+			t.Errorf("a fin runs from x=%.2f to x=%.2f, want along the ledge's middle at x=4", e[0].X, e[1].X)
+		}
+		l := math.Abs(e[1].Y - e[0].Y)
+		if l > 30.6 {
+			t.Errorf("a fin is %.1f long, want no more than 30", l)
+		}
+		total += l
+	}
+	// 44 of ledge, less a gap at each end and the 1.5 break.
+	if total < 40.5 || total > 42.2 {
+		t.Errorf("the fins are %.1f long together, want about 42", total)
+	}
+}
+
+func TestRingGetsFinsRoundThreeQuartersOfIt(t *testing.T) {
+	// A disc of radius 20 on a stem of radius 5: the overhang is a ring 15
+	// wide. Its fins follow the middle of it, which by area is at
+	// (2/3)(20^3 - 5^3)/(20^2 - 5^2) = 14, round three quarters of the way:
+	// a closed ring of fin could not be pulled out.
+	part := solid.Cylinder(22, 5, 0).Translate(v3.Z(11)).Union(solid.Cylinder(3, 20, 0).Translate(v3.Z(20.5)))
+	_, ends := walls(partFins(part, FinOptions{PadMargin: -1}))
+	if len(ends) < 12 {
+		t.Fatalf("%d pieces of fin under the disc, want a bent fin of many", len(ends))
+	}
+	total := 0.0
+	for _, e := range ends {
+		for _, q := range e {
+			if r := math.Hypot(q.X, q.Y); math.Abs(r-14) > 0.5 {
+				t.Errorf("a fin passes %.2f from the stem's axis, want 14", r)
+			}
+			// The quarter left open is the last of the turn, from +Y to -X.
+			if a := math.Atan2(q.Y, q.X) * 180 / math.Pi; a > 95 && a < 175 {
+				t.Errorf("a fin stands at %.0f degrees, in the quarter left open", a)
+			}
+		}
+		total += math.Hypot(e[1].X-e[0].X, e[1].Y-e[0].Y)
+	}
+	// Three quarters of 2 pi 14 is 66, less two 1.5 breaks.
+	if total < 58 || total > 66 {
+		t.Errorf("the fins are %.1f long together, want about 63", total)
+	}
+}
+
+// leaning is a 40 x wide x 4 plate tipped up to 30 degrees off upright, one
+// edge on the plate: its underside leans without overhanging.
+func leaning(wide float64) *solid.Solid {
+	return solid.Box(v3.XYZ(40, wide, 4), 0).RotateY(-60).ZeroZ()
+}
+
+func isBlade(p piece) bool { return !p.flat && math.Abs(p.half-0.6) < 1e-9 }
+
+func TestBroadLeaningFaceGetsAWedge(t *testing.T) {
+	// The underside is 40 up the slope. 20 wide it is 800 mm2 but narrower
+	// than 22: no wedge. 30 wide: one, in the middle. 90 wide: the wedges
+	// stand 2 mm inside each side, 86 apart, and 86/55 rounds to two.
+	for wide, want := range map[float64][]float64{20: nil, 30: {0}, 90: {-43, 43}} {
+		part := leaning(wide)
+		var got []piece
+		for _, p := range partFins(part, FinOptions{PadMargin: -1}) {
+			if isBlade(p) {
+				got = append(got, p)
+			}
+		}
+		if len(got) != len(want) {
+			t.Fatalf("%v wide: %d wedges, want %d", wide, len(got), len(want))
+		}
+		for i, p := range got {
+			if math.Abs(p.o.Y-want[i]) > 0.3 || math.Abs(math.Sin(p.ang)) > 0.01 {
+				t.Errorf("%v wide: wedge %d at y=%.2f heading %.0f degrees, want y=%v up the slope along X", wide, i, p.o.Y, p.ang*180/math.Pi, want[i])
+			}
+			// On the plate, and up to a gap under the face: the face leans
+			// 30 degrees, so 0.2 square to it is 0.4 straight down.
+			last := p.secs[len(p.secs)-1]
+			x := p.world(last.al, 0, 0)
+			face := fieldColumn(part, 0.02)(x.X, x.Y)[0].lo
+			if last.bl != 0 || math.Abs(face-last.bh-0.4) > 0.03 {
+				t.Errorf("%v wide: the wedge's high end spans z %.2f..%.2f under a face at %.2f, want 0 to 0.4 under it", wide, last.bl, last.bh, face)
+			}
+		}
+	}
+}
+
+func TestWedgeFootStopsShortOfThePart(t *testing.T) {
+	part := leaning(30)
+	col := fieldColumn(part, 0.02)
+	for _, p := range partFins(part, FinOptions{PadMargin: -1, TinePitch: -1}) {
+		if !p.flat || math.Abs(p.z1-p.z0-0.6) > 1e-9 || len(p.secs) != 2 || math.Abs(p.secs[0].bh-3.6) > 1e-9 {
+			continue
+		}
+		// 3 mm past the blade each side, and 3 past its high end. At its low
+		// end the part comes down to the plate, and the foot stops where the
+		// part is still 0.8 clear of the plate over it.
+		lowEnd := p.world(p.secs[0].al, 0, 0)
+		if s := col(lowEnd.X, lowEnd.Y); len(s) > 0 && s[0].lo < 0.8 {
+			t.Errorf("the foot's low end is under the part at z=%.2f, want at least 0.8 over it", s[0].lo)
+		}
+		return
+	}
+	t.Fatal("the wedge has no foot 3.6 mm either side of it")
+}
+
+func TestWedgeHeldOnlyByATinedFinNearbyThatGripsLow(t *testing.T) {
+	// A face over x, y 0..20 that comes down to z=1.
+	fin := func(x, top, tine float64, squat bool) laid {
+		return laid{pts: [][3]float64{{x, 10, top}}, tineLow: tine, squat: squat}
+	}
+	inf := math.Inf(1)
+	for name, c := range map[string]struct {
+		built []laid
+		low   float64
+		want  bool
+	}{
+		"nothing built":                      {nil, 1, false},
+		"a tined fin under it, gripping low": {[]laid{fin(10, 12, 3, false)}, 1, true},
+		"within 8 mm of it":                  {[]laid{fin(27, 12, 3, false)}, 1, true},
+		"further off":                        {[]laid{fin(29, 12, 3, false)}, 1, false},
+		"a fin without tines":                {[]laid{fin(10, 12, inf, false)}, 1, false},
+		"a squat fin":                        {[]laid{fin(10, 12, 3, true)}, 1, false},
+		"gripped only high, face comes low":  {[]laid{fin(10, 12, 9, false)}, 1, false},
+		"gripped only high, face stays high": {[]laid{fin(10, 12, 9, false)}, 7, true},
+	} {
+		if got := wedgeHeld(c.built, 0, 0, 20, 0, 20, c.low); got != c.want {
+			t.Errorf("%s: held=%v, want %v", name, got, c.want)
+		}
+	}
+}
+
+func TestSmallBoreIsLeftToBridge(t *testing.T) {
+	// A level bore through a block. Up to 6 mm across its ceiling bridges
+	// and a fin in it could never be pulled out; wider, it gets its fin,
+	// standing on the bore's own floor.
+	for d, want := range map[float64]bool{4: false, 6: false, 7: true, 12: true} {
+		part := solid.Box(v3.XYZ(20, 20, 20), 0).ZeroZ().Cut(solid.Cylinder(30, d/2, 0).RotateX(90).Translate(v3.Z(10)))
+		ws, _ := walls(partFins(part, FinOptions{}))
+		if (len(ws) > 0) != want {
+			t.Errorf("a %v mm bore got %d fins, want fins: %v", d, len(ws), want)
+		}
+		for _, w := range ws {
+			if w.secs[0].bl < 10-d/2 {
+				t.Errorf("a %v mm bore's fin starts at z=%.2f, below the bore's floor", d, w.secs[0].bl)
+			}
+		}
+	}
+}
+
+func TestSmallFootGetsTheThickPad(t *testing.T) {
+	// A ball touches the plate at a point: its first layer, at z=0.1, is a
+	// circle of radius 1.41, 8.9 mm round, under the 20 a one-layer pad
+	// needs to hold on to. It gets the pad 0.5 thick that runs under it and
+	// stops 0.05 inside its underside.
+	ball := solid.Sphere(10).ZeroZ()
+	pieces := partFins(ball, FinOptions{})
+	if n := count(pieces, isPad); n != 0 {
+		t.Fatalf("a ball got %d strips of one-layer pad, want the thick pad", n)
+	}
+	pad := solidOf(pieces)
+	for _, c := range []struct {
+		p    v3.Vec
+		want bool
+		why  string
+	}{
+		{v3.XYZ(2, 0, 0.2), true, "under the ball 2 mm out its underside is at 0.202, so the pad reaches 0.252"},
+		{v3.XYZ(2, 0, 0.3), false, "and no higher"},
+		{v3.XYZ(0, 0, 0.03), true, "under the point of contact it is still 0.05 thick"},
+		{v3.XYZ(6, 0, 0.45), true, "beside the ball it is 0.5 thick"},
+		{v3.XYZ(6, 0, 0.55), false, "and no thicker"},
+		{v3.XYZ(7.3, 0, 0.2), false, "it stops 4 mm past the contact, which is 2.65 out"},
+	} {
+		if validate.Inside(pad, c.p) != c.want {
+			t.Errorf("pad at %v: inside=%v, want %v: %s", c.p, !c.want, c.want, c.why)
+		}
+	}
+}
+
+func TestSmallPatchIsLeftToTheFillPass(t *testing.T) {
+	// A nub out of the side of a post. 3 x 3 is 9 mm2: left to bridge.
+	// 3.4 x 3.4 is 11.6: too small for rows, but the fill pass takes on 10
+	// and up, with one short fin.
+	for size, want := range map[float64]int{3: 0, 3.4: 1} {
+		post := solid.Box(v3.XYZ(10, 10, 20), 0).Translate(v3.XYZ(-5, 0, 10))
+		part := post.Union(solid.Box(v3.XYZ(size, size, 3), 0).Translate(v3.XYZ(size/2, 0, 15)))
+		ws, ends := walls(partFins(part, FinOptions{}))
+		if len(ws) != want {
+			t.Fatalf("a %v mm nub got %d fins, want %d", size, len(ws), want)
+		}
+		for _, e := range ends {
+			if l := math.Hypot(e[1].X-e[0].X, e[1].Y-e[0].Y); l < 2 {
+				t.Errorf("the fill fin is %.2f long, want at least 2", l)
+			}
+		}
+	}
+}
+
+func isRib(p piece) bool { return !p.flat && math.Abs(p.half-0.5) < 1e-9 }
+
+func TestTallFinGetsAPairOfRibs(t *testing.T) {
+	// A ledge 8 wide and 30 long high on a post: one fin along its middle,
+	// 0.6 thick and as tall as the ledge is high.
+	ledge := func(tall float64) *solid.Solid {
+		post := solid.Box(v3.XYZ(10, 30, tall+4), 0).Translate(v3.XYZ(-5, 0, tall/2+2))
+		return post.Union(solid.Box(v3.XYZ(8, 30, 4), 0).Translate(v3.XYZ(4, 0, tall+2)))
+	}
+	// Up to 100 mm it stands alone.
+	if n := count(partFins(ledge(60), FinOptions{PadMargin: -1}), isRib); n != 0 {
+		t.Errorf("a 60 mm fin got %d ribs, want none", n)
+	}
+	// 126 high, the fin is 125.8 tall and under 30 long: one pair of ribs at
+	// its middle, to 85 percent of its height. The one away from the post
+	// reaches 12 percent of the height, 15.1; the one toward it has 4 mm to
+	// the post and is halved until it fits.
+	var ribs []piece
+	for _, p := range partFins(ledge(126), FinOptions{PadMargin: -1}) {
+		if isRib(p) {
+			ribs = append(ribs, p)
+		}
+	}
+	if len(ribs) != 2 {
+		t.Fatalf("a 125.8 mm fin got %d ribs, want 2", len(ribs))
+	}
+	for _, r := range ribs {
+		in, out := r.secs[0], r.secs[1]
+		if math.Abs(r.o.X-4) > 0.1 || math.Abs(r.o.Y) > 0.6 || math.Abs(math.Sin(r.ang)) > 0.01 {
+			t.Errorf("a rib starts at (%.2f, %.2f) heading %.0f degrees, want off the fin's middle at (4, 0), square to it", r.o.X, r.o.Y, r.ang*180/math.Pi)
+		}
+		if math.Abs(in.bh-0.85*125.8) > 0.05 {
+			t.Errorf("a rib rises to %.2f at the fin, want 85 percent of 125.8", in.bh)
+		}
+		away := math.Cos(r.ang) > 0
+		if away && math.Abs(out.al-0.12*125.8) > 0.05 {
+			t.Errorf("the rib away from the post reaches %.2f, want 15.1", out.al)
+		}
+		if !away && (out.al < 1.5 || out.al > 4-0.35) {
+			t.Errorf("the rib toward the post reaches %.2f, want 1.5 to 3.65", out.al)
+		}
+	}
+}
+
+func isBrace(p piece) bool { return !p.flat && p.half > 0.7 && len(p.secs) == 2 }
+
+func TestSwayBracesStandSquareToATallPartsSides(t *testing.T) {
+	post := solid.Box(v3.XYZ(10, 30, 80), 0).ZeroZ()
+	if got := Fins(post, FinOptions{}); got != nil {
+		t.Fatalf("a plain post got supports without asking for braces")
+	}
+	pieces := partFins(post, FinOptions{SwayBraces: true})
+	var braces []piece
+	for _, p := range pieces {
+		if isBrace(p) {
+			braces = append(braces, p)
+		}
+	}
+	if len(braces) != 4 {
+		t.Fatalf("%d braces round a post, want one on each of its four sides", len(braces))
+	}
+	seen := map[int]bool{}
+	for _, b := range braces {
+		deg := (int(math.Round(b.ang*180/math.Pi)) + 360) % 360
+		seen[deg] = true
+		in, out := b.secs[0], b.secs[1]
+		// The sides are 5 and 15 from the axis. A brace stops 1 mm under the
+		// top, so it is 79 tall: 1.2 + 0.004 x 79 thick, its inner edge a gap
+		// off the side, 15 percent of its height deep at the plate, 4 at its top.
+		face := 5.0
+		if deg == 90 || deg == 270 {
+			face = 15
+		}
+		if math.Abs(2*b.half-1.516) > 1e-6 {
+			t.Errorf("brace at %d degrees is %.3f thick, want 1.516", deg, 2*b.half)
+		}
+		if math.Abs(in.al-face-0.2) > 0.02 || math.Abs(in.ah-face-0.2) > 0.02 {
+			t.Errorf("brace at %d degrees: inner edge %.3f..%.3f from the axis, want %.1f", deg, in.al, in.ah, face+0.2)
+		}
+		if math.Abs(in.bh-79) > 1e-6 || math.Abs(out.al-in.al-0.15*79) > 0.02 || math.Abs(out.ah-in.ah-4) > 0.02 {
+			t.Errorf("brace at %d degrees: %.2f tall, %.2f deep at the plate and %.2f at the top, want 79, 11.85 and 4", deg, in.bh, out.al-in.al, out.ah-in.ah)
+		}
+	}
+	for _, deg := range []int{0, 90, 180, 270} {
+		if !seen[deg] {
+			t.Errorf("no brace facing %d degrees", deg)
+		}
+	}
+	// Tined every 6 mm from just over the foot to just under the top: 13
+	// rows a brace, each one layer, ending on the post.
+	tines := 0
+	for _, p := range pieces {
+		if isTine(p) {
+			tines++
+			end := p.world(p.secs[1].al-0.05, p.secs[0].bl+0.1, 0)
+			past := p.world(p.secs[1].al+0.05, p.secs[0].bl+0.1, 0)
+			if validate.Inside(post, end) || !validate.Inside(post, past) {
+				t.Errorf("a brace tine's end at %v is not on the post's surface", end)
+			}
+		}
+	}
+	if tines != 4*13 {
+		t.Errorf("%d tines on four braces, want 13 each", tines)
+	}
+	if got := Fins(solid.Box(v3.XYZ(10, 30, 25), 0).ZeroZ(), FinOptions{SwayBraces: true}); got != nil {
+		t.Errorf("a part 25 mm tall got braces, want none under 30")
+	}
+}
+
+func TestGussetsHangOffTheSideInPlaceOfTallFins(t *testing.T) {
+	// An upside-down L: a 10 x 25 x 35 upright with a 20 x 25 x 5 arm out of
+	// its top, the arm's underside 30 above the plate.
+	part := solid.Box(v3.XYZ(10, 25, 35), 0).Translate(v3.XYZ(-5, 0, 17.5)).Union(solid.Box(v3.XYZ(20, 25, 5), 0).Translate(v3.XYZ(10, 0, 32.5)))
+	fins := partFins(part, FinOptions{PadMargin: -1})
+	if n := count(fins, isRib); n != 0 {
+		t.Fatalf("gussets built without being asked for")
+	}
+	pieces := partFins(part, FinOptions{PadMargin: -1, Gussets: true})
+	if volume(pieces) >= volume(fins) {
+		t.Errorf("gussets were kept at %.0f mm3 against fins of %.0f", volume(pieces), volume(fins))
+	}
+	// The junction is 25 long: 2 in from each end leaves 21, which at 9 mm
+	// spacing is four gussets 7 apart.
+	want := []float64{-10.5, -3.5, 3.5, 10.5}
+	var got []piece
+	for _, p := range pieces {
+		if isRib(p) {
+			got = append(got, p)
+		}
+	}
+	if len(got) != len(want) {
+		t.Fatalf("%d gussets, want %d", len(got), len(want))
+	}
+	tan50 := math.Tan(50 * math.Pi / 180)
+	for i, g := range got {
+		in, out := g.secs[0], g.secs[len(g.secs)-1]
+		if math.Abs(g.o.Y-want[i]) > 0.3 || math.Abs(g.o.X) > 0.01 || math.Abs(g.ang) > 1e-9 {
+			t.Errorf("gusset %d starts at (%.2f, %.2f), want on the side at y=%v, square to it", i, g.o.X, g.o.Y, want[i])
+		}
+		// 0.35 off the side, a gap under the arm, 2 deep at its outer end,
+		// which stops 0.4 short of the arm's, and its underside falls back to
+		// the side at 50 degrees.
+		if math.Abs(in.al-0.35) > 1e-9 || math.Abs(in.bh-29.8) > 0.01 || math.Abs(out.bh-out.bl-2) > 0.01 {
+			t.Errorf("gusset %d: inner end %.2f off the side, top %.2f, outer end %.2f deep, want 0.35, 29.8 and 2", i, in.al, in.bh, out.bh-out.bl)
+		}
+		if out.al < 19.3 || out.al > 19.61 {
+			t.Errorf("gusset %d reaches %.2f, want 0.4 short of the arm's 20", i, out.al)
+		}
+		if fall := (out.bl - in.bl) / (out.al - in.al); math.Abs(fall-tan50) > 0.01 {
+			t.Errorf("gusset %d: underside climbs %.3f, want tan 50 = %.3f", i, fall, tan50)
+		}
+		if in.bl < 1 {
+			t.Errorf("gusset %d comes down to z=%.2f, want it to hang clear of the plate", i, in.bl)
+		}
+	}
+	// Tines up each inner edge, onto the upright: the first in the gusset's
+	// first layer, the last in its last, none more than 2 apart.
+	var zs []float64
+	for _, p := range pieces {
+		if isTine(p) && math.Abs(p.o.Y-want[0]) < 0.3 {
+			zs = append(zs, p.secs[0].bl)
+			if end := p.world(p.secs[1].al, p.secs[0].bl+0.1, 0); math.Abs(end.X) > 0.02 {
+				t.Errorf("a gusset tine ends at x=%.3f, want on the upright's side at 0", end.X)
+			}
+		}
+	}
+	if len(zs) < 2 {
+		t.Fatalf("%d tines up a gusset's inner edge", len(zs))
+	}
+	low := got[0].secs[0].bl
+	if zs[0] < low+0.2-1e-9 || zs[0] > low+0.4+1e-9 || zs[len(zs)-1] < 29.8-0.2-0.4-1e-9 {
+		t.Errorf("tines run z %.2f..%.2f on an edge from %.2f to 29.8, want its first layer to its last", zs[0], zs[len(zs)-1], low)
+	}
+	for i := 1; i < len(zs); i++ {
+		if zs[i]-zs[i-1] > 2+1e-9 {
+			t.Errorf("tines %.2f apart, want no more than 2", zs[i]-zs[i-1])
+		}
+	}
+	// An arm 8 above the plate is too low to be worth hanging anything off.
+	low8 := solid.Box(v3.XYZ(10, 25, 13), 0).Translate(v3.XYZ(-5, 0, 6.5)).Union(solid.Box(v3.XYZ(20, 25, 5), 0).Translate(v3.XYZ(10, 0, 10.5)))
+	if n := count(partFins(low8, FinOptions{PadMargin: -1, Gussets: true}), isRib); n != 0 {
+		t.Errorf("an arm 8 mm up got %d gussets, want fins", n)
 	}
 }

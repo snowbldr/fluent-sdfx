@@ -288,9 +288,18 @@ What it lays, by default:
 - Fins 0.6 thick, 9 mm apart, 1 mm inside a patch's edges. They run down the slope of a tilted face, along the shorter side of a level one, and as spokes under a dome. A fin carries on up to 3 mm past the end of its overhang.
 - A 0.2 gap above every fin, and below it where it stands on the part. On the plate a fin gets a 0.6 mm flange that widens with its height (1.6 to 3 mm each side); one under 1.5 mm tall gets a thin wide brim.
 - Tines: one layer tall (`LayerHeight`, default 0.2; set it to the print's), 0.5 wide, level, reaching sideways to the part. 2 mm apart within 8 mm of a fin's ends, 4 mm between. Only a sloping face takes them. Under a level ceiling there are none and the ceiling bridges onto the fins.
-- A bed pad, one layer thick, round a part that touches the plate over less than 60 mm2 (a part tipped onto an edge). `PadMargin: -1` leaves it out.
+- One fin along the middle of a narrow strip of overhang (up to 10 mm wide), in pieces of 30 mm at most, in place of stubs across it. Round a ring of overhang (up to 20 mm wide, like the underside of a flange on a stem) the fin bends with it and stops three quarters of the way round, so it can be pulled out.
+- A wedge, 1.2 thick, under a face that leans less than 45 degrees but is broad (500 mm2 and 22 mm wide or more): nothing overhangs there, but the part can peel or rock. One every 55 mm across the face, unless a tined fin already grips the part within 8 mm.
+- A fill pass: short fins where the rows and bands left half or more of a patch bare, and under a patch of 10 to 12 mm2.
+- Ribs 1.0 thick square off a fin that is taller than 100 mm, or taller than 50 and under 30 long: a pair every 30 mm, to 85 percent of its height.
+- A bed pad round a part that touches the plate over less than 60 mm2 (a part tipped onto an edge). One layer thick; 0.5 thick and running under the part when its first layer is under 20 mm round (a ball). `PadMargin: -1` leaves it out.
 
-Left out on purpose: a fin on the plate shorter than 6 mm (4 or 3 as a last resort), and any overhang under 12 mm2, which is left to bridge. Not carried over from support-fins: wedges under faces that lean less than 45 degrees, curved fins along a narrow band, sway braces, gussets, the fill pass, and small-hole detection (a hole's flat ceiling gets fins like any other).
+Options, off by default:
+
+- `SwayBraces: true` stands tall ribs on the plate against the upright sides of a part 30 mm or taller, tined to it every 6 mm, on up to four sides facing 60 degrees or more apart. For a slender part that waves about as it grows.
+- `Gussets: true` tries, under an overhang 12 mm or more above the plate that sticks 3 to 40 mm out of an upright side along X or Y, triangles hung off that side (underside at 50 degrees, tined up the side) and keeps them where they use less plastic than fins to the plate. support-fins marks this experimental: the side tines can fuse to the part.
+
+Left out on purpose: a fin on the plate shorter than 6 mm (4 or 3 as a last resort), any overhang under 10 mm2, and the flat ceiling of a level hole up to 6 mm across with a floor under it: those bridge. Not carried over from support-fins: its second way of laying fins (arcs, rim walls, walls round a recess or down a curve), ties between fins, wavy fins, cutouts, interface materials, scaling to the nozzle, the drawing tools, and its slicer plugins.
 
 ## Traps, ranked by what they have cost
 

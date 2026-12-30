@@ -103,6 +103,16 @@ const (
 	padClear   = 0.12 // mm the pad keeps off the part's first layer
 	padRow     = 0.25 // mm width of the strips the pad is built from
 	padStep    = 0.1  // mm between samples along a strip
+
+	// A part on a point or a small round foot gives a one-layer pad next to
+	// nothing to hold on to. It gets the thick pad instead: under the part,
+	// tacked a hair into its underside.
+	padGripOutline = 20.0 // mm of first-layer outline under which the thick pad is used
+	padThick       = 0.5
+	padGrab        = 0.05  // mm the thick pad's top sits inside the part's underside
+	padThin        = 0.05  // the least the thick pad is anywhere
+	padOutlineStep = 0.05  // mm at which the first layer's outline is traced
+	padOutlineMost = 40000 // samples that tracing may take: a guard, coarsening the step over a wide contact
 )
 
 // FinOptions controls fin generation. Every zero field takes its documented
@@ -145,6 +155,19 @@ type FinOptions struct {
 	// the plate (default 4). A part touching the plate over less than 60 mm2
 	// gets a pad one layer thick around that contact. Negative means no pad.
 	PadMargin float64
+	// SwayBraces stands tall ribs on the plate against the upright sides of
+	// a part 30 mm or taller, tined to it every 6 mm, so a slender part does
+	// not wave about as it grows. Up to four sides, facing at least 60
+	// degrees apart. Off by default: nothing overhangs, so they are plastic
+	// spent on finish.
+	SwayBraces bool
+	// Gussets tries, under an overhang 12 mm or more above the plate that
+	// sticks 3 to 40 mm out of an upright side, triangles hung off that side
+	// in place of fins down to the plate, and keeps them where they use less
+	// plastic and hold as much. Only sides that run along X or Y. Off by
+	// default, and experimental where it comes from: the tines up the side
+	// can fuse.
+	Gussets bool
 	// Resolution is the step at which the part is sampled, across the plate
 	// and along each fin (default 0.5). An overhang smaller than this can be
 	// missed.
@@ -192,12 +215,93 @@ type finder struct {
 	bed        float64
 	ang        float64
 	cos, sin   float64
-	zLo, zHi   float64 // the heights of the faces this patch's fins serve
-	minOnPlate float64 // shortest fin worth standing on the plate
+	zLo, zHi   float64      // the heights of the faces this patch's fins serve
+	minOnPlate float64      // shortest fin worth standing on the plate
+	wedge      bool         // laying a wedge: any face that leans is followed, from the plate only
+	built      *[]laid      // every fin laid so far
+	path       [][2]float64 // a bent fin's line; nil for a straight one
+	at         []float64    // the distance along it at each of its points
+	dirs       [][2]float64 // the way each of its segments runs
 }
 
 func (f *finder) xy(u, v float64) (float64, float64) {
-	return u*f.cos - v*f.sin, u*f.sin + v*f.cos
+	if f.path == nil {
+		return u*f.cos - v*f.sin, u*f.sin + v*f.cos
+	}
+	i := f.seg(u)
+	a, d := u-f.at[i], f.dirs[i]
+	return f.path[i][0] + a*d[0] - v*d[1], f.path[i][1] + a*d[1] + v*d[0]
+}
+
+// follow makes the finder's frame a bent line: u is the distance along it,
+// v the offset square to it. Past either end it runs straight on.
+func (f *finder) follow(path [][2]float64) {
+	f.path, f.at, f.dirs = path, make([]float64, len(path)), make([][2]float64, len(path)-1)
+	for i := range f.dirs {
+		dx, dy := path[i+1][0]-path[i][0], path[i+1][1]-path[i][1]
+		d := math.Hypot(dx, dy)
+		f.dirs[i], f.at[i+1] = [2]float64{dx / d, dy / d}, f.at[i]+d
+	}
+}
+
+// seg is the piece of the bent line that u is on.
+func (f *finder) seg(u float64) int {
+	i := sort.SearchFloat64s(f.at, u) - 1
+	return max(0, min(len(f.dirs)-1, i))
+}
+
+// dir is the way the fin runs at u.
+func (f *finder) dir(u float64) (cos, sin float64) {
+	if f.path == nil {
+		return f.cos, f.sin
+	}
+	d := f.dirs[f.seg(u)]
+	return d[0], d[1]
+}
+
+// stretch is a straight piece of a fin: all of a straight one, one segment
+// of a bent one.
+type stretch struct {
+	o    v2.Vec
+	ang  float64
+	off  float64 // u at o
+	ribs []rib
+}
+
+func (f *finder) stretches(r finRun) []stretch {
+	if f.path == nil {
+		return []stretch{{v2.XY(-r.v*f.sin, r.v*f.cos), f.ang, 0, r.ribs}}
+	}
+	first, last := r.ribs[0].u, r.ribs[len(r.ribs)-1].u
+	var out []stretch
+	for i, d := range f.dirs {
+		lo, hi := f.at[i], f.at[i+1]
+		if i == 0 {
+			lo = math.Inf(-1)
+		}
+		if i == len(f.dirs)-1 {
+			hi = math.Inf(1)
+		}
+		if hi <= first || lo >= last {
+			continue
+		}
+		var ribs []rib
+		if lo > first {
+			ribs = append(ribs, r.at(lo))
+		}
+		for _, b := range r.ribs {
+			if b.u > lo && b.u < hi {
+				ribs = append(ribs, b)
+			}
+		}
+		if hi < last {
+			ribs = append(ribs, r.at(hi))
+		}
+		if len(ribs) > 1 {
+			out = append(out, stretch{v2.XY(f.path[i][0]-r.v*d[1], f.path[i][1]+r.v*d[0]), math.Atan2(d[1], d[0]), f.at[i], ribs})
+		}
+	}
+	return out
 }
 
 // needs lists the faces on one vertical line that a fin may stand under:
@@ -210,6 +314,13 @@ func (f *finder) needs(spans []span) []gapUnder {
 			continue
 		}
 		deg := math.Asin(math.Min(1, math.Max(0, -s.nz))) * 180 / math.Pi
+		if f.wedge {
+			if i > 0 || -s.nz < wedgeLean || s.lo <= f.bed+wedgeLowest {
+				continue
+			}
+			out = append(out, gapUnder{f.bed, s.lo, s.nz, true})
+			continue
+		}
 		if deg <= f.o.MaxDeg-overrunDeg+angleTol {
 			continue
 		}
@@ -321,6 +432,12 @@ func (f *finder) station(u, v float64) []rib {
 		if !ok {
 			continue
 		}
+		if f.wedge {
+			if r.onBed && r.top > r.bot {
+				out = append(out, r)
+			}
+			continue
+		}
 		if r.onBed && r.top-r.bot >= squatHeight || !r.onBed && r.top-r.bot >= fullHeight-2*f.o.Gap {
 			out = append(out, r)
 		}
@@ -371,6 +488,7 @@ type cell struct {
 	need  bool    // an overhang above wants a fin
 	held  bool    // and something already stands a gap under it
 	lo    float64 // the lowest such overhang's height
+	nz    float64 // and how far down its face points
 	first float64 // where the part starts above the plate; +Inf over open plate
 }
 
@@ -438,7 +556,7 @@ func build(col column, bounds v3.Box, o FinOptions) []piece {
 		}
 		for _, g := range base.needs(spans) {
 			if g.red {
-				c.need, c.lo = true, g.top
+				c.need, c.lo, c.nz = true, g.top, g.nz
 				c.held = g.floor > base.bed+edgeTol && g.top-g.floor <= base.standoff(g.nz)+heldSlack
 				break
 			}
@@ -447,8 +565,10 @@ func build(col column, bounds v3.Box, o FinOptions) []piece {
 	}
 
 	var pieces []piece
+	var built []laid
+	var served []patch
 	for _, p := range patches(cells, nx, ny, h) {
-		if float64(len(p.cells))*h*h < tinyArea {
+		if float64(len(p.cells))*h*h < fillLeast {
 			continue
 		}
 		// A face with supports a gap under it already has its fins: a file
@@ -465,7 +585,30 @@ func build(col column, bounds v3.Box, o FinOptions) []piece {
 		if float64(held) >= heldShare*float64(len(p.cells)) {
 			continue
 		}
-		pieces = append(pieces, base.serve(p, cells, nx, h, xAt, yAt)...)
+		if base.smallHole(p, cells, nx, h, xAt, yAt) {
+			continue
+		}
+		served = append(served, p)
+		// A patch under tinyArea is left to the fill pass.
+		if float64(len(p.cells))*h*h >= tinyArea {
+			out, l := base.serve(p, cells, nx, h, xAt, yAt)
+			// Gussets take a patch only where they cost less plastic than
+			// its fins and hold as much of it.
+			if o.Gussets {
+				if g, gl := base.gussets(p, cells, columns, nx, h, xAt, yAt); len(g) > 0 && volume(g) < volume(out) &&
+					share(p, cells, nx, xAt, yAt, heldOf(gl)) >= share(p, cells, nx, xAt, yAt, heldOf(l)) {
+					out, l = g, gl
+				}
+			}
+			pieces, built = append(pieces, out...), append(built, l...)
+		}
+	}
+	base.built = &built
+	pieces = append(pieces, base.wedges(columns, nx, ny, h, xAt, yAt, built)...)
+	pieces = append(pieces, base.fill(served, cells, nx, h, xAt, yAt, &built)...)
+	pieces = append(pieces, base.ribs(built)...)
+	if o.SwayBraces {
+		pieces = append(pieces, base.sway(columns, nx, h, xAt, yAt, heldOf(built))...)
 	}
 	if o.PadMargin > 0 {
 		pieces = append(pieces, base.pad(cells, nx, h, xAt, yAt)...)
@@ -515,6 +658,7 @@ func patches(cells []cell, nx, ny int, h float64) []patch {
 // that, and the stretch along it that is under the patch.
 type line struct {
 	ang, v, ua, ub float64
+	path           [][2]float64 // a bent line to follow instead of ang; v is then an offset from it
 }
 
 // layout is how fins are laid under one patch: rows one way, with the other
@@ -532,6 +676,22 @@ type layout struct {
 // under a dome or a cone; and along the long axis of any other face whose
 // slope points every way at once.
 func plan(p patch, cells []cell, nx int, h float64, xAt, yAt func(int) float64) layout {
+	gx, gy := slopes(p, cells, nx, h)
+	n := float64(len(p.cells))
+	var sx, sy, total, mx, my float64
+	i0, i1, j0, j1 := math.MaxInt, -1, math.MaxInt, -1
+	for c, k := range p.cells {
+		sx, sy, total = sx-gx[c], sy-gy[c], total+math.Hypot(gx[c], gy[c])
+		i, j := k%nx, k/nx
+		mx, my = mx+xAt(i)/n, my+yAt(j)/n
+		i0, i1, j0, j1 = min(i0, i), max(i1, i), min(j0, j), max(j1, j)
+	}
+	return planFrom(p, gx, gy, sx, sy, total, mx, my, i1-i0 <= j1-j0, nx, h, xAt, yAt)
+}
+
+// slopes returns the rise of a patch's underside along X and along Y at each
+// of its cells, read from its neighbours in the patch.
+func slopes(p patch, cells []cell, nx int, h float64) (gx, gy []float64) {
 	in := make(map[int]bool, len(p.cells))
 	for _, k := range p.cells {
 		in[k] = true
@@ -551,21 +711,19 @@ func plan(p patch, cells []cell, nx int, h float64, xAt, yAt func(int) float64) 
 		}
 		return 0
 	}
-	n := float64(len(p.cells))
-	gx := make([]float64, len(p.cells))
-	gy := make([]float64, len(p.cells))
-	var sx, sy, total, mx, my float64
-	i0, i1, j0, j1 := math.MaxInt, -1, math.MaxInt, -1
+	gx = make([]float64, len(p.cells))
+	gy = make([]float64, len(p.cells))
 	for c, k := range p.cells {
 		gx[c], gy[c] = slope(k, 1), slope(k, nx)
-		sx, sy, total = sx-gx[c], sy-gy[c], total+math.Hypot(gx[c], gy[c])
-		i, j := k%nx, k/nx
-		mx, my = mx+xAt(i)/n, my+yAt(j)/n
-		i0, i1, j0, j1 = min(i0, i), max(i1, i), min(j0, j), max(j1, j)
 	}
+	return gx, gy
+}
+
+func planFrom(p patch, gx, gy []float64, sx, sy, total, mx, my float64, narrowX bool, nx int, h float64, xAt, yAt func(int) float64) layout {
+	n := float64(len(p.cells))
 	switch {
 	case total/n < levelSlope:
-		if i1-i0 <= j1-j0 {
+		if narrowX {
 			return layout{ang: 0}
 		}
 		return layout{ang: math.Pi / 2}
@@ -604,7 +762,7 @@ func (l layout) lines(p patch, nx int, h, spacing, turn float64, xAt, yAt func(i
 			ang := 2 * math.Pi * float64(i) / float64(n)
 			cos, sin := math.Cos(ang), math.Sin(ang)
 			u := l.cx*cos + l.cy*sin
-			out[i] = line{ang, -l.cx*sin + l.cy*cos, u, u + l.radius}
+			out[i] = line{ang: ang, v: -l.cx*sin + l.cy*cos, ua: u, ub: u + l.radius}
 		}
 		return out
 	}
@@ -639,40 +797,42 @@ func (l layout) lines(p patch, nx int, h, spacing, turn float64, xAt, yAt func(i
 			}
 		}
 		if ub > ua {
-			out = append(out, line{ang, v, ua, ub})
+			out = append(out, line{ang: ang, v: v, ua: ua, ub: ub})
 		}
 	}
 	return out
 }
 
-// serve lays the fins for one patch. A patch whose fins all come out too
-// short the first way is tried the other way, then with the last-resort
-// length, then with the length a fin on the part may have, so an overhang
-// big enough to count is not left with nothing. (That last step is ours:
-// without it the low ring under a ball on the plate, whose spokes come out
-// just under 4 mm, would print into air.)
-func (base *finder) serve(p patch, cells []cell, nx int, h float64, xAt, yAt func(int) float64) []piece {
-	l := plan(p, cells, nx, h, xAt, yAt)
-	for _, try := range []struct{ turn, min float64 }{{0, minPiece}, {math.Pi / 2, minPiece}, {0, shortPiece}, {math.Pi / 2, shortPiece}, {0, minPieceOnPart}, {math.Pi / 2, minPieceOnPart}} {
-		var out []piece
-		for _, ln := range l.lines(p, nx, h, base.o.Spacing, try.turn, xAt, yAt) {
-			f := *base
-			f.ang, f.cos, f.sin = ln.ang, math.Cos(ln.ang), math.Sin(ln.ang)
-			f.zLo, f.zHi = p.zLo-levelJump, p.zHi+levelJump
-			f.minOnPlate = try.min
-			var along []float64
-			for u := ln.ua - overrun + h/2; u < ln.ub+overrun; u += h {
-				along = append(along, u)
-			}
-			for _, r := range f.runsAlong(along, ln.v, h) {
-				out = append(out, f.pieces(r)...)
-			}
-		}
-		if len(out) > 0 {
-			return out
+// serve lays the fins for one patch. A narrow strip or a ring gets fins
+// along its middle. Anything broader, or a band whose own fins hold less
+// than half of it, gets rows: tried one way, then the other where they all
+// come out too short, then with the last-resort length, then with the
+// length a fin on the part may have, so an overhang big enough to count is
+// not left with nothing. (That last step is ours: without it the low ring
+// under a ball on the plate, whose spokes come out just under 4 mm, would
+// print into air.)
+func (base *finder) serve(p patch, cells []cell, nx int, h float64, xAt, yAt func(int) float64) ([]piece, []laid) {
+	var bandOut []piece
+	var bandLaid []laid
+	bandShare := 0.0
+	if mid, past := band(p, nx, h, xAt, yAt); mid != nil {
+		bandOut, bandLaid = base.lay(p, bandLines(mid, past), minPiece, 0, h)
+		if bandShare = share(p, cells, nx, xAt, yAt, heldOf(bandLaid)); bandShare >= bandHeld {
+			return bandOut, bandLaid
 		}
 	}
-	return nil
+	l := plan(p, cells, nx, h, xAt, yAt)
+	for _, try := range []struct{ turn, min float64 }{{0, minPiece}, {math.Pi / 2, minPiece}, {0, shortPiece}, {math.Pi / 2, shortPiece}, {0, minPieceOnPart}, {math.Pi / 2, minPieceOnPart}} {
+		out, built := base.lay(p, l.lines(p, nx, h, base.o.Spacing, try.turn, xAt, yAt), try.min, overrun, h)
+		if len(out) == 0 {
+			continue
+		}
+		if len(bandOut) > 0 && share(p, cells, nx, xAt, yAt, heldOf(built)) <= bandShare {
+			break
+		}
+		return out, built
+	}
+	return bandOut, bandLaid
 }
 
 // finRun is one fin: ribs at increasing u along a line at v.
@@ -739,7 +899,7 @@ func (f *finder) runsAlong(us []float64, v, h float64) []finRun {
 		if e, ok := f.edge(last.u, last.u+h, v, last); ok {
 			r.ribs = append(r.ribs, e)
 		}
-		if f.worth(r) {
+		if f.wedge || f.worth(r) {
 			done = append(done, r)
 		}
 	}
@@ -777,19 +937,39 @@ func (f *finder) runsAlong(us []float64, v, h float64) []finRun {
 // pieces builds one fin: the wall, its feet and its tines.
 func (f *finder) pieces(r finRun) []piece {
 	o := f.o
-	origin := v2.XY(-r.v*f.sin, r.v*f.cos)
-
-	secs := make([]section, len(r.ribs))
-	for i, b := range r.ribs {
-		secs[i] = section{b.u, b.bot, b.u, b.top}
+	var out []piece
+	for _, st := range f.stretches(r) {
+		secs := make([]section, len(st.ribs))
+		for i, b := range st.ribs {
+			secs[i] = section{b.u - st.off, b.bot, b.u - st.off, b.top}
+		}
+		out = append(out, piece{o: st.o, ang: st.ang, secs: thinSections(secs), half: o.Thickness / 2})
+		switch {
+		case o.Foot <= 0:
+		case f.wedge:
+			out = append(out, f.wedgeFoot(r, st.o)...)
+		default:
+			out = append(out, f.feet(st, r.v)...)
+		}
 	}
-	out := []piece{{o: origin, ang: f.ang, secs: thinSections(secs), half: o.Thickness / 2}}
-
-	if o.Foot > 0 {
-		out = append(out, f.feet(r, origin)...)
+	at := *f
+	l := laid{tineLow: math.Inf(1), squat: true, run: r, f: &at, wedge: f.wedge}
+	for _, b := range r.ribs {
+		x, y := f.xy(b.u, r.v)
+		l.pts = append(l.pts, [3]float64{x, y, b.top})
+		l.squat = l.squat && b.top-b.bot < fullHeight
 	}
 	if o.TinePitch > 0 {
-		out = append(out, f.comb(r)...)
+		tines := f.comb(r)
+		for _, t := range tines {
+			if t.half == o.TineWidth/2 {
+				l.tineLow = math.Min(l.tineLow, t.secs[0].bl)
+			}
+		}
+		out = append(out, tines...)
+	}
+	if f.built != nil {
+		*f.built = append(*f.built, l)
 	}
 	return out
 }
@@ -799,20 +979,23 @@ func (f *finder) pieces(r finRun) []piece {
 // height; a squat one on a wide thin brim, since it fails by peeling off
 // the plate, not by tipping.
 func (f *finder) footOf(b rib) (reach, height float64) {
+	if f.wedge {
+		return f.o.Thickness/2 + wedgeFootHalf, flangeHeight
+	}
 	if b.top-b.bot < fullHeight-f.o.Gap {
 		return brimHalf, brimHeight
 	}
 	return math.Max(f.o.Foot, math.Min(footMax, footRatio*(b.top-b.bot))), flangeHeight
 }
 
-func (f *finder) feet(r finRun, origin v2.Vec) []piece {
+func (f *finder) feet(st stretch, v float64) []piece {
 	clear := func(b rib) bool {
 		if !b.onBed {
 			return false
 		}
 		reach, height := f.footOf(b)
 		for _, dv := range [2]float64{-reach - sideClear, reach + sideClear} {
-			x, y := f.xy(b.u, r.v+dv)
+			x, y := f.xy(b.u, v+dv)
 			if s := f.col(x, y); len(s) > 0 && s[0].lo < f.bed+height+f.o.Gap {
 				return false
 			}
@@ -820,24 +1003,24 @@ func (f *finder) feet(r finRun, origin v2.Vec) []piece {
 		return true
 	}
 	var out []piece
-	n := len(r.ribs)
+	n := len(st.ribs)
 	for i := 0; i < n; {
-		if !clear(r.ribs[i]) {
+		if !clear(st.ribs[i]) {
 			i++
 			continue
 		}
-		_, height := f.footOf(r.ribs[i])
+		_, height := f.footOf(st.ribs[i])
 		var secs []section
 		j := i
-		for ; j < n && clear(r.ribs[j]); j++ {
-			reach, hj := f.footOf(r.ribs[j])
+		for ; j < n && clear(st.ribs[j]); j++ {
+			reach, hj := f.footOf(st.ribs[j])
 			if hj != height {
 				break
 			}
-			secs = append(secs, section{r.ribs[j].u, -reach, r.ribs[j].u, reach})
+			secs = append(secs, section{st.ribs[j].u - st.off, -reach, st.ribs[j].u - st.off, reach})
 		}
 		if len(secs) > 1 {
-			out = append(out, piece{o: origin, ang: f.ang, secs: thinSections(secs), flat: true, z0: f.bed, z1: f.bed + height})
+			out = append(out, piece{o: st.o, ang: st.ang, secs: thinSections(secs), flat: true, z0: f.bed, z1: f.bed + height})
 		}
 		i = max(j, i+1)
 	}
@@ -973,7 +1156,8 @@ func (f *finder) tine(r finRun, u float64) []piece {
 	// tine is inside the fin's footprint or a clean bridge off its face. The
 	// part's own heading is the last resort.
 	type way struct{ x, y, dot float64 }
-	ways := []way{{f.cos, f.sin, 0}, {-f.cos, -f.sin, 0}, {-f.sin, f.cos, 0}, {f.sin, -f.cos, 0}}
+	cos, sin := f.dir(u)
+	ways := []way{{cos, sin, 0}, {-cos, -sin, 0}, {-sin, cos, 0}, {sin, -cos, 0}}
 	for i := range ways {
 		ways[i].dot = ways[i].x*dx + ways[i].y*dy
 	}
@@ -1061,6 +1245,10 @@ func (f *finder) pad(cells []cell, nx int, h float64, xAt, yAt func(int) float64
 	}
 	ra, rb = ra+h/2+f.o.PadMargin, rb+h/2+f.o.PadMargin
 
+	if f.outline(xs, ys, h) < padGripOutline {
+		return f.thickPad(mx, my, ang, ra, rb)
+	}
+
 	top := f.bed + f.o.LayerHeight
 	// free reports whether the part's first layer is clear of (a, c) by
 	// padClear all round a strip's width.
@@ -1126,4 +1314,143 @@ func parallel(n int, fn func(i int)) {
 	}
 	close(next)
 	wg.Wait()
+}
+
+// Small holes, after support-fins' web/fins/coverage.js: the ceiling of a
+// level bore about 6 mm across or less is left to bridge. A fin would fit in
+// there and could never be pulled out.
+const (
+	holeAcross = 0.71*6 + 0.25 // mm of overhang across a 6 mm bore's ceiling, and the raster's slack
+	holeProbe  = 0.5           // mm under the ceiling's top at which the bore's walls are looked for
+	holeWall   = 4.0           // mm either side within which both walls must stand
+	holeEven   = 0.5           // mm the two walls may differ in distance
+	holeStep   = 0.25
+	holeSquare = 0.15 // how far the ceiling's faces may lean along the bore before it is no bore
+	holeRoof   = 0.97 // some of the ceiling must face this squarely down
+	holeFloor  = 6.0  // mm under the ceiling within which the bore's floor must be
+)
+
+// smallHole reports whether a patch is the ceiling of a small level bore:
+// narrow, walled evenly on both sides, running straight, with a floor.
+func (f *finder) smallHole(p patch, cells []cell, nx int, h float64, xAt, yAt func(int) float64) bool {
+	n := float64(len(p.cells))
+	var mx, my float64
+	roof := false
+	for _, k := range p.cells {
+		mx, my = mx+xAt(k%nx)/n, my+yAt(k/nx)/n
+		roof = roof || cells[k].nz < -holeRoof
+	}
+	z := p.zHi - holeProbe
+	if !roof || f.inside(mx, my, z) {
+		return false
+	}
+	var cxx, cxy, cyy float64
+	for _, k := range p.cells {
+		dx, dy := xAt(k%nx)-mx, yAt(k/nx)-my
+		cxx, cxy, cyy = cxx+dx*dx, cxy+dx*dy, cyy+dy*dy
+	}
+	major := 0.5 * math.Atan2(2*cxy, cxx-cyy)
+	gx, gy := slopes(p, cells, nx, h)
+	narrow := func(ang float64) bool {
+		ax, ay := math.Cos(ang), math.Sin(ang)
+		lo, hi := math.Inf(1), math.Inf(-1)
+		lean := 0.0
+		for c, k := range p.cells {
+			d := (xAt(k%nx)-mx)*ax + (yAt(k/nx)-my)*ay
+			lo, hi = math.Min(lo, d-h/2), math.Max(hi, d+h/2)
+			// The bore runs square to ax, ay.
+			lean += math.Abs(-gx[c]*ay+gy[c]*ax) / math.Sqrt(1+gx[c]*gx[c]+gy[c]*gy[c]) / n
+		}
+		if hi-lo > holeAcross || lean >= holeSquare {
+			return false
+		}
+		wall := func(dir float64) float64 {
+			for d := holeStep; d <= holeWall+1e-9; d += holeStep {
+				if f.inside(mx+dir*d*ax, my+dir*d*ay, z) {
+					return d
+				}
+			}
+			return math.Inf(1)
+		}
+		a, b := wall(1), wall(-1)
+		return !math.IsInf(a, 1) && !math.IsInf(b, 1) && math.Abs(a-b) <= holeEven
+	}
+	if !narrow(major+math.Pi/2) && !narrow(major) {
+		return false
+	}
+	for d := 0.5; d <= holeFloor+1e-9; d += 0.5 {
+		if f.inside(mx, my, p.zHi-d) {
+			return true
+		}
+	}
+	return false
+}
+
+// outline measures the part's first layer: the length of its section at
+// half a layer above the plate, traced round the contact.
+func (f *finder) outline(xs, ys []float64, h float64) float64 {
+	x0, x1, y0, y1 := math.Inf(1), math.Inf(-1), math.Inf(1), math.Inf(-1)
+	for i := range xs {
+		x0, x1, y0, y1 = math.Min(x0, xs[i]), math.Max(x1, xs[i]), math.Min(y0, ys[i]), math.Max(y1, ys[i])
+	}
+	x0, x1, y0, y1 = x0-h, x1+h, y0-h, y1+h
+	step := math.Max(padOutlineStep, math.Sqrt((x1-x0)*(y1-y0)/padOutlineMost))
+	nx, ny := int(math.Ceil((x1-x0)/step))+1, int(math.Ceil((y1-y0)/step))+1
+	zc := f.bed + f.o.LayerHeight/2
+	solid := make([]bool, nx*ny)
+	parallel(ny, func(j int) {
+		for i := 0; i < nx; i++ {
+			s := f.col(x0+float64(i)*step, y0+float64(j)*step)
+			solid[j*nx+i] = len(s) > 0 && s[0].lo <= zc
+		}
+	})
+	edges := 0
+	for j := 0; j < ny; j++ {
+		for i := 0; i < nx; i++ {
+			if i+1 < nx && solid[j*nx+i] != solid[j*nx+i+1] {
+				edges++
+			}
+			if j+1 < ny && solid[j*nx+i] != solid[(j+1)*nx+i] {
+				edges++
+			}
+		}
+	}
+	// Counted along the raster's axes an outline reads long by up to root
+	// two; pi/4 is the average over all headings.
+	return float64(edges) * step * math.Pi / 4
+}
+
+// thickPad is the pad for a small foot: an ellipse padThick thick that runs
+// under the part and follows its underside from just inside it.
+func (f *finder) thickPad(mx, my, ang, ra, rb float64) []piece {
+	cos, sin := math.Cos(ang), math.Sin(ang)
+	rows := int(math.Ceil(2 * rb / padRow))
+	wide := 2 * rb / float64(rows)
+	strips := make([]piece, rows)
+	parallel(rows, func(j int) {
+		c := -rb + (float64(j)+0.5)*wide
+		reach := ra * math.Sqrt(1-c*c/(rb*rb))
+		var secs []section
+		for a := -reach; ; a += padStep {
+			a = math.Min(a, reach)
+			top := padThick
+			for _, dc := range [3]float64{-wide / 2, 0, wide / 2} {
+				if s := f.col(mx+a*cos-(c+dc)*sin, my+a*sin+(c+dc)*cos); len(s) > 0 {
+					top = math.Min(top, math.Max(padThin, s[0].lo-f.bed+padGrab))
+				}
+			}
+			secs = append(secs, section{a, f.bed, a, f.bed + top})
+			if a >= reach {
+				break
+			}
+		}
+		strips[j] = piece{o: v2.XY(mx-c*sin, my+c*cos), ang: ang, half: wide/2 + 0.005, secs: thinSections(secs)}
+	})
+	var out []piece
+	for _, s := range strips {
+		if len(s.secs) > 1 {
+			out = append(out, s)
+		}
+	}
+	return out
 }
