@@ -39,7 +39,6 @@ func main() {
 	noFoot := flag.Bool("no-foot", false, "leave the fins without a foot")
 	noPad := flag.Bool("no-pad", false, "leave out the bed pad")
 	flag.BoolVar(&o.SwayBraces, "sway-braces", false, "stand tined ribs against the upright sides of a part 30 mm or taller")
-	flag.BoolVar(&o.Gussets, "gussets", false, "try triangles hung off an upright side under a high overhang, in place of fins down to the plate (experimental)")
 	flag.Parse()
 	if flag.NArg() != 1 {
 		fmt.Fprintln(os.Stderr, "usage: support-stl [flags] part.stl")

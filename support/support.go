@@ -161,13 +161,6 @@ type FinOptions struct {
 	// degrees apart. Off by default: nothing overhangs, so they are plastic
 	// spent on finish.
 	SwayBraces bool
-	// Gussets tries, under an overhang 12 mm or more above the plate that
-	// sticks 3 to 40 mm out of an upright side, triangles hung off that side
-	// in place of fins down to the plate, and keeps them where they use less
-	// plastic and hold as much. Only sides that run along X or Y. Off by
-	// default, and experimental where it comes from: the tines up the side
-	// can fuse.
-	Gussets bool
 	// Resolution is the step at which the part is sampled, across the plate
 	// and along each fin (default 0.5). An overhang smaller than this can be
 	// missed.
@@ -592,14 +585,6 @@ func build(col column, bounds v3.Box, o FinOptions) []piece {
 		// A patch under tinyArea is left to the fill pass.
 		if float64(len(p.cells))*h*h >= tinyArea {
 			out, l := base.serve(p, cells, nx, h, xAt, yAt)
-			// Gussets take a patch only where they cost less plastic than
-			// its fins and hold as much of it.
-			if o.Gussets {
-				if g, gl := base.gussets(p, cells, columns, nx, h, xAt, yAt); len(g) > 0 && volume(g) < volume(out) &&
-					share(p, cells, nx, xAt, yAt, heldOf(gl)) >= share(p, cells, nx, xAt, yAt, heldOf(l)) {
-					out, l = g, gl
-				}
-			}
 			pieces, built = append(pieces, out...), append(built, l...)
 		}
 	}

@@ -946,78 +946,37 @@ func TestSwayBracesStandSquareToATallPartsSides(t *testing.T) {
 	}
 }
 
-func TestGussetsHangOffTheSideInPlaceOfTallFins(t *testing.T) {
+func TestHighArmOutOfAnUprightGetsFinsFromThePlate(t *testing.T) {
 	// An upside-down L: a 10 x 25 x 35 upright with a 20 x 25 x 5 arm out of
-	// its top, the arm's underside 30 above the plate.
+	// its top, the arm's underside 30 above the plate. Nothing hangs off the
+	// upright: the arm's supports all stand on the plate. The underside is
+	// level, 20 along X and 25 along Y, so fins run the 20 and stand along the
+	// 25: 1 mm inside each edge and no more than 9 apart, four of them.
 	part := solid.Box(v3.XYZ(10, 25, 35), 0).Translate(v3.XYZ(-5, 0, 17.5)).Union(solid.Box(v3.XYZ(20, 25, 5), 0).Translate(v3.XYZ(10, 0, 32.5)))
-	fins := partFins(part, FinOptions{PadMargin: -1})
-	if n := count(fins, isRib); n != 0 {
-		t.Fatalf("gussets built without being asked for")
-	}
-	pieces := partFins(part, FinOptions{PadMargin: -1, Gussets: true})
-	if volume(pieces) >= volume(fins) {
-		t.Errorf("gussets were kept at %.0f mm3 against fins of %.0f", volume(pieces), volume(fins))
-	}
-	// The junction is 25 long: 2 in from each end leaves 21, which at 9 mm
-	// spacing is four gussets 7 apart.
-	want := []float64{-10.5, -3.5, 3.5, 10.5}
-	var got []piece
+	pieces := partFins(part, FinOptions{PadMargin: -1})
 	for _, p := range pieces {
-		if isRib(p) {
-			got = append(got, p)
-		}
-	}
-	if len(got) != len(want) {
-		t.Fatalf("%d gussets, want %d", len(got), len(want))
-	}
-	tan50 := math.Tan(50 * math.Pi / 180)
-	for i, g := range got {
-		in, out := g.secs[0], g.secs[len(g.secs)-1]
-		if math.Abs(g.o.Y-want[i]) > 0.3 || math.Abs(g.o.X) > 0.01 || math.Abs(g.ang) > 1e-9 {
-			t.Errorf("gusset %d starts at (%.2f, %.2f), want on the side at y=%v, square to it", i, g.o.X, g.o.Y, want[i])
-		}
-		// 0.35 off the side, a gap under the arm, 2 deep at its outer end,
-		// which stops 0.4 short of the arm's, and its underside falls back to
-		// the side at 50 degrees.
-		if math.Abs(in.al-0.35) > 1e-9 || math.Abs(in.bh-29.8) > 0.01 || math.Abs(out.bh-out.bl-2) > 0.01 {
-			t.Errorf("gusset %d: inner end %.2f off the side, top %.2f, outer end %.2f deep, want 0.35, 29.8 and 2", i, in.al, in.bh, out.bh-out.bl)
-		}
-		if out.al < 19.3 || out.al > 19.61 {
-			t.Errorf("gusset %d reaches %.2f, want 0.4 short of the arm's 20", i, out.al)
-		}
-		if fall := (out.bl - in.bl) / (out.al - in.al); math.Abs(fall-tan50) > 0.01 {
-			t.Errorf("gusset %d: underside climbs %.3f, want tan 50 = %.3f", i, fall, tan50)
-		}
-		if in.bl < 1 {
-			t.Errorf("gusset %d comes down to z=%.2f, want it to hang clear of the plate", i, in.bl)
-		}
-	}
-	// Tines up each inner edge, onto the upright: the first in the gusset's
-	// first layer, the last in its last, none more than 2 apart.
-	var zs []float64
-	for _, p := range pieces {
-		if isTine(p) && math.Abs(p.o.Y-want[0]) < 0.3 {
-			zs = append(zs, p.secs[0].bl)
-			if end := p.world(p.secs[1].al, p.secs[0].bl+0.1, 0); math.Abs(end.X) > 0.02 {
-				t.Errorf("a gusset tine ends at x=%.3f, want on the upright's side at 0", end.X)
+		low := p.z0
+		if !p.flat {
+			low = math.Inf(1)
+			for _, s := range p.secs {
+				low = math.Min(low, math.Min(s.bl, s.bh))
 			}
 		}
-	}
-	if len(zs) < 2 {
-		t.Fatalf("%d tines up a gusset's inner edge", len(zs))
-	}
-	low := got[0].secs[0].bl
-	if zs[0] < low+0.2-1e-9 || zs[0] > low+0.4+1e-9 || zs[len(zs)-1] < 29.8-0.2-0.4-1e-9 {
-		t.Errorf("tines run z %.2f..%.2f on an edge from %.2f to 29.8, want its first layer to its last", zs[0], zs[len(zs)-1], low)
-	}
-	for i := 1; i < len(zs); i++ {
-		if zs[i]-zs[i-1] > 2+1e-9 {
-			t.Errorf("tines %.2f apart, want no more than 2", zs[i]-zs[i-1])
+		if math.Abs(low) > 1e-9 {
+			t.Errorf("a support starts at z=%.2f, want every one on the plate", low)
 		}
 	}
-	// An arm 8 above the plate is too low to be worth hanging anything off.
-	low8 := solid.Box(v3.XYZ(10, 25, 13), 0).Translate(v3.XYZ(-5, 0, 6.5)).Union(solid.Box(v3.XYZ(20, 25, 5), 0).Translate(v3.XYZ(10, 0, 10.5)))
-	if n := count(partFins(low8, FinOptions{PadMargin: -1, Gussets: true}), isRib); n != 0 {
-		t.Errorf("an arm 8 mm up got %d gussets, want fins", n)
+	ws, ends := walls(pieces)
+	want := []float64{-11.5, -11.5 + 23.0/3, 11.5 - 23.0/3, 11.5}
+	if len(ws) != len(want) {
+		t.Fatalf("%d fins under the arm, want %d", len(ws), len(want))
+	}
+	for i, e := range ends {
+		if math.Abs(e[0].Y-want[i]) > 0.05 || math.Abs(e[1].Y-want[i]) > 0.05 {
+			t.Errorf("fin %d runs from y=%.2f to y=%.2f, want along X at y=%.2f", i, e[0].Y, e[1].Y, want[i])
+		}
+		if top := ws[i].secs[0].bh; math.Abs(top-29.8) > 0.01 {
+			t.Errorf("fin %d reaches z=%.2f, want a gap under the arm at 29.8", i, top)
+		}
 	}
 }
