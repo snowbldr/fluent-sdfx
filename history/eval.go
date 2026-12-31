@@ -494,6 +494,10 @@ func (sc *scope) run(i int) (e *entry) {
 		if err != nil {
 			return fail(err)
 		}
+		// on: ball.Top hands the step ball itself, held at that point.
+		if base, member, _ := strings.Cut(s.On, "."); member != "" && carriesSolid(in.Type()) && carriesSolid(val.Type()) {
+			sc.consumed[base] = true
+		}
 	}
 
 	// Warps since the last grid, through every solid this step built on.
@@ -800,6 +804,16 @@ func isForm(v reflect.Value) bool {
 	}
 	switch v.Type() {
 	case solidType, gridType:
+		return true
+	}
+	return false
+}
+
+// carriesSolid says a value of this type has the step's solid in it, and is
+// not only a point or a number read off it.
+func carriesSolid(t reflect.Type) bool {
+	switch t {
+	case solidType, gridType, anchoredT, featType, placeType:
 		return true
 	}
 	return false
