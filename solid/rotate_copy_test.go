@@ -18,7 +18,7 @@ func rotateZ3D(p v3.Vec, angleDeg float64) v3.Vec {
 }
 
 // assertNRotSymmetricZ samples the SDF at many points around the Z axis
-// and verifies f(p) ≈ f(rotateZ_360/n(p)) — true N-fold symmetry. The
+// and verifies f(p) ≈ f(rotateZ_360/n(p)): true N-fold symmetry. The
 // fold-with-wrong-canonical bug shows up as missing chunks in some
 // copies, which trips this invariant immediately.
 func assertNRotSymmetricZ(t *testing.T, s *Solid, n, samplesPerRing int, label string) {
@@ -127,7 +127,7 @@ func TestRotateCopyZWideSourcePanics(t *testing.T) {
 		}
 	}()
 	// 2×2×2 box at (0.5, 0, 0): XY bbox crosses −X half-plane, angular
-	// extent ≈ 233° — far wider than the 90° sector for n=4.
+	// extent ≈ 233°, far wider than the 90° sector for n=4.
 	src := Box(v3.XYZ(2, 2, 2), 0).TranslateX(0.5)
 	_ = src.RotateCopyZ(4)
 }

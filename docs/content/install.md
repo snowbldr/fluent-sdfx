@@ -4,10 +4,10 @@ Install fluent-sdfx, the f3d viewer, and the optional stldev dev-loop tool.
 
 fluent-sdfx is a Go library. You'll want three things on your machine before you build anything:
 
-1. **Go 1.25 or newer** — to compile the library and your designs (see `go.mod`).
-2. **fluent-sdfx itself** — added with `go get`.
-3. **f3d** *(optional but recommended)* — to view STL files. Free, fast, headless-capable.
-4. **stldev** *(optional)* — a watch-rebuild-preview loop that pairs nicely with fluent-sdfx; covered on the [dev-loop page](/dev-loop/).
+1. **Go 1.25 or newer**: to compile the library and your designs (see `go.mod`).
+2. **fluent-sdfx itself**: added with `go get`.
+3. **f3d** *(optional but recommended)*: to view STL files. Free, fast, headless-capable.
+4. **stldev** *(optional)*: a watch-rebuild-preview loop that pairs nicely with fluent-sdfx; covered on the [dev-loop page](/dev-loop/).
 
 ## 1. Install Go
 
@@ -39,7 +39,7 @@ Inside any Go module:
 go get github.com/snowbldr/fluent-sdfx
 ```
 
-The library is pure Go and has no system dependencies (one transitively-pulled package, [meshoptimizer](https://github.com/zeux/meshoptimizer), uses CGo for STL decimation — only relevant if you pass a decimation factor to `STL`).
+The library is pure Go and has no system dependencies (one transitively-pulled package, [meshoptimizer](https://github.com/zeux/meshoptimizer), uses CGo for STL decimation: only relevant if you pass a decimation factor to `STL`).
 
 ## 3. Install f3d
 
@@ -53,7 +53,7 @@ brew install f3d
 sudo apt install f3d
 
 # Other platforms
-# https://f3d.app — releases for Windows, Linux, macOS
+# https://f3d.app: releases for Windows, Linux, macOS
 ```
 
 Verify:
@@ -64,7 +64,7 @@ f3d --version
 ```
 
 > [!TIP]
-> You can re-render every figure on this site locally with `./tutorial/render-screenshots.sh` — it walks every `tutorial/<page>/<step>/main.go`, builds the part, and runs f3d to produce a PNG. The same pipeline keeps the docs in sync with the code.
+> You can re-render every figure on this site locally with `./tutorial/render-screenshots.sh`: it walks every `tutorial/<page>/<step>/main.go`, builds the part, and runs f3d to produce a PNG. The same pipeline keeps the docs in sync with the code.
 
 ## 4. Verify your install
 

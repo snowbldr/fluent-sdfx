@@ -51,7 +51,7 @@ func expectPanic(t *testing.T, msgFragment string, fn func()) {
 	fn()
 }
 
-// rect2D returns a centered rectangle profile as raw sdf.SDF2 — used to
+// rect2D returns a centered rectangle profile as raw sdf.SDF2, used to
 // avoid the import cycle with the shape package.
 func rect2D(w, h float64) sdf.SDF2 {
 	return sdf.Box2D(v2sdf.Vec{X: w, Y: h}, 0)
@@ -228,7 +228,7 @@ func TestSweepHelixZeroHeightPanics(t *testing.T) {
 // resulting solid wraps around many times, ballooning the X/Y bounding box). ---
 
 func TestTwistExtrude90DegMatchesRotated(t *testing.T) {
-	// Use a tall, thin profile so a twist visibly enlarges the XY footprint —
+	// Use a tall, thin profile so a twist visibly enlarges the XY footprint,
 	// but a 90° twist should stay within sqrt(profile_x²+profile_y²)/2 of origin.
 	profile := rect2D(10, 2)
 	twisted := TwistExtrude(profile, 5, 90).Bounds()
@@ -238,7 +238,7 @@ func TestTwistExtrude90DegMatchesRotated(t *testing.T) {
 	// mistake would still fit inside this box (since twist is sweep, not scale),
 	// but the X/Y extent of a 90° rotation linearly interpolating between
 	// 0° and 90° should produce a bbox no larger than the rectangle of size
-	// (10, 10) — i.e., the diagonal of the rotation envelope. Here we assert
+	// (10, 10), i.e., the diagonal of the rotation envelope. Here we assert
 	// the bbox doesn't blow far beyond that envelope.
 	if twisted.Max.X > 5.5 {
 		t.Errorf("TwistExtrude 90° X.Max = %v exceeds linear-twist bound 5.5 (maybe deg/rad mix-up)",

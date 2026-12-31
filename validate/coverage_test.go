@@ -14,7 +14,7 @@ import (
 //
 // Detecting that a *testing.T-based helper called t.Fatalf is awkward
 // because Fatalf calls runtime.Goexit on the test goroutine. Our trick:
-// run the helper in a fresh goroutine — Fatalf will only Goexit *that*
+// run the helper in a fresh goroutine; Fatalf will only Goexit *that*
 // goroutine, not the parent test. We detect the abort by checking whether
 // a "completed" flag was set after the helper returned.
 //
@@ -39,7 +39,7 @@ func didHelperFatalf(fn func(*testing.T)) bool {
 
 func TestRequireVolumeNearZeroExpectedFails(t *testing.T) {
 	// We can't actually call validate.RequireVolumeNear with a zero-value
-	// testing.T (its internals are nil) — Fatalf will panic with a nil
+	// testing.T (its internals are nil): Fatalf will panic with a nil
 	// dereference. We detect that as "the helper aborted". Either way, the
 	// helper MUST not return normally with a zero expectedMM3.
 	failed := didHelperFatalf(func(p *testing.T) {

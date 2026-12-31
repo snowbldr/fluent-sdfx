@@ -35,7 +35,7 @@ func TestPolarEvenlySpaced(t *testing.T) {
 	if !distinctXY(pts) {
 		t.Errorf("Polar produced duplicate points")
 	}
-	// Adjacent point separations must all be equal — chord length = 2r sin(π/n).
+	// Adjacent point separations must all be equal: chord length = 2r sin(π/n).
 	want := 2 * 20 * math.Sin(math.Pi/8)
 	for i := 0; i < 8; i++ {
 		j := (i + 1) % 8

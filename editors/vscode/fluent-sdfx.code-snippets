@@ -39,7 +39,7 @@
   "Drill (Cut with anchor placement)": {
     "scope": "go",
     "prefix": "fsdfxdrill",
-    "description": "body.Cut(tool.Top().On(body.Top()).Solid())  — drill tool into body, body kept",
+    "description": "body.Cut(tool.Top().On(body.Top()).Solid()); drill tool into body, body kept",
     "body": "${1:body}.Cut(${2:tool}.${3:Top}().On(${1:body}.${4:Top}()).Solid())$0"
   },
   "Stack on top of (OnTopOf)": {

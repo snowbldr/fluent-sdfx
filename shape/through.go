@@ -8,8 +8,8 @@ import (
 )
 
 // Hole returns a circle of the given DIAMETER, centred on the origin.
-// Circle takes a radius, but every hole a person specifies is a diameter —
-// a drill size, an M3 clearance hole, a hook hole — so the halving has to
+// Circle takes a radius, but every hole a person specifies is a diameter
+// (a drill size, an M3 clearance hole, a hook hole) so the halving has to
 // happen somewhere. Doing it here means it cannot be dropped at the call
 // site, which is the arithmetic slip that silently produces a hole twice
 // the size it should be.
@@ -40,7 +40,7 @@ func (s *Shape) Through(target *solid.Solid, dir v3.Vec, pad float64) *solid.Sol
 
 	// Extrude is centred on the origin, so the tool already straddles the
 	// origin along Z; rotating about the origin keeps it straddling along
-	// d. A dir of ±Z needs no rotation at all — the tool is symmetric, and
+	// d. A dir of ±Z needs no rotation at all: the tool is symmetric, and
 	// RotateToVector has no axis to turn about when the vectors are
 	// parallel.
 	tool := s.Extrude(extent + 2*pad)

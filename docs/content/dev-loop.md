@@ -2,7 +2,7 @@
 
 Pair fluent-sdfx with stldev for a watch-rebuild-preview cycle that auto-reloads STLs in f3d.
 
-Designing a 3D part is a tweak-and-look loop. You change a number, save, and want to see the new geometry in three seconds — not run a build, find the file, drag it into a viewer.
+Designing a 3D part is a tweak-and-look loop. You change a number, save, and want to see the new geometry in three seconds, not run a build, find the file, drag it into a viewer.
 
 [`stldev`](https://github.com/snowbldr/stldev) is a small CLI that closes that loop. It watches your Go source, runs your build command on save, and reloads the resulting STLs in tiled f3d windows.
 
@@ -62,12 +62,12 @@ build:
 Then `make dev` is your iteration loop and `make build` produces the final STLs.
 
 > [!TIP]
-> Keep the iteration `cellsPerMM` low — `1.0` to `2.0` — for fast rebuilds. Bump it back up to `5.0`+ for the final export. Render time scales roughly with cells³, so halving the density is an 8× speedup.
+> Keep the iteration `cellsPerMM` low, `1.0` to `2.0`, for fast rebuilds. Bump it back up to `5.0`+ for the final export. Render time scales roughly with cells³, so halving the density is an 8× speedup.
 
 ## What stldev doesn't do
 
-- It doesn't slice for printing — that's your slicer's job.
-- It doesn't transform the STLs — output what you want, exactly how you want it.
-- It doesn't replace `go test` or other CI — it's purely a viewer + watcher.
+- It doesn't slice for printing: that's your slicer's job.
+- It doesn't transform the STLs: output what you want, exactly how you want it.
+- It doesn't replace `go test` or other CI: it's purely a viewer + watcher.
 
 For all the flags, the `--` passthrough to f3d (e.g. for camera presets), and notes on multi-monitor layouts, see the [stldev README](https://github.com/snowbldr/stldev).

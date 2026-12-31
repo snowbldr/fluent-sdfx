@@ -1,5 +1,5 @@
 // redecimate reads a binary STL (typically a raw, undecimated render) and
-// runs the full DecimateMesh pipeline on it — planar snap included — writing
+// runs the full DecimateMesh pipeline on it, planar snap included, writing
 // the result as binary STL. This lets decimation changes be iterated on a
 // saved mesh in seconds instead of re-rendering the SDF every time.
 //

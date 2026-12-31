@@ -1,4 +1,4 @@
-// 3D solids: a truncated cone — bottom radius 10, top radius 4, height 18.
+// 3D solids: a truncated cone; bottom radius 10, top radius 4, height 18.
 package main
 
 import "github.com/snowbldr/fluent-sdfx/solid"

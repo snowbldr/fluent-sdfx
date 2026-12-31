@@ -1,6 +1,6 @@
 # Transforms
 
-Translate, rotate, scale, mirror — the operations that position and orient a solid in space.
+Translate, rotate, scale, mirror: the operations that position and orient a solid in space.
 
 Transforms move, rotate, scale, or reflect a solid. Every transform returns a new value, so chaining is the natural style:
 
@@ -10,7 +10,7 @@ solid.Cylinder(10, 5, 0).RotateX(90).TranslateZ(15)
 
 ## Translate
 
-`Translate(v v3.Vec)` moves a solid by a vector. The axis-specific helpers — `TranslateX`, `TranslateY`, `TranslateZ`, plus pair versions like `TranslateXY(x, y)` and `TranslateXYZ(x, y, z)` — skip the `v3.XYZ(...)` boilerplate for the common cases.
+`Translate(v v3.Vec)` moves a solid by a vector. The axis-specific helpers, `TranslateX`, `TranslateY`, `TranslateZ`, plus pair versions like `TranslateXY(x, y)` and `TranslateXYZ(x, y, z)`, skip the `v3.XYZ(...)` boilerplate for the common cases.
 
 <!-- src: tutorial/09-transforms/01-translate/main.go -->
 ```go
@@ -36,7 +36,7 @@ func main() {
 
 ## Rotate
 
-All rotations are in **degrees** — internally converted to radians, but you never have to think about it.
+All rotations are in **degrees**: internally converted to radians, but you never have to think about it.
 
 | Method | Rotation |
 |---|---|
@@ -112,7 +112,7 @@ Reflect across one of the principal planes:
 | `MirrorYZ()` | X = 0 | Flip X |
 | `MirrorXeqY()` | X = Y plane | Swap X and Y |
 
-Mirroring is the easiest way to get bilateral symmetry — design one half, mirror, union.
+Mirroring is the easiest way to get bilateral symmetry: design one half, mirror, union.
 
 <!-- src: tutorial/09-transforms/04-mirror/main.go -->
 ```go
@@ -169,14 +169,14 @@ func main() {
 </figure>
 
 > [!NOTE]
-> Order matters. `RotateZ(30).TranslateZ(8)` rotates first, then lifts up — the part rises straight up from the rotated position. `TranslateZ(8).RotateZ(30)` lifts first, then rotates around the global Z axis — the part swings out into a circle. Fluent chains read left-to-right: each method applies in turn, so the leftmost transform happens first.
+> Order matters. `RotateZ(30).TranslateZ(8)` rotates first, then lifts up: the part rises straight up from the rotated position. `TranslateZ(8).RotateZ(30)` lifts first, then rotates around the global Z axis: the part swings out into a circle. Fluent chains read left-to-right: each method applies in turn, so the leftmost transform happens first.
 
 ## Other useful transforms
 
 | Method | What it does |
 |---|---|
 | `Center()` | Translate so the bounding box is centred on the origin. |
-| `ZeroZ()` | Translate so the minimum Z is at 0 — the natural "sitting on the build plate" pose for a printer. |
+| `ZeroZ()` | Translate so the minimum Z is at 0: the natural "sitting on the build plate" pose for a printer. |
 | `Transform(m M44)` | Apply an arbitrary 4×4 affine transformation matrix. |
 
-For *patterns* — array, rotate-copy, line-of, and friends — see the [Patterns](/patterns/) page. For shrinking, growing, shelling, and other geometry-modifying ops that aren't strictly transforms, see [Modifiers](/modifiers/).
+For *patterns* (array, rotate-copy, line-of, and friends) see the [Patterns](/patterns/) page. For shrinking, growing, shelling, and other geometry-modifying ops that aren't strictly transforms, see [Modifiers](/modifiers/).

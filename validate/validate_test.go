@@ -38,13 +38,13 @@ func TestSphereVolume(t *testing.T) {
 	}
 }
 
-// A flat-roof box has a 100% horizontal-ceiling top — entire top face is a
+// A flat-roof box has a 100% horizontal-ceiling top: entire top face is a
 // 90° overhang. For a 10mm cube the top is 100 mm².
 func TestOverhangFlatTop(t *testing.T) {
 	cube := solid.Box(v3.XYZ(10, 10, 10), 0)
 	st := Of(cube, 8.0)
 	// Both top (100 mm² overhang at 90°) and bottom face look identical to
-	// the test (n.z = -1 vs +1) — only the top counts. Z-normal triangles
+	// the test (n.z = -1 vs +1): only the top counts. Z-normal triangles
 	// face down only on the bottom face; the test should report ~100 mm².
 	if rel := math.Abs(st.OverhangArea-100) / 100; rel > 0.05 {
 		t.Errorf("flat-bottom overhang = %.2f mm², want ~100 ± 5%% (off by %.2f%%)", st.OverhangArea, rel*100)
@@ -76,7 +76,7 @@ func TestRequireVolumeNearPasses(t *testing.T) {
 	RequireVolumeNear(t, solid.Box(v3.XYZ(10, 10, 10), 0), 8.0, 1000.0, 0.05)
 }
 
-// RequireMaxOverhang with a generous tolerance should pass — the cube's only
+// RequireMaxOverhang with a generous tolerance should pass: the cube's only
 // downward area is its flat bottom face (~100 mm²), well above 0 but a
 // 200 mm² tolerance accepts it.
 func TestRequireMaxOverhangPasses(t *testing.T) {

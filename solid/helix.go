@@ -11,7 +11,7 @@ import (
 //
 // When flatEnds is false the ends are horizontally flat (partial-thread
 // cross-sections sliced by z=±height/2). When flatEnds is true each end
-// shows a full profile cross-section — the thread is cut perpendicular to
+// shows a full profile cross-section: the thread is cut perpendicular to
 // its own sweep direction, so material may extend slightly past ±height/2
 // along the helix tangent.
 //

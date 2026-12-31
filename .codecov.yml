@@ -1,7 +1,7 @@
 # Codecov configuration for fluent-sdfx.
 #
 # Goal: report coverage of the kernel packages only. Examples, tutorials, the
-# docs viewer, meta scripts, and tools/* are intentionally excluded — they're
+# docs viewer, meta scripts, and tools/* are intentionally excluded: they're
 # build-only or generative code, not library surface.
 
 coverage:
@@ -41,7 +41,7 @@ comment:
   require_base: false
   require_head: true
 
-# Component breakdown — separate stats for the kernel-essential packages.
+# Component breakdown: separate stats for the kernel-essential packages.
 component_management:
   individual_components:
     - component_id: solid

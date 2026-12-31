@@ -24,13 +24,13 @@ const couponDimpleOvershoot = 0.05
 
 // Coupon cuts a printable test piece out of s: the intersection of s with
 // keep, dropped so its minimum Z is 0 (sitting on the plate). It panics
-// with the body count when the result is not a single connected body — a
-// coupon sliced through a hole prints as loose parts and measures nothing —
+// with the body count when the result is not a single connected body: a
+// coupon sliced through a hole prints as loose parts and measures nothing,
 // so check with Components first if the cut is speculative.
 func Coupon(s, keep *solid.Solid, cellsPerMM float64) *solid.Solid {
 	c := s.Intersect(keep).ZeroZ()
 	if n := Components(c, cellsPerMM); n != 1 {
-		panic(fmt.Sprintf("validate.Coupon: cut produced %d separate bodies at %.1f cells/mm, want 1 — the keep region slices through a hole or leaves an island; move the cut or print the parts separately", n, cellsPerMM))
+		panic(fmt.Sprintf("validate.Coupon: cut produced %d separate bodies at %.1f cells/mm, want 1; the keep region slices through a hole or leaves an island; move the cut or print the parts separately", n, cellsPerMM))
 	}
 	return c
 }
@@ -162,7 +162,7 @@ func couponBodies(tris []mesh.Triangle3) []int {
 }
 
 // RequireOneBody fails the test when s renders as anything other than a
-// single connected body at cellsPerMM — the guard against a boolean that
+// single connected body at cellsPerMM: the guard against a boolean that
 // quietly severed a part, or a cut that left an island.
 func RequireOneBody(t testing.TB, s *solid.Solid, cellsPerMM float64) {
 	t.Helper()

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="fluent-sdfx_logo_header.webp" alt="fluent-sdfx — fluent SDF CAD for Go" width="640">
+  <img src="fluent-sdfx_logo_header.webp" alt="fluent-sdfx: fluent SDF CAD for Go" width="640">
 </p>
 
 <p align="center">
@@ -10,16 +10,16 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/snowbldr/fluent-sdfx" alt="License"></a>
 </p>
 
-A fluent, chainable API for [sdfx](https://github.com/snowbldr/sdfx) — Go's signed distance function CAD library.
+A fluent, chainable API for [sdfx](https://github.com/snowbldr/sdfx): Go's signed distance function CAD library.
 
 fluent-sdfx wraps sdfx's SDF2 and SDF3 types with `shape.Shape` and `solid.Solid`, giving you a chainable API that reads like a description of the part you're building. All angles are in degrees. All constructors handle errors internally so you can chain without interruption. An anchor-based [positioning API](https://snowbldr.github.io/fluent-sdfx/positioning/) (`Top`, `OnTopOf`, `Inside`, …) and a `layout` package of pattern helpers (`Polar`, `Grid`, `RectCorners`, …) let you place parts without bounding-box math.
 
-📚 **[Read the docs](https://snowbldr.github.io/fluent-sdfx/)** — install, project setup, the dev loop, foundations, operations, cookbook recipes, and the full API reference.
+📚 **[Read the docs](https://snowbldr.github.io/fluent-sdfx/)**: install, project setup, the dev loop, foundations, operations, cookbook recipes, and the full API reference.
 
 🤖 **Building with an AI?** `docs/llms.txt` is the probe-verified agent reference and `docs/llms-api.txt` the generated index of every exported symbol. `make install-skill` installs a Claude Code skill that loads them and runs the intake and verification workflow (`.claude/skills/fluent-sdfx/`).
 
 > [!NOTE]
-> **Status: v0.x.** The library is usable today but pre-1.0 — the public API may shift in response to early-user feedback. Watch [releases](https://github.com/snowbldr/fluent-sdfx/releases) for breaking-change notes; pin a tag if you need stability.
+> **Status: v0.x.** The library is usable today but pre-1.0; the public API may shift in response to early-user feedback. Watch [releases](https://github.com/snowbldr/fluent-sdfx/releases) for breaking-change notes; pin a tag if you need stability.
 
 ## Install
 
@@ -52,20 +52,20 @@ The [quickstart](https://snowbldr.github.io/fluent-sdfx/quickstart/) walks throu
 
 ## The recipe pattern
 
-For multi-part assemblies, fluent-sdfx is meant to be written as **ingredients at the top, method at the bottom** — bare primitives in named variables, then one fluent expression that positions and combines them via anchors and `layout` helpers. No `pos1 := ...; result := pos1.Foo()` ladder. The [lantern cookbook](https://snowbldr.github.io/fluent-sdfx/cookbook-lantern/) is the canonical worked example, and the [positioning page](https://snowbldr.github.io/fluent-sdfx/positioning/#the-recipe-pattern) explains why.
+For multi-part assemblies, fluent-sdfx is meant to be written as **ingredients at the top, method at the bottom**: bare primitives in named variables, then one fluent expression that positions and combines them via anchors and `layout` helpers. No `pos1 := ...; result := pos1.Foo()` ladder. The [lantern cookbook](https://snowbldr.github.io/fluent-sdfx/cookbook-lantern/) is the canonical worked example, and the [positioning page](https://snowbldr.github.io/fluent-sdfx/positioning/#the-recipe-pattern) explains why.
 
 ## What's in the docs
 
-- [**Install**](https://snowbldr.github.io/fluent-sdfx/install/) — Go, fluent-sdfx, f3d.
-- [**Project setup**](https://snowbldr.github.io/fluent-sdfx/project-setup/) — scaffold a Go module and produce your first STL.
-- [**Gallery**](https://snowbldr.github.io/fluent-sdfx/gallery/) — eight finished parts at a glance, each linking to its cookbook source.
-- [**Coming from another CAD library**](https://snowbldr.github.io/fluent-sdfx/comparison/) — mapping table for OpenSCAD / CadQuery / Build123d / sdfx users.
-- [**Dev loop with stldev**](https://snowbldr.github.io/fluent-sdfx/dev-loop/) — watch-rebuild-preview iteration cycle.
-- [**Quickstart**](https://snowbldr.github.io/fluent-sdfx/quickstart/) — five steps to a non-trivial part.
-- **Foundations** — vectors, 2D shapes, 3D solids, booleans, transforms, [positioning](https://snowbldr.github.io/fluent-sdfx/positioning/).
-- **Operations** — extrude/revolve/loft/sweep, smooth blends, modifiers, patterns, cross-sections, text, output resolution, parametric helpers, [testing & validation](https://snowbldr.github.io/fluent-sdfx/testing-validation/).
-- **Cookbook** — bolt assembly, enclosure, gear.
-- [**API reference**](https://snowbldr.github.io/fluent-sdfx/api-reference/) — every type and method, package by package.
+- [**Install**](https://snowbldr.github.io/fluent-sdfx/install/): Go, fluent-sdfx, f3d.
+- [**Project setup**](https://snowbldr.github.io/fluent-sdfx/project-setup/): scaffold a Go module and produce your first STL.
+- [**Gallery**](https://snowbldr.github.io/fluent-sdfx/gallery/): eight finished parts at a glance, each linking to its cookbook source.
+- [**Coming from another CAD library**](https://snowbldr.github.io/fluent-sdfx/comparison/): mapping table for OpenSCAD / CadQuery / Build123d / sdfx users.
+- [**Dev loop with stldev**](https://snowbldr.github.io/fluent-sdfx/dev-loop/): watch-rebuild-preview iteration cycle.
+- [**Quickstart**](https://snowbldr.github.io/fluent-sdfx/quickstart/): five steps to a non-trivial part.
+- **Foundations**: vectors, 2D shapes, 3D solids, booleans, transforms, [positioning](https://snowbldr.github.io/fluent-sdfx/positioning/).
+- **Operations**: extrude/revolve/loft/sweep, smooth blends, modifiers, patterns, cross-sections, text, output resolution, parametric helpers, [testing & validation](https://snowbldr.github.io/fluent-sdfx/testing-validation/).
+- **Cookbook**: bolt assembly, enclosure, gear.
+- [**API reference**](https://snowbldr.github.io/fluent-sdfx/api-reference/): every type and method, package by package.
 
 ## Repo layout
 

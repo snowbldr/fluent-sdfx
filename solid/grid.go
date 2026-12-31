@@ -17,13 +17,13 @@ import (
 // eight array reads.
 //
 // It replaces sdf.VoxelSDF3, which stored the same samples in a Go map (24
-// bytes of key and a hash per corner — a 512³ grid ran to ~10 GB) and
+// bytes of key and a hash per corner: a 512³ grid ran to ~10 GB) and
 // filled it single-threaded. This stores float32 in a flat slice (512³ is
 // 537 MB, 256³ is 67 MB) and fills in parallel.
 //
 // Three properties matter for what sits on top of it:
 //
-//   - It is the plain trilinear interpolant of exact samples — no global
+//   - It is the plain trilinear interpolant of exact samples, no global
 //     or per-voxel rescaling. VoxelSDF3 scales every value by 1/√3 to
 //     keep the octree renderer's empty-cube skip (|d(centre)| ≥ the
 //     cube's half-diagonal, no margin) provably safe; that makes every
@@ -40,7 +40,7 @@ import (
 //     practice by h²/(8R) on smooth regions and a small fraction of h
 //     within a cell of a sharp edge. That is the same order as the
 //     renderer's own vertex placement, and it can only mis-skip a cube
-//     whose face the surface grazes within that margin — a sliver at
+//     whose face the surface grazes within that margin: a sliver at
 //     most, as with sdfx's own inexact fields (smooth booleans, offsets).
 //
 //   - Outside the grid it returns a lower bound on the distance to the
@@ -82,7 +82,7 @@ type GridInfo struct {
 // Choose the sampled region for where the field will be READ, not just
 // where the surface is: outside the grid the field is only a lower bound
 // (see the type comment), and a boolean partner that reads the pattern's
-// field far from it — a cottle around a pattern, say — will place its
+// field far from it (a cottle around a pattern, say) will place its
 // own surface slightly wrong wherever that bound is weaker than its own
 // distance. SampleGridBounds takes the region explicitly.
 func (s *Solid) SampleGrid(cells int) *Solid {
@@ -103,8 +103,8 @@ func SampleGridInfo(s *Solid, cells int) (*Solid, GridInfo) {
 	return sampleGrid(s, sdf.Box3{Min: src.Min.Sub(pad), Max: src.Max.Add(pad)}, h)
 }
 
-// SampleGridBounds samples s over the region bb — which should cover
-// everywhere the field will be evaluated, and must contain s's bounds —
+// SampleGridBounds samples s over the region bb (which should cover
+// everywhere the field will be evaluated, and must contain s's bounds)
 // with `cells` voxels along bb's longest axis.
 func (s *Solid) SampleGridBounds(bb Box3, cells int) *Solid {
 	g, _ := SampleGridBoundsInfo(s, bb, cells)
@@ -228,7 +228,7 @@ func (g *GridField) at(i, j, k int) float64 {
 // guarantees.
 func (g *GridField) Evaluate(p v3sdf.Vec) float64 {
 	// Outside the sampled box: a lower bound on the distance to the
-	// surface — the distance to the box, plus the least distance any
+	// surface: the distance to the box, plus the least distance any
 	// boundary point has to the surface.
 	q := p
 	outside := false

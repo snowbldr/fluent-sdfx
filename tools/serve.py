@@ -2,7 +2,7 @@
 """Local dev server for the fluent-sdfx docs.
 
 Serves the docs/ directory and falls back to docs/404.html with a 404
-status when the requested path isn't a real file — matching how GitHub
+status when the requested path isn't a real file, matching how GitHub
 Pages behaves. Without this, deep-link reloads (e.g. /quickstart/) would
 show Python's plain 404 instead of triggering our SPA recovery.
 """
@@ -28,7 +28,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path.is_dir():
             path = path / "index.html"
         if not (path.is_file() and DOCS in path.parents or path == DOCS):
-            # Not a real file — serve 404.html with 404 status (mimics GH Pages).
+            # Not a real file; serve 404.html with 404 status (mimics GH Pages).
             fb = DOCS / "404.html"
             if fb.is_file():
                 self.send_response(404)

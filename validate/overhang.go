@@ -14,7 +14,7 @@ import (
 // Overhang audit in the solid's CURRENT frame. The solid is audited as it
 // would be exported: its bounding box minimum Z is the build plate, +Z is
 // the layer direction. Rotate the solid into its print orientation before
-// calling — nothing here rotates for you.
+// calling: nothing here rotates for you.
 //
 // The angle convention is the slicer's: 0° is a vertical wall, 90° is a
 // flat ceiling, and a downward-facing face fails when its angle exceeds the
@@ -51,7 +51,7 @@ type OverhangOptions struct {
 	// express a genuine 0° threshold. Ignored when Threshold is non-nil.
 	MaxDeg float64
 	// Threshold gives the allowed angle as a function of the face
-	// centroid's Z (mm, world frame) — e.g. to exempt a helical band whose
+	// centroid's Z (mm, world frame), e.g. to exempt a helical band whose
 	// flanks lean by construction. Non-nil wins over MaxDeg.
 	Threshold func(z float64) float64
 	// BedTol is the height above the plate within which a face counts as a
@@ -95,7 +95,7 @@ func (r OverhangReport) String() string {
 // in the solid's current frame (minimum Z is the build plate). A face is
 // reported when its downward angle (0° = vertical wall, 90° = flat ceiling)
 // exceeds the threshold AND it is neither near the bed nor supported from
-// below — see OverhangOptions for both exemptions.
+// below: see OverhangOptions for both exemptions.
 func Overhangs(s *solid.Solid, cellsPerMM float64, o OverhangOptions) OverhangReport {
 	tris := mesh.CollectTriangles(s, render.NewMarchingCubesOctreeParallel(solid.CellsFor(s, cellsPerMM)))
 	return ohAudit(s, tris, o)
@@ -181,7 +181,7 @@ func ohResolve(o OverhangOptions) (thr func(z float64) float64, bedTol, depth, l
 
 // ohSupported reports whether the face centroid c is exempt: within bedTol
 // of the plate, or with the plate or material (field < ohMaterial) depth
-// below it — probed at the centroid and at four lateral offsets.
+// below it; probed at the centroid and at four lateral offsets.
 func ohSupported(s *solid.Solid, c v3.Vec, bedZ, bedTol, depth, lateral float64) bool {
 	if bedTol > 0 && c.Z <= bedZ+bedTol {
 		return true

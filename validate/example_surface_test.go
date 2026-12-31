@@ -9,7 +9,7 @@ import (
 	v3 "github.com/snowbldr/fluent-sdfx/vec/v3"
 )
 
-// Where is the surface, exactly? March a ray and bisect the crossing — this
+// Where is the surface, exactly? March a ray and bisect the crossing: this
 // measures the real geometry, unlike a raw field reading after a boolean.
 func ExampleSurfaceAlong() {
 	cube := solid.Box(v3.XYZ(10, 10, 10), 0)
@@ -38,7 +38,7 @@ func ExampleSurfaceZ() {
 	// Output: boss top = 16.000, plate top = 10.000
 }
 
-// Opening measures a void through a point in air — here the gap between two
+// Opening measures a void through a point in air: here the gap between two
 // bodies; WallThickness measures the material run through a point inside.
 func ExampleOpening() {
 	pair := solid.Box(v3.XYZ(10, 10, 10), 0).TranslateX(-6.5).

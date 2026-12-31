@@ -1,4 +1,4 @@
-// Output: cellsPerMM=8 — final-quality render. Smooth curves, much
+// Output: cellsPerMM=8; final-quality render. Smooth curves, much
 // larger STL and longer build time.
 package main
 

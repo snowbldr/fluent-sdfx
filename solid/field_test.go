@@ -84,7 +84,7 @@ func TestWithBoundsEnlarges(t *testing.T) {
 	}
 }
 
-// The field must be completely unchanged — WithBounds reports, it does not
+// The field must be completely unchanged: WithBounds reports, it does not
 // reshape.
 func TestWithBoundsLeavesFieldUntouched(t *testing.T) {
 	s := Box(v3.XYZ(2, 2, 2), 0)

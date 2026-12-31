@@ -18,7 +18,7 @@ func rotate2D(p v2.Vec, angleDeg float64) v2.Vec {
 }
 
 // assertNRotSymmetric samples the SDF at many points around the origin
-// and verifies that f(p) ≈ f(rotate_360/n(p)) — i.e., the union has true
+// and verifies that f(p) ≈ f(rotate_360/n(p)), i.e., the union has true
 // N-fold rotational symmetry. The fold-with-wrong-canonical bug
 // manifests as missing chunks in some copies, which breaks this
 // invariant immediately.
@@ -43,7 +43,7 @@ func assertNRotSymmetric(t *testing.T, s *Shape, n, samplesPerRing int, label st
 }
 
 func TestRotateCopyAutoRecenter(t *testing.T) {
-	// A small disk offset along +X — small angular extent, fits cleanly
+	// A small disk offset along +X: small angular extent, fits cleanly
 	// inside any sector for n in {2..8}. Rotating to several offsets
 	// inside (and outside) the canonical sector exercises the wrap line
 	// at ±180° as well as off-axis cases.
@@ -61,7 +61,7 @@ func TestRotateCopyAutoRecenter(t *testing.T) {
 func TestRotateCopyEqualsRotateUnion(t *testing.T) {
 	// For a canonical source that fits cleanly inside the sector, the
 	// folded RotateCopy and the explicit RotateUnion (with the matching
-	// step) must produce the same distance field — proves the fix is
+	// step) must produce the same distance field: proves the fix is
 	// correct, not just plausible-looking.
 	src := Circle(1).TranslateX(5)
 	const tol = 1e-9
@@ -137,7 +137,7 @@ func TestRotateCopyWideSourcePanics(t *testing.T) {
 		}
 	}()
 	// A 2×2 box centered at (0.5, 0) crosses the −X half-plane, giving
-	// a bbox angular extent ≈ 233° — far wider than the 90° sector
+	// a bbox angular extent ≈ 233°, far wider than the 90° sector
 	// for n=4. Recentering can't help, so the wrapper must panic
 	// rather than emit silently-wrong geometry.
 	src := Rect(v2.XY(2, 2), 0).TranslateX(0.5)
@@ -150,7 +150,7 @@ func TestRotateCopyAtWideSourcePanics(t *testing.T) {
 			t.Fatal("expected panic for wide source")
 		}
 	}()
-	// Offset Rect — bbox is off-axis enough to escape the
+	// Offset Rect: bbox is off-axis enough to escape the
 	// rotationally-symmetric fast path, but its angular extent at
 	// (0.5, 0) crosses ±π and exceeds 90° (n=4 sector).
 	src := Rect(v2.XY(2, 2), 0).TranslateX(0.5)
@@ -169,7 +169,7 @@ func TestRotateCopyCenteredOnOrigin(t *testing.T) {
 }
 
 func TestRotateCopyN1IsIdentity(t *testing.T) {
-	// n=1 means "one copy in a full circle" — a pass-through. The
+	// n=1 means "one copy in a full circle": a pass-through. The
 	// extent check must not trip on a wide source for n=1.
 	src := Rect(v2.XY(4, 2), 0).TranslateX(3)
 	if src.RotateCopy(1) == nil {
@@ -206,7 +206,7 @@ func TestRotateCopySectorWedgeWithCaps(t *testing.T) {
 	// straddled it; post-fix, auto-recenter rotates to canonical first.
 	//
 	// The wedge here doesn't include the origin (offset start at X=4)
-	// so the bbox is angularly tight — a vertex-at-origin source would
+	// so the bbox is angularly tight: a vertex-at-origin source would
 	// have bbox angular extent ≈180° and trip the unfixable guard,
 	// which is the documented constraint for bbox-based estimation.
 	const halfDeg = 25.0

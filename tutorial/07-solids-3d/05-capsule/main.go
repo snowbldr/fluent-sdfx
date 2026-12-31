@@ -1,4 +1,4 @@
-// 3D solids: a capsule — a cylinder with hemispherical caps. The 'height'
+// 3D solids: a capsule; a cylinder with hemispherical caps. The 'height'
 // is the axial length between cap centres; total length = height + 2*radius.
 package main
 

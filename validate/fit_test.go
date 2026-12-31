@@ -31,7 +31,7 @@ func TestFitCheckWritesAndReports(t *testing.T) {
 			t.Fatalf("%s: %v", f, err)
 		}
 		if st.Size() < 84 {
-			t.Errorf("%s is %d bytes — no triangles written", f, st.Size())
+			t.Errorf("%s is %d bytes, no triangles written", f, st.Size())
 		}
 	}
 	if len(gaps) != 2 {
@@ -132,7 +132,7 @@ func TestManifestTable(t *testing.T) {
 	if !strings.HasSuffix(strings.TrimSpace(lines[3]), "| 2 |") {
 		t.Errorf("pair row should end with 2 bodies: %q", lines[3])
 	}
-	if !strings.Contains(lines[4], "| missing | — |") {
+	if !strings.Contains(lines[4], "| missing | n/a |") {
 		t.Errorf("nil-solid row = %q", lines[4])
 	}
 }

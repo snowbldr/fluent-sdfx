@@ -1,10 +1,10 @@
 # Gear
 
-A printable involute spur gear with hub, shaft bore, and set-screw — built up step by step from obj.InvoluteGear.
+A printable involute spur gear with hub, shaft bore, and set-screw: built up step by step from obj.InvoluteGear.
 
 A 24-tooth involute spur gear, designed for a 6mm shaft with a radial set-screw. Module 2, pressure angle 20°, ~4mm thick.
 
-## Step 1 — The gear profile
+## Step 1: The gear profile
 
 `obj.InvoluteGear(InvoluteGearParms)` returns a 2D `*Shape`. The big knob is `Module`: pitch diameter = `NumberTeeth × Module`, so 24 teeth at module 2 gives a 48mm pitch circle. That's the "size" of the gear. Adjust `Module` and `NumberTeeth` to taste; mating gears must share `Module` and `PressureAngleDeg`.
 
@@ -13,7 +13,7 @@ A 24-tooth involute spur gear, designed for a 6mm shaft with a radial set-screw.
 // Gear cookbook step 1: a 2D involute gear profile.
 //
 // obj.InvoluteGear is the workhorse. The pitch diameter equals
-// NumberTeeth × Module — so 24 teeth at module 2 gives a 48mm pitch
+// NumberTeeth × Module, so 24 teeth at module 2 gives a 48mm pitch
 // circle. Module also sets the tooth size.
 //
 // RingWidth is the radial thickness of the gear's wall, measured inward
@@ -51,7 +51,7 @@ The other parameters:
 - `RingWidth` is how much "meat" is left between the gear's root circle and its centre. Set it to 0 to get a pure tooth ring; non-zero values fill in toward the centre.
 - `Facets` controls how many segments approximate each involute flank. 12–24 looks smooth; below 8 the teeth get visibly polygonal.
 
-## Step 2 — Extrude with a centre hub
+## Step 2: Extrude with a centre hub
 
 A real gear has thickness and usually a hub around the shaft. The hub strengthens the gear under torque and gives the set-screw something to bite into.
 
@@ -93,7 +93,7 @@ func main() {
 
 The hub is just `solid.Cylinder(8, 8, 0.5)` translated up so its centre aligns with the gear's centre. We use `solid.Cylinder` instead of another `obj` helper because the hub geometry is simple enough not to need parametrising.
 
-## Step 3 — The shaft bore
+## Step 3: The shaft bore
 
 <!-- src: tutorial/20-cookbook-gear/03-shaft-bore/main.go -->
 ```go
@@ -128,19 +128,19 @@ func main() {
   <figcaption>The gear with a 3mm-radius (6mm-diameter) shaft hole through the centre.</figcaption>
 </figure>
 
-The shaft cylinder is taller than the gear itself (`height: 20`) so the cut goes all the way through. fluent-sdfx is exact — a tool exactly as tall as the body leaves a single layer of mesh that may or may not survive marching cubes.
+The shaft cylinder is taller than the gear itself (`height: 20`) so the cut goes all the way through. fluent-sdfx is exact: a tool exactly as tall as the body leaves a single layer of mesh that may or may not survive marching cubes.
 
-## Step 4 — Polished final
+## Step 4: Polished final
 
 The polish pass adds three things:
 
 1. **`ExtrudeRounded` instead of `Extrude`** for a soft 0.4mm fillet on the top and bottom edges.
-2. **A radial set-screw hole** through the hub — `solid.Cylinder(...).RotateY(90)` to point along X, translated to the hub's mid-height.
+2. **A radial set-screw hole** through the hub: `solid.Cylinder(...).RotateY(90)` to point along X, translated to the hub's mid-height.
 3. **Print-shrinkage compensation** via `ScaleUniform(1/0.999)` and **mesh decimation** at `0.5` to halve the file size.
 
 <!-- src: tutorial/20-cookbook-gear/04-final/main.go -->
 ```go
-// Gear cookbook step 4: the polished final gear — chamfered tooth tops,
+// Gear cookbook step 4: the polished final gear; chamfered tooth tops,
 // shaft bore with set-screw hole, and shrinkage compensation.
 package main
 
@@ -204,8 +204,8 @@ assembly := a.Union(b.TranslateX(centerDistance))
 
 ## Beyond the basics
 
-- For **internal (ring) gears**, set `RingWidth` to a value larger than the pitch radius and cut out the centre — the result is a ring with internal teeth.
+- For **internal (ring) gears**, set `RingWidth` to a value larger than the pitch radius and cut out the centre: the result is a ring with internal teeth.
 - For **bevel gears, helical gears, or worm gears**, fluent-sdfx doesn't ship dedicated helpers. Build them by chaining `InvoluteGear` profiles with `LoftTo`, `TwistExtrude`, or `SweepHelix`.
-- For **gear racks**, use `shape.GearRack(GearRackParms{...})` — a separate helper in the `shape` package.
+- For **gear racks**, use `shape.GearRack(GearRackParms{...})`: a separate helper in the `shape` package.
 
 For all the parameters and mating geometry, see the [InvoluteGear API](/api-reference/) section.

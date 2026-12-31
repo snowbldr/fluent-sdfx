@@ -2,10 +2,10 @@
 //
 // Cut(pocket, slots) carves the body, then OnTopOf(...).Union() raises
 // the carved body onto a polar ring of feet. Every relation is anchor-
-// named and relative — no bbox math, no absolute Z constants.
+// named and relative, no bbox math, no absolute Z constants.
 //
 // 4 feet (rather than 3) because `Polar` with an even count is bbox-
-// symmetric — the feet array's bbox top centre sits on the world Z axis,
+// symmetric: the feet array's bbox top centre sits on the world Z axis,
 // so the lantern lands centred on the feet.
 package main
 

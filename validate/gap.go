@@ -60,7 +60,7 @@ func Clearance(a, b *solid.Solid, cellsPerMM float64) Gap {
 }
 
 // ClearanceIn is Clearance restricted to the surface points of a that lie
-// inside region (an axis-aligned box in world coordinates) — the way to ask
+// inside region (an axis-aligned box in world coordinates): the way to ask
 // about one feature of a big part without meshing it differently.
 func ClearanceIn(a, b *solid.Solid, region v3.Box, cellsPerMM float64) Gap {
 	pts := gapWithin(Surface(a, cellsPerMM), region)
@@ -121,7 +121,7 @@ func RequireInterference(t testing.TB, a, b *solid.Solid, cellsPerMM, atLeast fl
 // Congruent reports whether a and b occupy the same surface: ab reads b's
 // field on a's surface, ba reads a's field on b's surface, and ok is true
 // when the 95th percentile of |field| is within tol mm in BOTH directions.
-// Both directions are needed — one surface can lie entirely on another that
+// Both directions are needed: one surface can lie entirely on another that
 // extends far beyond it.
 func Congruent(a, b *solid.Solid, cellsPerMM, tol float64) (ab, ba Gap, ok bool) {
 	aPts := Surface(a, cellsPerMM)
@@ -153,7 +153,7 @@ func RequireCongruent(t testing.TB, a, b *solid.Solid, cellsPerMM, tol float64) 
 // rendered from: it reads the STL at path (binary or ASCII), deduplicates the
 // vertices, and reports |field of s| at each one. Every value is an absolute
 // distance in mm, so Min/Median/P95/Max are all >= 0 and Max is the worst
-// deviation of the exported triangle soup from the true surface — the check
+// deviation of the exported triangle soup from the true surface: the check
 // for "did decimation ruin this part".
 func DeviationSTL(path string, s *solid.Solid) (Gap, error) {
 	tris, err := gapReadSTL(path)

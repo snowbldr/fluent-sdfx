@@ -59,7 +59,7 @@ func TestSurfaceAlongStep(t *testing.T) {
 }
 
 // SurfaceR must march radially in the Cyl convention: deg counter-clockwise
-// from +X seen from +Z. A 10 x 2 x 10 slab settles it — 5 mm out along X,
+// from +X seen from +Z. A 10 x 2 x 10 slab settles it: 5 mm out along X,
 // 1 mm out along Y.
 func TestSurfaceR(t *testing.T) {
 	slab := solid.Box(v3.XYZ(10, 2, 10), 0)

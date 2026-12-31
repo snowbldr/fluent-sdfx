@@ -51,7 +51,7 @@ for stl in "$WORK"/anchor-*.stl "$WORK"/verb-*.stl; do
     count=$((count + 1))
 done
 
-# Refresh the manifest from whatever STLs are on disk — same logic as
+# Refresh the manifest from whatever STLs are on disk: same logic as
 # tutorial/render-screenshots.sh so a partial re-render doesn't drop the
 # rest of the entries.
 {

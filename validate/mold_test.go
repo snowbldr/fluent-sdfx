@@ -71,7 +71,7 @@ func TestMoldabilityFindsUndercutAndSaysWhere(t *testing.T) {
 	// Two surfaces cannot release, not one. The annulus under the cap is
 	// back-facing, π(8² - 3²) ≈ 172.8 mm²; the stem wall passes the normal
 	// test and is still trapped, because a ray leaving it runs straight
-	// into the overhanging cap — 2π·3·10 ≈ 188.5 mm² the shadow march
+	// into the overhanging cap: 2π·3·10 ≈ 188.5 mm² the shadow march
 	// finds and the normal test alone would miss.
 	want := math.Pi*(8*8-3*3) + 2*math.Pi*3*10
 	if rep.UndercutArea < want*0.8 || rep.UndercutArea > want*1.25 {

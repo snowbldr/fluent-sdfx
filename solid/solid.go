@@ -16,7 +16,7 @@ import (
 )
 
 // requireSDF3 panics with a fluent context if s is nil. CAD-geometry SDFs
-// must never be nil — this catches programming errors at the wrap site
+// must never be nil: this catches programming errors at the wrap site
 // rather than letting them surface later as a nil-pointer dereference deep
 // in a render call.
 func requireSDF3(name string, s sdf.SDF3) {
@@ -43,7 +43,7 @@ func v3Slice(pts []v3.Vec) []v3sdf.Vec {
 }
 
 // New wraps a raw SDF3 (with optional error) into a Solid. Panics if
-// err is non-nil OR if the SDF3 is nil — both are programming errors.
+// err is non-nil OR if the SDF3 is nil: both are programming errors.
 func New(sdf sdf.SDF3, err error) *Solid {
 	if err != nil {
 		panic(err)
@@ -52,7 +52,7 @@ func New(sdf sdf.SDF3, err error) *Solid {
 	return &Solid{sdf}
 }
 
-// Wrap wraps a raw SDF3 into a Solid (no error). Panics on nil — letting
+// Wrap wraps a raw SDF3 into a Solid (no error). Panics on nil: letting
 // a nil through here would surface later as a nil-pointer dereference
 // inside the renderer, far from where the bug was introduced.
 func Wrap(sdf sdf.SDF3) *Solid {
@@ -97,7 +97,7 @@ func Cone(height, r0, r1, round float64) *Solid {
 
 // Extrude linearly extrudes a 2D profile to a solid of the given height.
 //
-// The profile argument accepts any sdf.SDF2 — notably *shape.Shape, which
+// The profile argument accepts any sdf.SDF2: notably *shape.Shape, which
 // embeds sdf.SDF2. This keeps the package free of a back-reference to
 // shape so the shape package can import solid and attach fluent methods.
 func Extrude(profile sdf.SDF2, height float64) *Solid {
@@ -112,7 +112,7 @@ func Slice(s *Solid, origin, normal v3.Vec) sdf.SDF2 {
 }
 
 // TwistExtrude linearly extrudes a 2D profile to the given height while
-// rotating it twistDeg degrees from bottom to top — useful for twisted
+// rotating it twistDeg degrees from bottom to top, useful for twisted
 // columns, fluted bars, and helical decorative shapes.
 func TwistExtrude(profile sdf.SDF2, height, twistDeg float64) *Solid {
 	return &Solid{sdf.TwistExtrude3D(profile, height, twistDeg*math.Pi/180)}
@@ -126,7 +126,7 @@ func Screw(profile sdf.SDF2, height, start, pitch float64, num int) *Solid {
 	return New(sdf.Screw3D(profile, height, start, pitch, num))
 }
 
-// UnionAll combines multiple solids into one. Panics on zero arguments —
+// UnionAll combines multiple solids into one. Panics on zero arguments:
 // there's no sensible result for "union of nothing"; pass at least one solid.
 func UnionAll(solids ...*Solid) *Solid {
 	if len(solids) == 0 {
@@ -441,7 +441,7 @@ func (s *Solid) SmoothArray(numX, numY, numZ int, step v3.Vec, min sdf.MinFunc) 
 //     fold. Use RotateCopyAtZ for an explicit, intent-preserving variant.
 //
 // Panics if n <= 0 or if the source's angular extent (estimated from its
-// bounding-box corners projected to XY) exceeds 360°/n — recentering
+// bounding-box corners projected to XY) exceeds 360°/n; recentering
 // can't save those, and RotateUnionZ is the right tool.
 func (s *Solid) RotateCopyZ(n int) *Solid {
 	if n <= 0 {
@@ -450,7 +450,7 @@ func (s *Solid) RotateCopyZ(n int) *Solid {
 	bb := s.Bounds()
 	c := bb.Center()
 	// Bbox center on the Z axis: assume the source is rotationally
-	// symmetric about Z (a ring, a centered cylinder) — the inferred
+	// symmetric about Z (a ring, a centered cylinder): the inferred
 	// angle is meaningless and the bbox-based extent check would
 	// falsely panic on rotationally symmetric solids whose XY bbox
 	// spans 270°. Skip both recenter and check.
@@ -471,7 +471,7 @@ func (s *Solid) RotateCopyZ(n int) *Solid {
 // RotateCopyAtZ creates N copies of the solid evenly spaced around the Z
 // axis, with the first copy centered at angle atDeg (degrees, CCW about
 // +Z). The solid is assumed to already sit in the canonical sector
-// centered at angle 0 — typically because the caller built it that way
+// centered at angle 0, typically because the caller built it that way
 // (e.g., a wedge symmetric about the +X half-plane). The fold is
 // performed at canonical 0 and the resulting union is rotated about Z to
 // atDeg.
@@ -481,7 +481,7 @@ func (s *Solid) RotateCopyZ(n int) *Solid {
 // inferring it from the bounding-box center.
 //
 // Panics if n <= 0 or if the source's angular extent (estimated from its
-// bounding-box corners projected to XY) exceeds 360°/n — see RotateCopyZ
+// bounding-box corners projected to XY) exceeds 360°/n; see RotateCopyZ
 // for the constraint.
 func (s *Solid) RotateCopyAtZ(n int, atDeg float64) *Solid {
 	if n <= 0 {
@@ -489,7 +489,7 @@ func (s *Solid) RotateCopyAtZ(n int, atDeg float64) *Solid {
 	}
 	bb := s.Bounds()
 	// Bbox-on-Z-axis sources are assumed rotationally symmetric (see
-	// RotateCopyZ for the same reasoning) — skip the extent check.
+	// RotateCopyZ for the same reasoning): skip the extent check.
 	if !isNearAxisZ(bb.Center(), bb.Size()) {
 		checkAngularExtentZ("RotateCopyAtZ", bb.Box, n)
 	}
@@ -512,13 +512,13 @@ func checkAngularExtentZ(fn string, bb v3.Box, n int) {
 }
 
 // angularExtentZDeg returns the angular extent (in degrees) of the bbox's
-// 8 corners projected to the XY plane and seen from the Z axis — the
+// 8 corners projected to the XY plane and seen from the Z axis: the
 // width of the smallest arc that covers all of them. Robust across the
 // ±π wrap: angles are sorted and the largest empty gap is removed from
 // the full circle.
 //
 // Returns 0 when every projected corner sits on the Z axis (extent is
-// meaningless for those — handled separately by isNearAxisZ).
+// meaningless for those, handled separately by isNearAxisZ).
 func angularExtentZDeg(bb v3.Box) float64 {
 	verts := bb.Vertices()
 	angles := make([]float64, 0, len(verts))
@@ -542,7 +542,7 @@ func angularExtentZDeg(bb v3.Box) float64 {
 }
 
 // isNearAxisZ reports whether the bbox center's XY projection is close
-// enough to the origin that atan2 of its position is meaningless — for
+// enough to the origin that atan2 of its position is meaningless: for
 // symmetric rings or solids already centered on Z, the inferred angle
 // would oscillate on floating-point noise. Threshold is relative to the
 // bbox size.
@@ -571,8 +571,8 @@ func (s *Solid) SmoothRotateUnionZ(n int, step M44, min sdf.MinFunc) *Solid {
 
 // Multi creates a union of the solid at the given positions. Variadic so
 // you can write `hole.Multi(v3.X(5), v3.X(-5))` directly; pass a slice
-// with `hole.Multi(positions...)`. With no positions, returns s unchanged
-// — useful when feeding from a layout helper that may produce zero
+// with `hole.Multi(positions...)`. With no positions, returns s unchanged,
+// useful when feeding from a layout helper that may produce zero
 // positions for an edge-case parameter (e.g., layout.Polar(r, 0)).
 func (s *Solid) Multi(positions ...v3.Vec) *Solid {
 	if len(positions) == 0 {
@@ -641,7 +641,7 @@ func (s *Solid) Raycast(from, dir v3.Vec, scaleAndSigmoid, stepScale, epsilon, m
 // an empty mesh) still produce a recognizable shape.
 //
 // Set this once at program startup. It's a plain int with no synchronization,
-// so concurrent writes from different goroutines are racy — use SetMinCells
+// so concurrent writes from different goroutines are racy: use SetMinCells
 // for in-flight changes if you really need them, but the typical usage is
 // "set in main(), never touched again."
 var MinCells = 32
@@ -663,8 +663,8 @@ func minCells() int {
 
 // STL renders the solid to an STL file using the parallel octree renderer.
 //
-// cellsPerMM is a mesh density — cells per millimeter along the longest
-// bounding-box axis — so the same value gives proportional detail across
+// cellsPerMM is a mesh density, cells per millimeter along the longest
+// bounding-box axis, so the same value gives proportional detail across
 // parts of different sizes. Examples:
 //
 //	500 mm enclosure, preview        → 0.2   (100 cells)
@@ -674,14 +674,14 @@ func minCells() int {
 //	1 mm sphere                      → 12.0  (floored to MinCells=32)
 //
 // Render time scales roughly with cells³, so halving cellsPerMM is ~8×
-// faster — drop it low for iteration, crank it for final output. Tiny
+// faster: drop it low for iteration, crank it for final output. Tiny
 // parts are floored at MinCells cells (see MinCells) so they don't
 // render as empty.
 //
 // Optional decimate values: decimate[0] (0-1) enables decimation and sets
-// per-pass aggressiveness (passes repeat to a fixed point, so decimate[1] —
-// the max surface deviation in mm, default flrender.DefaultDecimateMaxError
-// — is what determines the final size, not the ratio). Flat faces are
+// per-pass aggressiveness (passes repeat to a fixed point, so decimate[1]
+// (the max surface deviation in mm, default flrender.DefaultDecimateMaxError)
+// is what determines the final size, not the ratio). Flat faces are
 // detected, snapped exactly planar (undoing marching-cubes ripple), and
 // collapse to a handful of triangles regardless of how tight the deviation
 // cap is; the cap only limits how far curved detail can be simplified.
@@ -691,8 +691,8 @@ func (s *Solid) STL(path string, cellsPerMM float64, decimate ...float64) {
 
 // ThreeMF renders the solid to a 3MF file using the parallel octree renderer.
 //
-// cellsPerMM is a mesh density — cells per millimeter along the longest
-// bounding-box axis — so the same value gives proportional detail across
+// cellsPerMM is a mesh density, cells per millimeter along the longest
+// bounding-box axis, so the same value gives proportional detail across
 // parts of different sizes. See STL for a table of typical values and
 // notes on the MinCells floor.
 func (s *Solid) ThreeMF(path string, cellsPerMM float64) {

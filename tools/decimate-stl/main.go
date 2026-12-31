@@ -43,7 +43,7 @@ func main() {
 	}
 
 	if n <= target {
-		// Already small enough — copy verbatim.
+		// Already small enough: copy verbatim.
 		if err := copyFile(inPath, outPath); err != nil {
 			fmt.Fprintln(os.Stderr, "copy:", err)
 			os.Exit(1)
@@ -70,7 +70,7 @@ func main() {
 }
 
 // readBinarySTL parses a binary STL into a flat []float32 of 9 floats per
-// triangle (3 vertices × 3 coords) — the format meshopt.Simplify expects.
+// triangle (3 vertices × 3 coords): the format meshopt.Simplify expects.
 func readBinarySTL(path string) ([]float32, int, error) {
 	f, err := os.Open(path)
 	if err != nil {

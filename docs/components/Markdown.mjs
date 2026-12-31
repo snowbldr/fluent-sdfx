@@ -120,7 +120,7 @@ async function attachStlViewers(root) {
 }
 
 // Rewrite root-relative in-app links (e.g. `/quickstart/`) to base-prefixed
-// hrefs and intercept clicks so navigation stays in-SPA — without this,
+// hrefs and intercept clicks so navigation stays in-SPA; without this,
 // clicking [Smooth blends](/smooth-blends/) does a full reload to the
 // host root, which 404's under any non-root deploy.
 function rewriteLinks(root) {
@@ -133,7 +133,7 @@ function rewriteLinks(root) {
       a.setAttribute('rel', 'noopener noreferrer')
       continue
     }
-    // Authored as absolute in-app links — rewrite to base-prefixed.
+    // Authored as absolute in-app links; rewrite to base-prefixed.
     if (href.startsWith('/')) {
       a.setAttribute('href', BASE.replace(/\/$/, '') + href)
     }
@@ -181,7 +181,7 @@ export const Markdown = (slug) => {
       return r.text()
     })
     .then(text => {
-      // Skip any leftover front-matter (defensive — migration strips it).
+      // Skip any leftover front-matter (defensive; migration strips it).
       const body = text.replace(/^---\n[\s\S]*?\n---\n/, '')
       root.innerHTML = marked.parse(body)
       rewriteImages(root)

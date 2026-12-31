@@ -2,9 +2,9 @@
 
 A condensed table of every type and method exposed by fluent-sdfx, package by package.
 
-This page is a flat reference — every constructor and method, grouped by package. For tutorials and worked examples, see the rest of the docs.
+This page is a flat reference: every constructor and method, grouped by package. For tutorials and worked examples, see the rest of the docs.
 
-## `shape` — 2D primitives
+## `shape`: 2D primitives
 
 `*shape.Shape` wraps `sdf.SDF2`. All methods return a new `*Shape`.
 
@@ -85,7 +85,7 @@ Each returns a `*solid.Solid`. Package-level constructors with the same names al
 
 ---
 
-## `solid` — 3D primitives
+## `solid`: 3D primitives
 
 `*solid.Solid` wraps `sdf.SDF3`. All methods return a new `*Solid`.
 
@@ -164,20 +164,20 @@ The canonical way to place parts. See [/positioning](/positioning/) for the full
 - 6 faces: `Top`, `Bottom`, `Right`, `Left`, `Back`, `Front`
 - 12 edges: `TopRight`, `TopLeft`, `TopFront`, `TopBack`, `BottomRight`, `BottomLeft`, `BottomFront`, `BottomBack`, `FrontRight`, `FrontLeft`, `BackRight`, `BackLeft`
 - 8 corners: `TopFrontRight`, `TopFrontLeft`, `TopBackRight`, `TopBackLeft`, `BottomFrontRight`, `BottomFrontLeft`, `BottomBackRight`, `BottomBackLeft`
-- Arbitrary: `AnchorAt(x, y, z int)` — each component in `{-1, 0, +1}`
+- Arbitrary: `AnchorAt(x, y, z int)`; each component in `{-1, 0, +1}`
 
 **Placement verbs on `AnchoredSolid`:**
 
 - Relative, receiver moves (return `Placement`): `On(target)`, `Above(target, gap...)`, `Below`, `RightOf`, `LeftOf`, `Behind`, `InFrontOf`
-- Relative, receiver stays / argument moves (return `Placement`): `Attach(part)`, `AttachAbove(part, gap...)`, `AttachBelow`, `AttachRight`, `AttachLeft`, `AttachBehind`, `AttachInFront`. Mirror images of the above — pick whichever keeps the chain's subject readable.
+- Relative, receiver stays / argument moves (return `Placement`): `Attach(part)`, `AttachAbove(part, gap...)`, `AttachBelow`, `AttachRight`, `AttachLeft`, `AttachBehind`, `AttachInFront`. Mirror images of the above: pick whichever keeps the chain's subject readable.
 - Absolute (return `*Solid`): `At(v3.Vec)`, `AtX`, `AtY`, `AtZ`
 - Anchor tweaks (return `AnchoredSolid`): `ShiftX`, `ShiftY`, `ShiftZ`
 
-**`Placement` finalizers** — the chain's subject (the moved/active solid) is what's kept, matching the `s.Cut(other)` convention:
+**`Placement` finalizers**: the chain's subject (the moved/active solid) is what's kept, matching the `s.Cut(other)` convention:
 
 - Plain: `.Union()` / `.Add()` (commutative), `.Cut()` / `.Difference()` (subtracts base from moved), `.Intersect()` (commutative)
 - Smooth: `.SmoothUnion(min)` / `.SmoothAdd(min)`, `.SmoothCut(max)` / `.SmoothDifference(max)`, `.SmoothIntersect(max)`
-- Escape: `.Solid()` returns the moved solid alone, no boolean — useful for drilling: `body.Cut(tool.Top().On(body.Top()).Solid())`
+- Escape: `.Solid()` returns the moved solid alone, no boolean, useful for drilling: `body.Cut(tool.Top().On(body.Top()).Solid())`
 
 **Sugar verbs on `*Solid`** (relative; return `Placement`):
 
@@ -190,17 +190,17 @@ The canonical way to place parts. See [/positioning](/positioning/) for the full
 - `BottomAt(z)`, `TopAt(z)`, `LeftAt(x)`, `RightAt(x)`, `FrontAt(y)`, `BackAt(y)`
 - `CenterAt(p v3.Vec)`
 
-**2D mirror on `*Shape`** — same names, halved set:
+**2D mirror on `*Shape`**: same names, halved set:
 
 - 4 faces: `Top`, `Bottom`, `Left`, `Right`
 - 4 corners: `TopRight`, `TopLeft`, `BottomRight`, `BottomLeft`
 - `AnchorAt(x, y int)` (2D follows screen convention: `+Y` is up)
-- All placement verbs and sugar — `On`, `Above`, `Below`, `RightOf`, `LeftOf`, `At`, `AtX`, `AtY`, `ShiftX`, `ShiftY`, `OnTopOf`, `UnderneathOf`, `LeftOf`, `RightOf`, `Inside`, `BottomAt`, `TopAt`, `LeftAt`, `RightAt`, `CenterAt`
+- All placement verbs and sugar: `On`, `Above`, `Below`, `RightOf`, `LeftOf`, `At`, `AtX`, `AtY`, `ShiftX`, `ShiftY`, `OnTopOf`, `UnderneathOf`, `LeftOf`, `RightOf`, `Inside`, `BottomAt`, `TopAt`, `LeftAt`, `RightAt`, `CenterAt`
 - `Placement2D` finalizers: `.Union()`, `.Cut()`, `.Intersect()`, `.Shape()`
 
 ---
 
-## `layout` — Position arrays
+## `layout`: Position arrays
 
 Pure functions returning `[]v3.Vec` (or `[]v2.Vec`), designed to flow into the variadic `.Multi(positions...)`.
 
@@ -220,7 +220,7 @@ Pure functions returning `[]v3.Vec` (or `[]v2.Vec`), designed to flow into the v
 
 ---
 
-## `obj` — Parametric helpers
+## `obj`: Parametric helpers
 
 Wraps `sdfx/obj`'s parametric parts so they plug into the fluent API directly. All helpers take parameter structs by value and panic on invalid input. 2D helpers return `*shape.Shape`; 3D helpers return `*solid.Solid`.
 
@@ -260,7 +260,7 @@ Wraps `sdfx/obj`'s parametric parts so they plug into the fluent API directly. A
 
 ---
 
-## `render` — Output formats
+## `render`: Output formats
 
 ```go
 part.STL("output.stl", 6.0)              // 6 cells per mm
@@ -284,7 +284,7 @@ Mesh density in cells per millimetre along the longest bounding-box axis. Pick b
 | 10mm gear, detailed | `20.0` | 200 |
 | 1mm sphere | `12.0` | 32 (floored) |
 
-Render time scales roughly with cells³ — halving `cellsPerMM` is an 8× speedup.
+Render time scales roughly with cells³: halving `cellsPerMM` is an 8× speedup.
 
 Tiny parts are floored at `solid.MinCells` (default 32) so a 1mm sphere at `cellsPerMM=3` still produces a recognisable mesh. Raise `solid.MinCells` for more sub-mm detail; lower (or set to `1`) for raw behavior.
 
@@ -300,7 +300,7 @@ Tiny parts are floored at `solid.MinCells` (default 32) so a 1mm sphere at `cell
 
 ---
 
-## `mesh` — Triangle-mesh utilities
+## `mesh`: Triangle-mesh utilities
 
 Type aliases (`Triangle3`, `Triangle2`, `Line2`, `TriangleISet`) plus helpers that bypass the SDF pipeline:
 
@@ -314,7 +314,7 @@ Type aliases (`Triangle3`, `Triangle2`, `Line2`, `TriangleISet`) plus helpers th
 
 ---
 
-## `validate` — Mesh validation & test helpers
+## `validate`: Mesh validation & test helpers
 
 Inspect a rendered solid for printability and regression-test signals. See [Testing & validation](/testing-validation/).
 
@@ -322,8 +322,8 @@ Inspect a rendered solid for printability and regression-test signals. See [Test
 |---|---|
 | `Of(s, cellsPerMM) Stats` | render and compute every metric in one pass |
 | `OfMesh(tris) Stats` | same, on a precomputed mesh (no Bounds) |
-| `Volume(tris) float64` | mm³ — signed-tetrahedron sum |
-| `SurfaceArea(tris) float64` | mm² — sum of triangle areas |
+| `Volume(tris) float64` | mm³: signed-tetrahedron sum |
+| `SurfaceArea(tris) float64` | mm²: sum of triangle areas |
 | `IsWatertight(tris) (bool, int)` | `true` and `0` for sealed mesh |
 | `OverhangArea(tris, deg) float64` | mm² of faces overhanging > deg from vertical |
 | `OverhangFaces(tris, deg) []Triangle3` | the offending triangles |
@@ -335,13 +335,13 @@ Stats fields: `Triangles, SurfaceArea, Volume, BoundaryEdges, Watertight, Bounds
 
 ---
 
-## `units` — Constants & conversions
+## `units`: Constants & conversions
 
 Re-exports from sdfx: `Pi`, `Tau`, `Mil`, `MillimetresPerInch`, `InchesPerMillimetre`, `DtoR(deg)`, `RtoD(rad)`, `EqualFloat64`, `ErrMsg`.
 
 ---
 
-## `vec/{v2,v3,v2i,v3i,p2,conv}` — Vector types
+## `vec/{v2,v3,v2i,v3i,p2,conv}`: Vector types
 
 Re-exports of sdfx's vector packages with named constructors:
 
@@ -354,11 +354,11 @@ v3.Zero          // {0, 0, 0}
 
 `v2`/`v3` provide `X`, `Y`, `Z`, `XY`, `XZ`, `YZ`, `XYZ`, `Zero` (float64). `v2i`/`v3i` are integer variants. `p2.R(r)`, `p2.T(theta)`, `p2.RT(r, theta)` build polar vectors.
 
-`*Shape` and `*Solid` satisfy `sdf.SDF2` / `sdf.SDF3` directly — their `BoundingBox()` and `Evaluate()` return raw sdfx types. Use `s.Bounds()` for the fluent `v2.Box` / `v3.Box` wrappers (with `ScaleAboutCenter`, `RandomSet`, `Include`).
+`*Shape` and `*Solid` satisfy `sdf.SDF2` / `sdf.SDF3` directly: their `BoundingBox()` and `Evaluate()` return raw sdfx types. Use `s.Bounds()` for the fluent `v2.Box` / `v3.Box` wrappers (with `ScaleAboutCenter`, `RandomSet`, `Include`).
 
 ---
 
-## `plane` — Slice plane helpers
+## `plane`: Slice plane helpers
 
 Axis normals and plane constructors for cross-sections:
 
@@ -375,6 +375,6 @@ Pair with `s.SliceAt(plane.AtZ(10))` or `shape.SliceAt(s, plane.XY)`.
 
 ## Design principles
 
-- **Chainable.** Every transform/boolean returns a new object — `solid.Cylinder(10, 5, 0).RotateX(90).Translate(v3.Z(10))` works as a single expression.
+- **Chainable.** Every transform/boolean returns a new object: `solid.Cylinder(10, 5, 0).RotateX(90).Translate(v3.Z(10))` works as a single expression.
 - **Degrees everywhere.** All angle parameters in the public API are in degrees, converted to radians internally as needed.
-- **No error returns.** Constructors panic on invalid input — CAD geometry errors are programming bugs, not runtime conditions.
+- **No error returns.** Constructors panic on invalid input: CAD geometry errors are programming bugs, not runtime conditions.

@@ -1,6 +1,6 @@
 // Parametric helpers: a hex-head bolt via obj.Bolt.
 //
-// Thread is one of the standard names in sdfx's thread table — "M8x1.25",
+// Thread is one of the standard names in sdfx's thread table: "M8x1.25",
 // "unc_1/4", etc. See sdf.ThreadLookup or shape.ThreadLookup.
 package main
 

@@ -1,10 +1,10 @@
 # Enclosure
 
-A printable two-part panel-mounted enclosure — body, lid, mounting standoffs, screw holes.
+A printable two-part panel-mounted enclosure: body, lid, mounting standoffs, screw holes.
 
 A common project: a small tray-shaped enclosure for a microcontroller board, a circuit, or whatever you've designed in the last few weeks. This recipe builds it up from `obj.Panel3D` and `obj.Standoff3D`, then shows the alternative `obj.PanelBox3D` shortcut.
 
-## Step 1 — Just the panel
+## Step 1: Just the panel
 
 Start with the front face: a rounded rectangle with mounting holes.
 
@@ -40,7 +40,7 @@ func main() {
   <figcaption>An 80×50mm panel with rounded corners and 3.2mm M3-clearance mounting holes.</figcaption>
 </figure>
 
-## Step 2 — Add PCB standoffs
+## Step 2: Add PCB standoffs
 
 The panel is the front face. Now add four standoffs flush against its back, sized to receive an M2.5 board screw.
 
@@ -49,7 +49,7 @@ The panel is the front face. Now add four standoffs flush against its back, size
 // Enclosure cookbook step 2: panel with PCB standoffs at the corners.
 //
 // `layout.RectCorners(w, d)` returns the 4 corner positions of a rectangle
-// centered on the origin — drop them into the variadic `.Multi(...)` and
+// centered on the origin: drop them into the variadic `.Multi(...)` and
 // you get one standoff at each. `.OnTopOf(panel.Top())` flushes the
 // standoffs to the panel's back face without bbox math.
 package main
@@ -87,9 +87,9 @@ func main() {
   <figcaption>The panel with four 10mm-tall standoffs at the back, ready for a PCB.</figcaption>
 </figure>
 
-## Step 3 — Or use obj.PanelBox3D
+## Step 3: Or use obj.PanelBox3D
 
-`obj.PanelBox3D` does the whole "panel-front, body-shell, panel-back, optional snap-tabs" assembly in one call. It returns `[]*solid.Solid` — typically four parts: front panel, body, back panel, and a tab structure.
+`obj.PanelBox3D` does the whole "panel-front, body-shell, panel-back, optional snap-tabs" assembly in one call. It returns `[]*solid.Solid`, typically four parts: front panel, body, back panel, and a tab structure.
 
 <!-- src: tutorial/19-cookbook-enclosure/03-panelbox/main.go -->
 ```go
@@ -136,9 +136,9 @@ func main() {
 
 `SideTabs` is a 3-character string controlling per-side mounting tabs: `'T'`/`'t'` for top, `'B'`/`'b'` for bottom, `'.'` for none. Empty tabs work, but if you set `Hole` you must include at least one tab character so the screws have something to bite.
 
-## Step 4 — Body with internal mounts
+## Step 4: Body with internal mounts
 
-For full control — non-standard wall thickness, tray-style open top, custom standoff layout — skip `PanelBox3D` and compose primitives directly:
+For full control (non-standard wall thickness, tray-style open top, custom standoff layout) skip `PanelBox3D` and compose primitives directly:
 
 <!-- src: tutorial/19-cookbook-enclosure/04-mounts/main.go -->
 ```go
@@ -162,7 +162,7 @@ func main() {
 	const wall = 2.0
 
 	shell := solid.Box(v3.XYZ(w, h, d), 3)
-	// Cavity sits on the inner floor and pokes 1mm above the top —
+	// Cavity sits on the inner floor and pokes 1mm above the top:
 	// that opens the top cleanly without leaving a thin lip.
 	cavity := solid.Box(v3.XYZ(w-2*wall, h-2*wall, d-wall+1), 2).
 		BottomAt(shell.Bottom().Point.Z + wall)
@@ -189,9 +189,9 @@ func main() {
   <figcaption>A tray-shaped shell with reinforced standoffs at the corners, ready for a PCB and lid.</figcaption>
 </figure>
 
-The shell is `outerBox.Cut(innerBox)` for the cavity, then the top face is opened with another `Cut`. The standoffs use `NumberWebs: 4` for triangular gussets — they hold the standoff square to the floor under tightening torque.
+The shell is `outerBox.Cut(innerBox)` for the cavity, then the top face is opened with another `Cut`. The standoffs use `NumberWebs: 4` for triangular gussets; they hold the standoff square to the floor under tightening torque.
 
-## Step 5 — Body + matching lid
+## Step 5: Body + matching lid
 
 The lid is just another `obj.Panel3D` with mounting holes that align with the standoff screws. Lay body and lid side-by-side for the assembly view:
 
@@ -201,7 +201,7 @@ The lid is just another `obj.Panel3D` with mounting holes that align with the st
 // PCB standoffs, and a separate screw-on lid.
 //
 // `body` and `lid` are kept named because they're the two conceptual
-// pieces of the assembly — the final Union lays them out exploded along Y
+// pieces of the assembly: the final Union lays them out exploded along Y
 // using `BehindOf` to put the lid one panel-width plus 20mm behind the
 // body without measuring anything by hand.
 package main
@@ -260,7 +260,7 @@ func main() {
 ## Tips
 
 > [!TIP]
-> **Print clearances.** A snug cover-on-tray fit prints better at `Clearance` ≈ `0.1`–`0.2`mm — your printer's precision varies. The PanelBoxParms `Clearance` field handles this for you; for hand-rolled enclosures, grow the lid pocket by the clearance amount.
+> **Print clearances.** A snug cover-on-tray fit prints better at `Clearance` ≈ `0.1`–`0.2`mm: your printer's precision varies. The PanelBoxParms `Clearance` field handles this for you; for hand-rolled enclosures, grow the lid pocket by the clearance amount.
 
 > [!NOTE]
 > **Adapt the dimensions** to your board. Standoff XY position, the tray's internal Z height, and the lid hole pattern are the things you'll tweak. Pull them out into named constants at the top of the file (as we do with `w`, `h`, `d`, `wall`, `sx`, `sy`) and the rest of the geometry follows.

@@ -30,8 +30,8 @@ import (
 // Stats reports validation metrics on a solid's rendered mesh.
 type Stats struct {
 	Triangles     int        // triangle count after marching cubes
-	SurfaceArea   float64    // mm² — sum of triangle areas
-	Volume        float64    // mm³ — signed-tetrahedron volume sum
+	SurfaceArea   float64    // mm², sum of triangle areas
+	Volume        float64    // mm³, signed-tetrahedron volume sum
 	BoundaryEdges int        // edges shared by exactly 1 triangle (0 = closed mesh)
 	Watertight    bool       // BoundaryEdges == 0
 	Bounds        solid.Box3 // axis-aligned bounding box
@@ -48,7 +48,7 @@ func Of(s *solid.Solid, cellsPerMM float64) Stats {
 }
 
 // OfMesh computes validation stats from a precomputed triangle mesh. Bounds
-// is left zero-valued — Of(*solid.Solid, ...) fills it in.
+// is left zero-valued: Of(*solid.Solid, ...) fills it in.
 func OfMesh(tris []mesh.Triangle3) Stats {
 	bnd := mesh.CountBoundaryEdges(tris)
 	return Stats{
@@ -76,7 +76,7 @@ func SurfaceArea(tris []mesh.Triangle3) float64 {
 // tetrahedron volumes from the origin. Accurate for any closed orientable
 // mesh regardless of where the origin sits.
 //
-// Returns garbage for non-watertight meshes — call IsWatertight first if
+// Returns garbage for non-watertight meshes: call IsWatertight first if
 // you don't trust the input.
 func Volume(tris []mesh.Triangle3) float64 {
 	var total float64
@@ -127,8 +127,8 @@ func OverhangArea(tris []mesh.Triangle3, maxAngleDeg float64) float64 {
 	return total
 }
 
-// OverhangFaces returns the triangles overhanging more than maxAngleDeg
-// — useful for visualizing problem areas (write them to their own STL and
+// OverhangFaces returns the triangles overhanging more than maxAngleDeg,
+// useful for visualizing problem areas (write them to their own STL and
 // load alongside the part).
 func OverhangFaces(tris []mesh.Triangle3, maxAngleDeg float64) []mesh.Triangle3 {
 	threshold := math.Sin(maxAngleDeg * math.Pi / 180)
@@ -166,7 +166,7 @@ func RequireWatertight(t *testing.T, s *solid.Solid, cellsPerMM float64) {
 // a refactor that accidentally inverts an SDF or breaks a boolean shows up as
 // a wildly different volume.
 //
-// expectedMM3 must be positive — passing 0 makes the relative tolerance
+// expectedMM3 must be positive: passing 0 makes the relative tolerance
 // undefined and would silently pass for any computed volume.
 func RequireVolumeNear(t *testing.T, s *solid.Solid, cellsPerMM, expectedMM3, relTol float64) {
 	t.Helper()
@@ -181,8 +181,8 @@ func RequireVolumeNear(t *testing.T, s *solid.Solid, cellsPerMM, expectedMM3, re
 	}
 }
 
-// RequireMaxOverhang fails the test if any face overhangs more than maxAngleDeg
-// — i.e. the part would need supports when FDM-printed in default Z-up
+// RequireMaxOverhang fails the test if any face overhangs more than maxAngleDeg,
+// i.e. the part would need supports when FDM-printed in default Z-up
 // orientation. Use 45.0 for typical PLA/PETG limits.
 //
 // Accepts a tinyArea tolerance (mm²) to ignore numerical-noise triangles from

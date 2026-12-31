@@ -1,6 +1,6 @@
 // Patterns: Array repeats a solid on a regular grid.
 //
-// Array(numX, numY, numZ, step) — counts along each axis, with `step`
+// Array(numX, numY, numZ, step): counts along each axis, with `step`
 // being the distance between cells.
 package main
 

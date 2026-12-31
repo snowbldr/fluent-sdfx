@@ -20,7 +20,7 @@ const DefaultDecimateMaxError = 0.05
 
 // ToSTL renders an SDF3 to an STL file atomically.
 // Optional decimate values: decimate[0] (0-1) enables decimation (any value
-// in range; the error budget — not this ratio — determines the final size).
+// in range; the error budget, not this ratio, determines the final size).
 // decimate[1] is the maximum surface deviation in model units (mm) that
 // decimation may introduce (default DefaultDecimateMaxError).
 func ToSTL(s SDF3, path string, r render.Render3, decimate ...float64) {
@@ -68,7 +68,7 @@ func ToSTL(s SDF3, path string, r render.Render3, decimate ...float64) {
 
 // DecimateMesh simplifies a triangle mesh, moving no surface vertex more
 // than maxErrorMM (model units) from the input. The triangle target is
-// abandoned rather than exceed maxErrorMM, so the budget — not keepRatio —
+// abandoned rather than exceed maxErrorMM, so the budget, not keepRatio,
 // determines the final size.
 //
 // Decimation quality depends directly on render accuracy: meshopt can only
@@ -81,8 +81,8 @@ func ToSTL(s SDF3, path string, r render.Render3, decimate ...float64) {
 // An earlier version of this pipeline detected flat faces and snapped their
 // vertices onto fitted planes before simplifying, to correct unrefined
 // render noise. With refined renders the raw mesh is more accurate than the
-// snap's idealization — the snap's adjustments printed as visible defects on
-// thin adaptive layers — so plane snapping was removed.
+// snap's idealization: the snap's adjustments printed as visible defects on
+// thin adaptive layers, so plane snapping was removed.
 func DecimateMesh(mesh []*sdf.Triangle3, keepRatio, maxErrorMM float64) []*sdf.Triangle3 {
 	start := time.Now()
 	n := len(mesh)
@@ -100,7 +100,7 @@ func DecimateMesh(mesh []*sdf.Triangle3, keepRatio, maxErrorMM float64) []*sdf.T
 	}
 
 	// meshoptimizer's error is relative to the mesh extent (longest
-	// bounding-box axis) — convert the absolute mm budget to that scale.
+	// bounding-box axis): convert the absolute mm budget to that scale.
 	extent := meshExtent(mesh)
 	relError := 1.0
 	if extent > 0 {
@@ -126,7 +126,7 @@ func DecimateMesh(mesh []*sdf.Triangle3, keepRatio, maxErrorMM float64) []*sdf.T
 }
 
 // simplifyToFixedPoint runs meshopt simplification repeatedly until the
-// error budget — not the per-pass triangle quota — is what stops it, ending
+// error budget, not the per-pass triangle quota, is what stops it, ending
 // when a pass stops shrinking the mesh by more than 2%. Each call rebuilds
 // quadrics from the current geometry, so iterating unlocks collapses that a
 // single call's accumulated error estimates would refuse.
@@ -138,8 +138,8 @@ func simplifyToFixedPoint(verts []float32, count int, keepRatio float64, relErro
 		// The per-pass target must be far BELOW the error-limited floor:
 		// meshopt restrains its internal passes around the target (its
 		// error_goal heuristic stops collapsing near the target count
-		// rather than running out the error budget), so a modest target —
-		// say keepRatio's 10% — makes every call stop early, and iterating
+		// rather than running out the error budget), so a modest target,
+		// say keepRatio's 10%, makes every call stop early, and iterating
 		// converges to a ceiling several times above the budget's true
 		// fixed point (observed: 10% targets plateaued a 56M-triangle mold
 		// at 17.8M, while a 1% target reached 175k in ONE call at the same
@@ -173,7 +173,7 @@ func simplifyToFixedPoint(verts []float32, count int, keepRatio float64, relErro
 	return out, count, achieved
 }
 
-// meshExtent returns the longest bounding-box axis of the mesh — the same
+// meshExtent returns the longest bounding-box axis of the mesh: the same
 // scale meshoptimizer normalizes its error values by.
 func meshExtent(mesh []*sdf.Triangle3) float64 {
 	inf := math.Inf(1)

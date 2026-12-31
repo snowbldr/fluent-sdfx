@@ -1,8 +1,8 @@
 // Lantern cookbook step 1: a rounded cylindrical body sitting flush on
 // the build plate.
 //
-// `BottomAt(0)` lands the cylinder so its bottom face is exactly at z=0
-// — no Translate / ZeroZ math, just a statement about where the bottom
+// `BottomAt(0)` lands the cylinder so its bottom face is exactly at z=0,
+// no Translate / ZeroZ math, just a statement about where the bottom
 // goes.
 //
 // The pattern across this cookbook: declare each part as a bare

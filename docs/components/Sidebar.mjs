@@ -5,7 +5,7 @@ import { Search } from './Search.mjs'
 
 const GITHUB_URL = 'https://github.com/snowbldr/fluent-sdfx'
 
-// Inline GitHub octocat mark — keeps us off external icon hosts.
+// Inline GitHub octocat mark: keeps us off external icon hosts.
 const Octocat = () =>
   svg({ viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'octocat' },
     path({

@@ -55,7 +55,7 @@ func TestToSTLDecimationOutOfRange(t *testing.T) {
 	path := filepath.Join(dir, "fullkeep.stl")
 	cube := solid.Box(v3.XYZ(4, 4, 4), 0)
 	r := render.NewMarchingCubesOctreeParallel(solid.CellsFor(cube, 2))
-	render.ToSTL(cube, path, r, 1.0) // not in (0,1) — disables
+	render.ToSTL(cube, path, r, 1.0) // not in (0,1): disables
 	if _, err := os.Stat(path); err != nil {
 		t.Fatalf("STL not created: %v", err)
 	}
@@ -269,7 +269,7 @@ func TestPNGSaveBadPath(t *testing.T) {
 	bb := v2.NewBox(v2.XY(0, 0), v2.XY(2, 2))
 	p, err := render.NewPNG("/this/path/should/not/exist/draw.png", bb, v2i.XY(8, 8))
 	if err != nil {
-		// Some implementations might error at construction — that's also fine.
+		// Some implementations might error at construction: that's also fine.
 		return
 	}
 	if err := p.Save(); err == nil {

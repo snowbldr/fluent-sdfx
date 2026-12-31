@@ -11,8 +11,8 @@ import (
 
 // A probe table says, in one place, what is meant to be material and what is
 // meant to be air. Negative readings are inside the part. The magnitudes are
-// distance bounds after a boolean — the last reading is 3, not the true 2 mm
-// to the top face — so probe tables assert sign, and measure with
+// distance bounds after a boolean (the last reading is 3, not the true 2 mm
+// to the top face) so probe tables assert sign, and measure with
 // SurfaceZ/SurfaceR.
 func ExampleProbes() {
 	tube := solid.Cylinder(20, 5, 0).Cut(solid.Cylinder(30, 3, 0))

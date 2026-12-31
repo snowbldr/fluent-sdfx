@@ -671,12 +671,12 @@ struct Quadric
 	// LOCAL PATCH (snowbldr): double, not float. The expanded-form evaluation
 	// suffers catastrophic cancellation in float32: for a surface at rescaled
 	// coordinate |v| ~ 1, the a/b/c terms are O(w) and their float32 rounding
-	// leaves a noise floor of ~1e-7 in the normalized error — i.e. ~3e-4 in
+	// leaves a noise floor of ~1e-7 in the normalized error; i.e. ~3e-4 in
 	// sqrt/distance terms, which is 0.04mm on a 127mm part. Exactly planar
 	// faces far from the mesh bbox origin then rank ABOVE tight error limits
 	// and never simplify (observed: a mold's +X wall stayed at full render
-	// density at any budget < 0.04mm while the -X wall — near the rescale
-	// origin, hence small coefficients and small rounding — collapsed fully).
+	// density at any budget < 0.04mm while the -X wall (near the rescale
+	// origin, hence small coefficients and small rounding) collapsed fully).
 	// Double coefficients drop the noise floor below any practical budget.
 	double a00, a11, a22;
 	double a10, a20, a21;
@@ -763,7 +763,7 @@ static void quadricAdd(QuadricGrad* G, const QuadricGrad* R, size_t attribute_co
 // run in double precision (see Quadric struct comment). The expanded form
 // r = vᵀAv + 2bᵀv + c cancels catastrophically: float arithmetic leaves a
 // residual of ~1e-7·w·d² for a plane at offset d, i.e. a distance-error
-// noise floor of ~3e-4·extent — far above tight simplification budgets.
+// noise floor of ~3e-4·extent, far above tight simplification budgets.
 static double quadricEval(const Quadric& Q, const Vector3& v)
 {
 	double rx = Q.b0;
@@ -2576,7 +2576,7 @@ size_t meshopt_simplifyEdge(unsigned int* destination, const unsigned int* indic
 		// LOCAL PATCH (snowbldr): stall guard. Near tight error limits the
 		// mesh can reach a state where nearly every candidate collapse is
 		// flip-rejected and each pass performs a handful of collapses while
-		// evaluating hundreds of thousands of candidates — observed grinding
+		// evaluating hundreds of thousands of candidates, observed grinding
 		// 6,000+ passes at ~1 collapse per pass (hours of no progress).
 		// When a pass's yield drops below 0.01% of the candidates it walked
 		// for three passes running, this call has converged for practical

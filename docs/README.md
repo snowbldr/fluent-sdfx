@@ -14,7 +14,7 @@ Then open `http://localhost:7174/`. The dev server (a small Python script) mimic
 
 ## Deploy
 
-GitHub Pages: configure the repo to publish from the `docs/` directory on the main branch. Nothing to build, nothing to ship — the directory *is* the site.
+GitHub Pages: configure the repo to publish from the `docs/` directory on the main branch. Nothing to build, nothing to ship: the directory *is* the site.
 
 If you fork to a different repo name, edit `KNOWN_PREFIXES` in `404.html` and `constants.mjs` to match your project URL prefix.
 
@@ -22,7 +22,7 @@ If you fork to a different repo name, edit `KNOWN_PREFIXES` in `404.html` and `c
 
 ```
 docs/
-├── index.html             entry HTML — importmap + Prism CDN scripts + bootstrap module
+├── index.html             entry HTML: importmap + Prism CDN scripts + bootstrap module
 ├── 404.html               GitHub-Pages SPA deep-link recovery
 ├── llms.txt               agent-oriented project reference
 ├── main.mjs               app boot (mounts App, handles 404 redirect)
@@ -94,6 +94,6 @@ For each tutorial step under `../tutorial/` the pipeline:
 3. Decimates the STL to ~1500 triangles via `tools/decimate-stl` (uses fluent-sdfx's bundled meshoptimizer) → `stl/<page>-<step>.stl` (~75 KB each, ~6 MB for all 80 steps).
 4. Writes `stl/manifest.json` listing every available STL. The Markdown component reads it on first render and attaches a "View in 3D" toggle to any figure whose stem matches.
 
-The toggle button replaces the static `<img>` with a Three.js + OrbitControls canvas the reader can spin. Three.js itself loads lazily — only on the first click, anywhere on the site — so the docs stay light by default.
+The toggle button replaces the static `<img>` with a Three.js + OrbitControls canvas the reader can spin. Three.js itself loads lazily (only on the first click, anywhere on the site) so the docs stay light by default.
 
 Slow (~80 `go run`s × `f3d` × decimate); not part of `make build`.

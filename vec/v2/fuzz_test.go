@@ -111,7 +111,7 @@ func FuzzLengthNonNegative(f *testing.F) {
 // for a non-panic.
 func FuzzNormalize(f *testing.F) {
 	f.Add(3.0, 4.0)
-	f.Add(0.0, 0.0)        // zero vector — must not panic
+	f.Add(0.0, 0.0)        // zero vector: must not panic
 	f.Add(1e-300, 1e-300)  // tiny
 	f.Add(1e150, 1e150)    // large
 	f.Fuzz(func(t *testing.T, x, y float64) {

@@ -18,11 +18,11 @@ type AnchoredShape struct {
 
 // Placement2D is the intermediate produced by relative placement verbs in 2D.
 // It carries the moved active shape and the implicit boolean partner (the
-// target's owner), and is finalized with Union/Cut/Intersect/Shape — the
+// target's owner), and is finalized with Union/Cut/Intersect/Shape, the
 // chain's subject (the moved shape) is what's kept, matching s.Cut(other).
 type Placement2D struct {
 	Moved *Shape // the active shape, after positioning
-	Base  *Shape // the target's owner — implicit boolean partner
+	Base  *Shape // the target's owner, implicit boolean partner
 }
 
 // Union unions the moved shape with the base (commutative).
@@ -184,7 +184,7 @@ func (s *Shape) Inside(other *Shape) Placement2D {
 	return s.AnchorAt(0, 0).On(other.AnchorAt(0, 0))
 }
 
-// Absolute scalar setters — leave the other axis alone, return *Shape.
+// Absolute scalar setters: leave the other axis alone, return *Shape.
 
 // BottomAt translates s so the bottom edge lands at y.
 func (s *Shape) BottomAt(y float64) *Shape { return s.Bottom().AtY(y) }

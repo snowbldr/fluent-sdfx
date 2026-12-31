@@ -1,4 +1,4 @@
-// Output: ThreeMF (.3mf) is the modern alternative to STL — a zipped
+// Output: ThreeMF (.3mf) is the modern alternative to STL; a zipped
 // XML format with explicit units, colour, and metadata. Same density
 // parameter as STL.
 //

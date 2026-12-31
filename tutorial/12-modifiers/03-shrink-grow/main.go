@@ -1,5 +1,5 @@
 // Modifiers: Shrink/Grow uniformly inset or expand all surfaces by a
-// scalar. A common use is press-fit clearance — grow the negative tool
+// scalar. A common use is press-fit clearance: grow the negative tool
 // or shrink the positive part.
 //
 // Shown here as a side-by-side preview: post on the left, cleared hole

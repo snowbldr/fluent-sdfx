@@ -1,6 +1,6 @@
 # Gallery
 
-Eight parts built with fluent-sdfx, ordered roughly by complexity. Click through for the source — each one is a runnable cookbook or tutorial step in the repo.
+Eight parts built with fluent-sdfx, ordered roughly by complexity. Click through for the source: each one is a runnable cookbook or tutorial step in the repo.
 
 <div class="gallery">
 
@@ -24,7 +24,7 @@ Eight parts built with fluent-sdfx, ordered roughly by complexity. Click through
   <img src="../images/20-cookbook-gear-04-final.png" alt="An involute gear with hub, shaft bore, and set-screw hole." loading="lazy">
   <div class="gallery-caption">
     <strong>Gear</strong>
-    <span>Involute teeth, hub, shaft bore, set-screw hole — five parts in one chain.</span>
+    <span>Involute teeth, hub, shaft bore, set-screw hole: five parts in one chain.</span>
   </div>
 </a>
 
@@ -48,7 +48,7 @@ Eight parts built with fluent-sdfx, ordered roughly by complexity. Click through
   <img src="../images/10-2d-to-3d-08-sweep-helix.png" alt="A helical sweep producing a screw thread profile." loading="lazy">
   <div class="gallery-caption">
     <strong>Helical sweep</strong>
-    <span>2D profile swept along a helical path — threads, springs, screws.</span>
+    <span>2D profile swept along a helical path: threads, springs, screws.</span>
   </div>
 </a>
 
@@ -56,7 +56,7 @@ Eight parts built with fluent-sdfx, ordered roughly by complexity. Click through
   <img src="../images/10-2d-to-3d-07-loft.png" alt="A loft between two 2D profiles producing a smooth transition." loading="lazy">
   <div class="gallery-caption">
     <strong>Loft</strong>
-    <span>Smooth transition between two 2D profiles — fittings, ducts, transitions.</span>
+    <span>Smooth transition between two 2D profiles: fittings, ducts, transitions.</span>
   </div>
 </a>
 
@@ -70,4 +70,4 @@ Eight parts built with fluent-sdfx, ordered roughly by complexity. Click through
 
 </div>
 
-Want to see how a part is built? Open the linked tutorial — every cookbook step has the running code on the same page as the render.
+Want to see how a part is built? Open the linked tutorial: every cookbook step has the running code on the same page as the render.

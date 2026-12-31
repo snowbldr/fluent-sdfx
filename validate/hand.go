@@ -2,7 +2,7 @@
 // remembering which way a builder wound its profile.
 //
 // Right-hand is defined geometrically: the helix ADVANCES ALONG +Z WHILE
-// TURNING COUNTER-CLOCKWISE SEEN FROM +Z — a standard right-hand thread,
+// TURNING COUNTER-CLOCKWISE SEEN FROM +Z; a standard right-hand thread,
 // z = pitch * theta / 360. Left-hand is its mirror image, z = -pitch *
 // theta / 360.
 //
@@ -97,7 +97,7 @@ func HelixHand(s *solid.Solid, pitch, cellsPerMM float64) HandResult {
 }
 
 // RequireHelixHand fails the test unless HelixHand decides s winds the way
-// want does — the guard against a mirrored thread shipping as a right-hand one.
+// want does: the guard against a mirrored thread shipping as a right-hand one.
 func RequireHelixHand(t testing.TB, s *solid.Solid, pitch, cellsPerMM float64, want Hand) {
 	t.Helper()
 	r := HelixHand(s, pitch, cellsPerMM)

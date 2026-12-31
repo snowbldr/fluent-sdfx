@@ -122,7 +122,7 @@ func CollectTriangles(s *solid.Solid, r render.Render3) []Triangle3 {
 	return fromSDFTrisValue(render.CollectTriangles(s.SDF3, r))
 }
 
-// CountBoundaryEdges counts edges that only belong to one triangle — a non-zero
+// CountBoundaryEdges counts edges that only belong to one triangle: a non-zero
 // count indicates a non-closed mesh.
 func CountBoundaryEdges(tris []Triangle3) int {
 	sdfTris := make([]sdf.Triangle3, len(tris))

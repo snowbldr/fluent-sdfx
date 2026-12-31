@@ -1,17 +1,17 @@
 # Vectors & types
 
-The two core types — Shape and Solid — and the vec packages that feed them.
+The two core types, Shape and Solid, and the vec packages that feed them.
 
-fluent-sdfx exposes two top-level types and a small pile of vector packages. You'll see them in every example. This page is a tour, not a reference — for the full list, see [API reference](/api-reference/).
+fluent-sdfx exposes two top-level types and a small pile of vector packages. You'll see them in every example. This page is a tour, not a reference; for the full list, see [API reference](/api-reference/).
 
 ## The two core types
 
 | Type | Wraps | Where it lives |
 |---|---|---|
-| `*shape.Shape` | An sdfx `SDF2` — a 2D signed-distance function | `github.com/snowbldr/fluent-sdfx/shape` |
-| `*solid.Solid` | An sdfx `SDF3` — a 3D signed-distance function | `github.com/snowbldr/fluent-sdfx/solid` |
+| `*shape.Shape` | An sdfx `SDF2`: a 2D signed-distance function | `github.com/snowbldr/fluent-sdfx/shape` |
+| `*solid.Solid` | An sdfx `SDF3`: a 3D signed-distance function | `github.com/snowbldr/fluent-sdfx/solid` |
 
-Both types are *immutable*: every method returns a new value, leaving the original untouched. That's what makes the chainable API safe — `body.TranslateX(5).RotateZ(30)` produces a new solid without disturbing `body`.
+Both types are *immutable*: every method returns a new value, leaving the original untouched. That's what makes the chainable API safe: `body.TranslateX(5).RotateZ(30)` produces a new solid without disturbing `body`.
 
 The two types interconvert in one direction at a time. A 2D `*Shape` becomes a 3D `*Solid` via `.Extrude(h)`, `.Revolve()`, `.Loft(...)`, `.SweepHelix(...)`, etc. A 3D `*Solid` becomes a 2D `*Shape` via `.SliceAt(plane)` (cross-section through the solid).
 
@@ -44,7 +44,7 @@ The `v2i` and `v3i` packages provide integer-component versions, used for grid-s
 
 ## A worked example
 
-A small assembly built with all three vector flavours — a 30×30 base disc with three pegs around its perimeter, positioned in polar coordinates:
+A small assembly built with all three vector flavours: a 30×30 base disc with three pegs around its perimeter, positioned in polar coordinates:
 
 <!-- src: tutorial/05-vectors-types/01-vectors-demo/main.go -->
 ```go
@@ -89,12 +89,12 @@ func main() {
 
 Three idioms worth noticing:
 
-- `v2.XY(30, 30)` — a 2D size for `shape.Rect`.
-- `p2.RT(11, theta)` — a polar (radius, theta) position for each peg. `theta` is in radians; `units.DtoR(deg)` converts from degrees.
-- `v2.FromP2(...).ToV3(2)` — convert polar to cartesian, then promote to 3D by attaching a Z.
+- `v2.XY(30, 30)`: a 2D size for `shape.Rect`.
+- `p2.RT(11, theta)`: a polar (radius, theta) position for each peg. `theta` is in radians; `units.DtoR(deg)` converts from degrees.
+- `v2.FromP2(...).ToV3(2)`: convert polar to cartesian, then promote to 3D by attaching a Z.
 
 > [!TIP]
-> The peg loop above is showing off `p2.RT` and the v2/v3 conversions on purpose. In real code you'd reach for [`layout.Polar`](/positioning/) plus `.Multi(...)` instead — `peg.BottomAt(2).Multi(layout.Polar(11, 3)...)` gives you the same three pegs in one expression with no sin/cos and no manual radians.
+> The peg loop above is showing off `p2.RT` and the v2/v3 conversions on purpose. In real code you'd reach for [`layout.Polar`](/positioning/) plus `.Multi(...)` instead: `peg.BottomAt(2).Multi(layout.Polar(11, 3)...)` gives you the same three pegs in one expression with no sin/cos and no manual radians.
 
 ## Vector arithmetic
 

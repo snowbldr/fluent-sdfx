@@ -1,6 +1,6 @@
 // Package layout returns position arrays meant to be spread into the
 // variadic .Multi(positions...) on Solid and Shape. The functions are
-// pure — they do no SDF evaluation and produce no geometry.
+// pure: they do no SDF evaluation and produce no geometry.
 //
 //	peg.Multi(layout.Polar(20, 6)...)
 //	hole.Multi(layout.Grid(10, 10, 4, 4)...)

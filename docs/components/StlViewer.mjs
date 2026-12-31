@@ -1,7 +1,7 @@
 // In-place STL viewer: turns a <figure> with a known stem into a live
 // Three.js canvas the reader can spin around.
 //
-// Three is loaded lazily — the import only fires the first time the user
+// Three is loaded lazily: the import only fires the first time the user
 // clicks "View in 3D" on any figure, so the docs stay light by default.
 
 let threePromise = null
@@ -132,7 +132,7 @@ async function activate(figure, stlUrl) {
   const aspect = w / h
   const distV = maxV / Math.tan(halfFovV)
   const distH = maxH / (Math.tan(halfFovV) * aspect)
-  // 1.05 = ~5% padding around the part — matches f3d's default framing.
+  // 1.05 = ~5% padding around the part: matches f3d's default framing.
   const dist = Math.max(distV, distH) * 1.05
 
   camera.position.copy(viewDir.clone().multiplyScalar(dist))

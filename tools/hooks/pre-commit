@@ -1,7 +1,7 @@
 #!/bin/sh
 # Pre-commit: keep the docs in sync with tutorial code.
 #
-#   1. Run `make build` — re-inlines tutorial Go source into the markdown
+#   1. Run `make build`: re-inlines tutorial Go source into the markdown
 #      code blocks, then runs go vet and go test.
 #   2. Stage any files the build modified so the commit includes them.
 #

@@ -1,7 +1,7 @@
 // Lantern cookbook step 3: punch decorative slots through the wall.
 //
 // One Cut on the body, two args: the positioned pocket and a polar ring of
-// slots. Each slot is positioned relative to the body's top — no absolute
+// slots. Each slot is positioned relative to the body's top, no absolute
 // Z constants, so the body stays centred at origin.
 package main
 

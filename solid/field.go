@@ -11,7 +11,7 @@ import (
 // FIELD, not of the geometry.
 
 // zClampBelowSDF replaces every cross-section below z0 with the z0
-// cross-section — a straight prismatic extension downward, floored at
+// cross-section: a straight prismatic extension downward, floored at
 // zBot.
 type zClampBelowSDF struct {
 	s        sdf.SDF3
@@ -58,7 +58,7 @@ func (b *boundsOverrideSDF) BoundingBox() sdf.Box3        { return b.bb }
 //
 // This is the escape hatch for bbox coupling. A solid's bounds drive the
 // render domain and, through helpers that size themselves off Bounds(),
-// the dimensions of neighbouring parts — so a boolean that legitimately
+// the dimensions of neighbouring parts, so a boolean that legitimately
 // shrinks the geometry can move something downstream that only ever wanted
 // the original envelope. Overriding the reported box decouples the two
 // without perturbing the field.

@@ -9,8 +9,8 @@ import (
 	v3 "github.com/snowbldr/fluent-sdfx/vec/v3"
 )
 
-// FitCheck writes the two STLs you actually open — the whole assembly and a
-// cutaway through it — and hands back every pairwise clearance, so one call
+// FitCheck writes the two STLs you actually open, the whole assembly and a
+// cutaway through it, and hands back every pairwise clearance, so one call
 // covers both "does it look right" and "does it fit".
 func ExampleFitCheck() {
 	block := solid.Box(v3.XYZ(20, 20, 10), 0).Cut(solid.Cylinder(12, 5, 0))

@@ -34,4 +34,4 @@ Requires [`f3d`](https://f3d.app) on your `PATH`.
 
 The script walks every step, runs it, then renders a normalised hero PNG into `docs/public/images/<page>-<step>.png`.
 
-A step can override the default f3d camera by dropping an `f3d.flags` file alongside its `main.go` — the file's contents replace the default flag string.
+A step can override the default f3d camera by dropping an `f3d.flags` file alongside its `main.go`: the file's contents replace the default flag string.

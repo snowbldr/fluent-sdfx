@@ -27,7 +27,7 @@ func ExampleClearance() {
 	// at least 0.2 mm of air everywhere: true
 }
 
-// ClearanceIn asks the same question about one region only — here just the
+// ClearanceIn asks the same question about one region only: here just the
 // nose of the pin, ignoring the rest of the part.
 func ExampleClearanceIn() {
 	nose := v3.Box{Min: v3.XYZ(-10, -10, 8), Max: v3.XYZ(10, 10, 10)}
@@ -80,7 +80,7 @@ func ExampleCongruent() {
 	// rebuilt: true  grown 1mm: false
 }
 
-// DeviationSTL checks an exported mesh against the solid it came from — the
+// DeviationSTL checks an exported mesh against the solid it came from: the
 // question to ask after decimating a part for a slicer.
 //
 // There is no Output: comment because Solid.STL prints its own render

@@ -1,20 +1,20 @@
 # Modifiers
 
-Shell, Offset, Shrink, Grow, Elongate — operations that reshape an existing solid in place.
+Shell, Offset, Shrink, Grow, Elongate: operations that reshape an existing solid in place.
 
 Where transforms move a solid and booleans combine solids, *modifiers* reshape an existing solid. They take the same input and produce a slightly bigger / smaller / hollowed / stretched version.
 
-## Shell — hollow it out
+## Shell: hollow it out
 
-`Shell(thickness)` carves out the interior, leaving walls of the given thickness. The result is closed on all sides — to actually open it (e.g. for a box or cup), `Cut` away the side you want to remove.
+`Shell(thickness)` carves out the interior, leaving walls of the given thickness. The result is closed on all sides; to actually open it (e.g. for a box or cup), `Cut` away the side you want to remove.
 
 <!-- src: tutorial/12-modifiers/01-shell/main.go -->
 ```go
 // Modifiers: Shell hollows out a solid, leaving a wall of the given thickness.
 //
 // Shell is closed on all sides; cut the top off to actually turn it into
-// a cup. `BottomAt(7)` drops the cut tool so its bottom face sits at z=7
-// — 3mm below the shelled cylinder's top — without thinking about the
+// a cup. `BottomAt(7)` drops the cut tool so its bottom face sits at z=7,
+// 3mm below the shelled cylinder's top, without thinking about the
 // tool's own height.
 package main
 
@@ -34,9 +34,9 @@ func main() {
 </figure>
 
 > [!WARNING]
-> Shell is a true 3D inset, not a thin-wall extrusion. The wall thickness is uniform along surface normals — a sphere shells to a sphere, but a cube with rounded edges develops slightly thicker corners. For thick-walled prints, prefer modelling the wall as a separate `Cut` of two sized solids.
+> Shell is a true 3D inset, not a thin-wall extrusion. The wall thickness is uniform along surface normals: a sphere shells to a sphere, but a cube with rounded edges develops slightly thicker corners. For thick-walled prints, prefer modelling the wall as a separate `Cut` of two sized solids.
 
-## Offset — move every surface along its normal
+## Offset: move every surface along its normal
 
 `Offset(distance)` moves every point on the surface outward (positive) or inward (negative) along its surface normal. Slightly different from Grow/Shrink: Offset uses the SDF's exact normal, more accurate around curves.
 
@@ -60,18 +60,18 @@ func main() {
 ```
 
 <figure>
-  <img src="../images/12-modifiers-02-offset.png" alt="A 20×20×8mm box offset by +2mm — every surface pushed outward.">
-  <figcaption>A 20×20×8mm box offset by +2mm — every surface pushed outward.</figcaption>
+  <img src="../images/12-modifiers-02-offset.png" alt="A 20×20×8mm box offset by +2mm, every surface pushed outward.">
+  <figcaption>A 20×20×8mm box offset by +2mm, every surface pushed outward.</figcaption>
 </figure>
 
-## Shrink / Grow — inset or expand
+## Shrink / Grow: inset or expand
 
 `Shrink(amount)` and `Grow(amount)` move every surface uniformly toward / away from the inside. Cheap and good enough for press-fit clearances and most modelling tasks.
 
 <!-- src: tutorial/12-modifiers/03-shrink-grow/main.go -->
 ```go
 // Modifiers: Shrink/Grow uniformly inset or expand all surfaces by a
-// scalar. A common use is press-fit clearance — grow the negative tool
+// scalar. A common use is press-fit clearance: grow the negative tool
 // or shrink the positive part.
 //
 // Shown here as a side-by-side preview: post on the left, cleared hole
@@ -94,12 +94,12 @@ func main() {
 
 The Shrink/Grow vs Offset choice:
 
-- **Shrink/Grow** is faster and uniform — distance is constant in the SDF sense. Good for clearances.
+- **Shrink/Grow** is faster and uniform: distance is constant in the SDF sense. Good for clearances.
 - **Offset** is geometrically more accurate near curves and corners. Use when you care about preserving the shape's profile.
 
 In practice, Shrink/Grow are what you reach for 90% of the time.
 
-## Elongate — stretch along an axis
+## Elongate: stretch along an axis
 
 `Elongate(h)` turns a solid into a "prism plus rounded ends." Inserts a flat-walled extrusion of length `h` between the two halves of the SDF, with the original geometry as caps. Take a sphere, elongate it by `(10, 0, 0)`, get a pill.
 
@@ -121,11 +121,11 @@ func main() {
 ```
 
 <figure>
-  <img src="../images/12-modifiers-04-elongate.png" alt="A 6mm sphere elongated 10mm along X — a pill / capsule.">
-  <figcaption>A 6mm sphere elongated 10mm along X — a pill / capsule.</figcaption>
+  <img src="../images/12-modifiers-04-elongate.png" alt="A 6mm sphere elongated 10mm along X, a pill / capsule.">
+  <figcaption>A 6mm sphere elongated 10mm along X, a pill / capsule.</figcaption>
 </figure>
 
-Elongate works for any 3D solid, not just spheres — try elongating a cylinder, a cone, or a complex assembly. The result is the original shape with extruded "middle."
+Elongate works for any 3D solid, not just spheres: try elongating a cylinder, a cone, or a complex assembly. The result is the original shape with extruded "middle."
 
 ## Other modifiers
 

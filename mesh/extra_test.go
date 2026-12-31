@@ -164,7 +164,7 @@ func TestCountBoundaryEdgesTwoTrianglesSharingEdge(t *testing.T) {
 // to recover the triangle count, asserting it matches what we wrote. ---
 
 func TestSaveSTLBinary(t *testing.T) {
-	// Three loose triangles — easy to count.
+	// Three loose triangles: easy to count.
 	tris := []*mesh.Triangle3{
 		{v3.XYZ(0, 0, 0), v3.XYZ(1, 0, 0), v3.XYZ(0, 1, 0)},
 		{v3.XYZ(0, 0, 0), v3.XYZ(2, 0, 0), v3.XYZ(0, 2, 0)},
@@ -213,7 +213,7 @@ func TestDelaunay2dSlowQuad(t *testing.T) {
 	pts := v2.VecSet{v2.XY(0, 0), v2.XY(10, 0), v2.XY(10, 10), v2.XY(0, 10)}
 	tris := mesh.Delaunay2dSlow(pts)
 	// The "slow" reference algorithm doesn't dedupe to a minimal triangulation
-	// the way the fast Delaunay2d does — it just needs to return a valid set
+	// the way the fast Delaunay2d does: it just needs to return a valid set
 	// of triangles covering the convex hull. Assert non-empty.
 	if len(tris) == 0 {
 		t.Errorf("Delaunay2dSlow quad → 0 tris, want > 0")

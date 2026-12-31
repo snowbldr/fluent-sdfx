@@ -32,7 +32,7 @@ These are the facts a person leaves implicit and a model gets wrong. Each was ve
 ## Constructor cheat-sheet
 
 ```go
-// 3D primitives — all centred on the origin unless noted
+// 3D primitives: all centred on the origin unless noted
 solid.Box(v3.XYZ(20, 16, 10), 1.5)   // size, edge round
 solid.Cylinder(20, 10, 1)             // height, radius, edge round; axis Z
 solid.Sphere(12)
@@ -42,7 +42,7 @@ solid.Torus(12, 3)                    // major (ring centre) radius, minor radiu
 solid.PyramidFrustum(8, 5, 12)        // half-base, half-top, height; SITS ON z=0; either end may be the wider one
 solid.Gyroid(...).WithBounds(box)     // Gyroid has a zero bounding box; WithBounds is the only way to render it
 
-// 2D primitives — centred on the origin
+// 2D primitives: centred on the origin
 shape.Rect(v2.XY(30, 20), 3)          // size, corner round
 shape.Circle(15)
 shape.Hole(6)                         // a circle given its DIAMETER: holes are specified as diameters, so the halving happens here
@@ -62,7 +62,7 @@ p.Add(12, 8).Arc(3, 8)                // arc to this vertex: positive bulges out
 p.Close()
 profile := p.Build()
 
-// Bezier builder: NewBezier() alone is unusable — handles are set on each vertex
+// Bezier builder: NewBezier() alone is unusable; handles are set on each vertex
 b := shape.NewBezier()
 b.Add(0, 0).HandleFwd(45, 3)          // tangent angle (degrees) and handle length
 b.Add(10, 10).Handle(0, 3, 3)         // angle, forward length, reverse length
@@ -72,7 +72,7 @@ curve := b.Build()
 // Vectors
 v3.XYZ(1, 2, 3)   v3.X(5)   v3.YZ(2, 3)   v3.Zero
 v2.XY(10, 20)
-p2.RT(r, theta)   // theta in RADIANS — the one place they are used
+p2.RT(r, theta)   // theta in RADIANS: the one place they are used
 ```
 
 ## 2D to 3D cheat-sheet
@@ -191,11 +191,11 @@ post.Multi(layout.Line(v3.X(0), v3.X(60), 4)...)     // n equally spaced, endpoi
 
 ### Reach-for guide
 
-- `.Translate(v)` — a literal offset unrelated to other geometry.
-- `anchor.At(p)` — land a specific edge or corner on a literal point.
-- `anchor.On(target)` and the sugar verbs — relative to another part. Use the `Attach*` reading when the chain's subject should be the assembly, not the part being added.
-- `BottomAt(z)` and friends — flush a face against an axis plane.
-- `layout.X` + `.Multi(...)` — copies in a regular pattern.
+- `.Translate(v)`: a literal offset unrelated to other geometry.
+- `anchor.At(p)`: land a specific edge or corner on a literal point.
+- `anchor.On(target)` and the sugar verbs: relative to another part. Use the `Attach*` reading when the chain's subject should be the assembly, not the part being added.
+- `BottomAt(z)` and friends: flush a face against an axis plane.
+- `layout.X` + `.Multi(...)`: copies in a regular pattern.
 
 ### The recipe pattern (preferred style for assemblies)
 
@@ -226,7 +226,7 @@ s.Correct(0.7)        // scale the field down where a twist or scale-extrude mak
 s.Voxel(cells, nil)   // pre-sample the field on a grid: the 3D speed-up for expensive fields (Cache() is 2D only)
 s.StraightenBelow(z0) // replace everything below z0 with the z0 cross-section extruded straight down: a lead-in for a twisted feature
 s.WithBounds(box)     // report a larger bounding box without changing the field: for Gyroid, and for bbox coupling between parts
-s.Split(plane)        // (kept side, other side) — the print-in-two-pieces primitive
+s.Split(plane)        // (kept side, other side); the print-in-two-pieces primitive
 ```
 
 Two of these deserve a second read. **`Shell` makes the part bigger**: a 20 mm sphere shelled at 2 spans 22 mm. If a lid or socket was sized against the outer dimension, shrink first or shell then trim. **`Shrink`, `Grow` and `Offset` are exact only on exact fields.** On a `TwistExtrude`, `ScaleExtrude`, `Screw` or `SweepHelix` the field understates distance, so a `Shrink(2)` removes about 3 mm of real material and the factor depends on the twist rate. Offset the 2D profile before sweeping instead; that is exact.
@@ -242,7 +242,7 @@ s.RotateUnionZ(n, solid.RotateZMatrix(step))   // n explicit copies at any step,
 s.LineOf(p0, p1, "xxx.xxx")                    // along a line: 'x' copy, '.' skip
 s.Multi(v3.XYZ(...), v3.XYZ(...))              // variadic offsets; pass a slice as s.Multi(pts...)
 s.Orient(base, directions)                     // copies aligned to direction vectors
-// Smooth-blended: SmoothArray, SmoothRotateUnionZ. 2D: methods on *Shape — sh.RotateCopy(n), sh.RotateCopyAt(n, deg), sh.RotateUnion(n, step)
+// Smooth-blended: SmoothArray, SmoothRotateUnionZ. 2D: methods on *Shape; sh.RotateCopy(n), sh.RotateCopyAt(n, deg), sh.RotateUnion(n, step)
 ```
 
 `RotateCopyZ` folds space, so it costs one field evaluation per query however many copies there are, but the source's angular extent must be less than 360°/n; wider sources panic with a message pointing at `RotateUnionZ`. **Do not use `RotateCopyAtZ` on a source you have already rotated**: it assumes the source sits at 0° and renders nothing, with no error. Rotate first and use `RotateCopyZ`, or use `RotateUnionZ`.
@@ -401,7 +401,7 @@ validate.RequireOneBody(t, part, 5)
 validate.RequireVolumeNear(t, part, 5, 12500, 0.02)
 ```
 
-The two moldability verdicts are different repairs and are reported separately. An **undercut** face looks back against the draw, or points along it but sits under a lip that the ray march finds — either way the part needs another mold part. An **under-drafted** face releases in principle but is shallower than `MinDraftDeg` (default 1°), and the repair is to taper it. Faces lying in the parting plane at the back of the draw are the mold's opening, not undercuts, which is what lets a flat-backed part pass in one piece; `OpenFaceTol` defaults to one mesh cell and switching it negative audits the part as a closed two-part mold instead.
+The two moldability verdicts are different repairs and are reported separately. An **undercut** face looks back against the draw, or points along it but sits under a lip that the ray march finds, either way the part needs another mold part. An **under-drafted** face releases in principle but is shallower than `MinDraftDeg` (default 1°), and the repair is to taper it. Faces lying in the parting plane at the back of the draw are the mold's opening, not undercuts, which is what lets a flat-backed part pass in one piece; `OpenFaceTol` defaults to one mesh cell and switching it negative audits the part as a closed two-part mold instead.
 
 To look at a part, render it from the standard views: `go run github.com/snowbldr/fluent-sdfx/tools/inspect part.stl` writes six PNGs (four isometric, top, bottom) with f3d, opaque and unlabelled, so a person or a model can read them. For a section, cut the solid with `CutPlane` and inspect that STL.
 
@@ -466,8 +466,8 @@ func main() {
 
 ## Where to look next
 
-- `llms-api.txt` — every exported symbol, generated from the source; the place to check a signature.
-- [/positioning](/positioning/), [/2d-to-3d](/2d-to-3d/), [/modifiers](/modifiers/), [/patterns](/patterns/), [/smooth-blends](/smooth-blends/) — the pages behind the cheat-sheets above.
-- [/testing-validation](/testing-validation/) — the `validate` package in depth.
-- [/cookbook-lantern](/cookbook-lantern/), [/cookbook-gear](/cookbook-gear/), [/cookbook-bolt](/cookbook-bolt/), [/cookbook-enclosure](/cookbook-enclosure/) — worked parts.
-- [/comparison](/comparison/) — coming from OpenSCAD, CadQuery, Build123d or raw sdfx.
+- `llms-api.txt`: every exported symbol, generated from the source; the place to check a signature.
+- [/positioning](/positioning/), [/2d-to-3d](/2d-to-3d/), [/modifiers](/modifiers/), [/patterns](/patterns/), [/smooth-blends](/smooth-blends/): the pages behind the cheat-sheets above.
+- [/testing-validation](/testing-validation/): the `validate` package in depth.
+- [/cookbook-lantern](/cookbook-lantern/), [/cookbook-gear](/cookbook-gear/), [/cookbook-bolt](/cookbook-bolt/), [/cookbook-enclosure](/cookbook-enclosure/): worked parts.
+- [/comparison](/comparison/): coming from OpenSCAD, CadQuery, Build123d or raw sdfx.
