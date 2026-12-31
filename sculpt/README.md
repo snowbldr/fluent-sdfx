@@ -20,6 +20,7 @@ The tests here are the realistic cases the verbs are judged on.
 | `Grid.Components()` | grid | The connected bodies of material, largest first, with cell count, volume, bounds and a point surely inside each. |
 | `Grid.Keep(seed)` | grid | Keeps only the body containing `seed`. |
 | `Grid.Smooth(r)` | grid | Rounds every convex edge and fills every concave crease at radius r: shrink/grow then grow/shrink, redistanced between steps. Removes features thinner than 2r, by definition. |
+| `Grid.Save(path, compress)`, `LoadGrid(path)` | grid | A grid on disk and back, bit for bit; `Encode` and `DecodeGrid` do the same on a stream. Checksummed, written whole or not at all. |
 | `Grid.Solid()` | grid | Back to a `*solid.Solid` by trilinear interpolation, for Shell, booleans, export. |
 
 The usual chain: build with primitives and `Pull`, `Sample`, grid verbs,

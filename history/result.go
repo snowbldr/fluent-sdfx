@@ -35,6 +35,8 @@ type StepResult struct {
 	Cached bool          `json:"cached,omitempty"` // reused from an earlier evaluation
 	Baked  bool          `json:"baked,omitempty"`  // sampled onto a grid to keep later steps fast
 	Millis float64       `json:"millis"`           // time to evaluate, when not cached
+	// FromDisk says the step's grid was loaded from Options.CacheDir.
+	FromDisk bool `json:"fromDisk,omitempty"`
 
 	value reflect.Value
 	feats *feats

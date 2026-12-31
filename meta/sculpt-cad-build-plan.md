@@ -475,6 +475,16 @@ and where it differs from the sections above:
   shell; the Go export compiles and matches the runtime at 500 points for
   five histories; a registered function runs and is in the palette;
   provenance round-trips and relabelling recomputes nothing.
+- Grid persistence (1.3), built 2026-12-30: `Grid.Save`, `LoadGrid`,
+  `Encode`, `DecodeGrid`, exact to the bit, gzip optional, SHA-256 inside.
+  `history.Options.CacheDir` keeps bakes and grid steps between runs. The
+  key is the step's hash, the bake settings, a format version and a hash of
+  the running executable, so no version list has to be kept by hand.
+  `CacheBytes` (1 GiB) bounds it, least recently used first out.
+  `Runtime.Preview` reads it and never writes it. Two faults in the step
+  hash came out on the way and are fixed: a step turned off with no input
+  kept the hash it had when on, and two steps that swapped names could
+  leave a step that takes both by args as it was.
 - `sculpt.Pull` changed: outside the brush the field is
   min(|s|, c|s| + (1-c)δ) instead of c·s everywhere, so far from every
   brush it is the source's field. A 15-pull chain meshes in 0.25 s
@@ -490,7 +500,7 @@ Where to pick it up:
 
 1. thingbuildr builds its history panel and MCP on `history.Palette`,
    the edit operations and `StepResult` JSON.
-2. Grid persistence (1.3) and Phase 4 materials.
+2. Phase 4 materials.
 3. UI controls: the drag gesture and the edit form are first drafts. A
    gizmo with handles at `at` and `at+by` is the next try, and a pull
    could store a ray anchor instead of the hit point.

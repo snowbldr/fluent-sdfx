@@ -215,7 +215,8 @@ figure blocks the blend and everything after it, and the head still shows.
 |---|---|
 | `Load`, `Parse`, `(*History).Save`, `Marshal` | Read and write; unknown keys are an error; the header comment survives. |
 | `Insert`, `Set`, `Remove`, `Move`, `SetOff`, `Index`, `Clone` | Edits; one that would leave the history invalid changes nothing. |
-| `NewRuntime(Options)`, `(*Runtime).Eval` | Evaluate with a cache. `Options.BakeEvery` samples the form onto a grid after that many pulls in a chain. Two runtimes are two caches (preview and final). |
+| `NewRuntime(Options)`, `(*Runtime).Eval` | Evaluate with a cache. `Options.BakeEvery` samples the form onto a grid after that many pulls in a chain; `Options.CacheDir` keeps grids between runs. Two runtimes are two caches (preview and final). |
+| `(*Runtime).Preview`, `CacheStats` | Evaluate without writing to the cache directory; what the cache directory did. |
 | `Result.Steps`, `Bodies`, `Solid`, `SolidOf`, `Value`, `Err` | Outcomes and geometry. A `StepResult` marshals to JSON for an agent. |
 | `Result.Pick(from, dir)` | The nearest body hit by a ray, against the field, not a mesh. |
 | `Result.Anchors()` | Every anchor a new step could use: anchor steps with normals, and for every named solid its box anchors and its features, with `feature` (point, face, axis or ring), `dir` and `radius`. |
@@ -237,7 +238,46 @@ pulls is sampled onto a grid (not redistanced, so the field keeps its
 values) and later steps read the grid. The surface moves by a fraction of
 a cell; the Go export has no bakes.
 
+## Grids on disk
+
+`Options.CacheDir` names a directory where bakes and the results of grid
+steps (`sculpt.Sample`, `Fill`, `Keep`, `Smooth`, `Redistance`) are kept,
+so a later run loads them instead of computing them. It is off unless set.
+`tools/sculptui` sets it to `fluent-sdfx/sculptui` in the user's cache
+directory (`-cache` changes that, `-cache ""` turns it off).
+
+```go
+rt := history.NewRuntime(history.Options{BakeEvery: 8, CacheDir: dir})
+res := rt.Eval(h)          // StepResult.FromDisk says which grids were loaded
+st := rt.CacheStats()      // loads, saves, files removed, errors and the last one
+```
+
+- A file is used only when its key matches in full: the format version,
+  the step's cache key (its definition, its inputs, its params), the bake
+  settings, and a hash of the running executable. The executable holds this
+  library, sdfx and every registered function, so any change to the code
+  makes new keys and an old grid is never met again. If the program file
+  cannot be read, or was rebuilt while the program runs, the cache turns
+  itself off and `CacheStats` says so.
+- Files are written whole, by renaming a finished temporary file, so
+  processes can share a directory. Each carries SHA-256 checksums. A file
+  that is cut short, damaged, or under the wrong name is counted as an
+  error, its grid is computed, and a good file replaces it. No problem with
+  the directory fails an evaluation.
+- `Options.CacheBytes` is what the directory may hold, 1 GiB unless set
+  (a bake at 128 cells is about 10 MB). After each save the files unused
+  for longest are removed until it fits; that is also how the grids of old
+  versions go. Only the cache's own files are ever touched, and the
+  directory can be deleted at any time.
+- `(*Runtime).Preview` evaluates like `Eval`, and reads the directory, but
+  writes nothing to it: for a drag, where every mouse move is a new form.
+- As with the cache in memory, a registered function must depend on
+  nothing but its arguments. One that reads a file will not notice, across
+  runs either, that the file changed.
+
+A single grid can be saved in Go with `(*sculpt.Grid).Save` and read back
+bit for bit with `sculpt.LoadGrid`.
+
 ## Not yet
 
-- Grid caches on disk (plan 1.3); bakes live in memory.
 - Comments inside the file other than the header are not kept on save.

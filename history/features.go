@@ -121,6 +121,7 @@ const (
 	whyShape  = "it moves the surface from where the constructor put it"
 	whySculpt = "a sculpted solid has no features"
 	whyGrid   = "it samples the solid onto a grid, which has no features"
+	whyIsGrid = "a grid has no features"
 	whyField  = "it is a field or a mesh, with no geometry known by name"
 	whyAttach = "it moves its argument, not the solid it is called on; place the part itself (OnTopOf, On) to keep its features"
 )
@@ -214,6 +215,9 @@ func noFeats(why string) *feats {
 // value with features f. args is everything the call took, the receiver of
 // a method apart.
 func (f *feats) next(key string, recv reflect.Value, args []reflect.Value, out reflect.Value) *feats {
+	if out.Type() == gridType {
+		return noFeats(whyIsGrid)
+	}
 	r, why := ruleFor(key, out.Type())
 	if f == nil && (r == turns || r == moves || r == passes) {
 		r, why = loses, "what it was made from has no features"

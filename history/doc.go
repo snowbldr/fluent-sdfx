@@ -24,7 +24,8 @@
 // The runtime caches each step by a hash of its definition and of every
 // step it depends on, so evaluating again after an edit recomputes only
 // the edited step and what follows. Provenance (by, from) is not part of
-// the hash. Errors are per step: ok, error (with a message that names the
+// the hash. Options.CacheDir keeps the grids among the results on disk, for
+// the next run. Errors are per step: ok, error (with a message that names the
 // fix), blocked (something it needs failed or does not exist), or off.
 //
 // Palette describes every op for a UI or an agent's tool list, from the
