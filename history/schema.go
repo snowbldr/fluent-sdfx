@@ -19,12 +19,15 @@ import (
 // and the only state there is. Deleting a step and evaluating again is
 // undo.
 type History struct {
-	// Header is the comment block at the top of the file, kept through a
-	// load and save. Every other comment is lost on save.
+	// Header is the comment block at the top of the file. The comments
+	// further down are kept through a load and save too, each with the step
+	// or key it belongs to; they are not part of the JSON.
 	Header string `yaml:"-" json:"header,omitempty"`
 	// Params are named numbers or vectors, used in args as $name.
 	Params map[string]any `yaml:"params,omitempty" json:"params,omitempty"`
 	Steps  []Step         `yaml:"steps" json:"steps"`
+
+	notes *notes // the comments outside the steps
 }
 
 // Step is one operation, or one named anchor.
@@ -56,6 +59,8 @@ type Step struct {
 	// From is an opaque reference to what produced the step, such as the
 	// chat or prompt (chat/123). Stored and returned exactly; never read.
 	From string `yaml:"from,omitempty" json:"from,omitempty"`
+
+	notes *notes // the comments on the step and inside it
 }
 
 // Call is one method in a step's `then` chain.
@@ -89,7 +94,7 @@ var nameRE = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`)
 // Parse reads a history from YAML (or JSON, which is YAML). Unknown keys
 // are an error, so a misspelt `radious` fails here and not silently.
 func Parse(b []byte) (*History, error) {
-	h := &History{Header: header(b)}
+	h := &History{Header: header([]byte(oneBreak.Replace(string(b))))}
 	dec := yaml.NewDecoder(bytes.NewReader(b))
 	dec.KnownFields(true)
 	if err := dec.Decode(h); err != nil && !errors.Is(err, io.EOF) {
@@ -97,6 +102,9 @@ func Parse(b []byte) (*History, error) {
 	}
 	if err := h.Validate(); err != nil {
 		return nil, err
+	}
+	if err := h.readNotes(oneBreak.Replace(string(b))); err != nil {
+		return nil, fmt.Errorf("history: %w", err)
 	}
 	return h, nil
 }
@@ -129,7 +137,8 @@ func (h *History) Save(path string) error {
 }
 
 // Marshal returns the history as YAML: the header, then params and steps,
-// with lists of numbers written on one line.
+// with lists of numbers written on one line, and the comments of the file
+// it was loaded from where they belong.
 func (h *History) Marshal() ([]byte, error) {
 	if err := h.Validate(); err != nil {
 		return nil, err
@@ -140,6 +149,8 @@ func (h *History) Marshal() ([]byte, error) {
 	}
 	flowScalarLists(&n)
 	flowSmallMaps(&n, true)
+	comments := h.allNotes(&n)
+	comments.unflow(&n)
 	var b bytes.Buffer
 	if h.Header != "" {
 		b.WriteString(h.Header)
@@ -147,11 +158,21 @@ func (h *History) Marshal() ([]byte, error) {
 			b.WriteByte('\n')
 		}
 	}
-	enc := yaml.NewEncoder(&b)
+	var body bytes.Buffer
+	enc := yaml.NewEncoder(&body)
 	enc.SetIndent(2)
 	if err := enc.Encode(&n); err != nil {
 		return nil, err
 	}
+	if comments == nil {
+		b.Write(body.Bytes())
+		return b.Bytes(), nil
+	}
+	text, err := comments.write(body.String())
+	if err != nil {
+		return nil, err
+	}
+	b.WriteString(text)
 	return b.Bytes(), nil
 }
 
@@ -354,12 +375,15 @@ func (h *History) Insert(i int, s Step) error {
 	return h.replace(next)
 }
 
-// Set replaces step i.
+// Set replaces step i. The comments of the step it replaces stay, on the
+// step and on the keys it still has, so an edit that came as JSON keeps
+// them; a step that was loaded with comments of its own brings those.
 func (h *History) Set(i int, s Step) error {
 	if err := h.check(i); err != nil {
 		return err
 	}
 	next := append([]Step{}, h.Steps...)
+	s.inherit(h.Steps[i].notes)
 	next[i] = s
 	return h.replace(next)
 }
@@ -420,7 +444,7 @@ func (h *History) replace(steps []Step) error {
 // Clone returns a deep copy, so an edit can be previewed without touching
 // the original.
 func (h *History) Clone() *History {
-	c := &History{Header: h.Header}
+	c := &History{Header: h.Header, notes: h.notes}
 	if h.Params != nil {
 		c.Params = deepCopy(h.Params).(map[string]any)
 	}

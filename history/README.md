@@ -213,7 +213,7 @@ figure blocks the blend and everything after it, and the head still shows.
 
 | Call | What it does |
 |---|---|
-| `Load`, `Parse`, `(*History).Save`, `Marshal` | Read and write; unknown keys are an error; the header comment survives. |
+| `Load`, `Parse`, `(*History).Save`, `Marshal` | Read and write; unknown keys are an error; comments are kept. |
 | `Insert`, `Set`, `Remove`, `Move`, `SetOff`, `Index`, `Clone` | Edits; one that would leave the history invalid changes nothing. |
 | `NewRuntime(Options)`, `(*Runtime).Eval` | Evaluate with a cache. `Options.BakeEvery` samples the form onto a grid after that many pulls in a chain; `Options.CacheDir` keeps grids between runs. Two runtimes are two caches (preview and final). |
 | `(*Runtime).Preview`, `CacheStats` | Evaluate without writing to the cache directory; what the cache directory did. |
@@ -278,6 +278,35 @@ st := rt.CacheStats()      // loads, saves, files removed, errors and the last o
 A single grid can be saved in Go with `(*sculpt.Grid).Save` and read back
 bit for bit with `sculpt.LoadGrid`.
 
+## Comments
+
+`Load` then `Save` keeps every `#` comment: above a step or key, at the end
+of a line, inside args, anchors and params, and at the end of the file. A
+comment belongs to a step, key or list item and lives as that does.
+
+- `Insert`, `Remove`, `Move`, `SetOff`, `Clone`: the comments of a step,
+  those above it included, move, stay, are copied and go with it.
+- `Set`: the comments of the step it replaces stay, on the step and on the
+  keys it still has. So an edit that came through JSON, as in sculptui,
+  loses none but those on what it removed.
+- In a list, a comment follows the value it was on, or its place when the
+  list is as long as before.
+- Whose is it? At the end of a line, the last thing that starts on that
+  line and is not closed yet: in `args: {radius: 12} # big` it is `args`. On
+  its own line, the next step or key; indented deeper than the next one,
+  the end of the block it is in; at the left edge after everything, the end
+  of the file.
+- The block at the very top is `History.Header`. A blank line ends it.
+
+They are no part of the data: cache keys, results and JSON do not have
+them. A save still writes the file in its own layout (params sorted, small
+maps on one line), and then a comment may move a little: a list or map
+with a comment inside gets a line per entry, a comment behind a step written
+as `- {op: ...}` goes above it, as does one on a key that is not written
+back (`off: false`), and blank lines are kept only between comments.
+
 ## Not yet
 
-- Comments inside the file other than the header are not kept on save.
+- Materials and colours on steps (plan, Phase 4).
+- Bakes in the Go export: it writes the exact calls, so a long sculpt
+  chain runs as slowly there as it does unbaked.

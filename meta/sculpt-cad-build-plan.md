@@ -485,6 +485,11 @@ and where it differs from the sections above:
   hash came out on the way and are fixed: a step turned off with no input
   kept the hash it had when on, and two steps that swapped names could
   leave a step that takes both by args as it was.
+- Comments in a history file are kept on save, built 2026-12-30: each step
+  carries the comments on it and in it, the History the rest, so they
+  follow every edit. The text is scanned for them, since yaml.v3 gives some
+  to the wrong neighbour; `FuzzComments` holds that a save never changes
+  the data and that a second save changes nothing.
 - `sculpt.Pull` changed: outside the brush the field is
   min(|s|, c|s| + (1-c)δ) instead of c·s everywhere, so far from every
   brush it is the source's field. A 15-pull chain meshes in 0.25 s
