@@ -44,7 +44,7 @@ func (b *Bezier) Close() *Bezier {
 
 // Polygon converts the bezier curve into a (sampled) sdf.Polygon.
 //
-// Safe to call from multiple goroutines — sdfx's sampler uses a package-level
+// Safe to call from multiple goroutines: sdfx's sampler uses a package-level
 // random source, so this method holds an internal lock during sampling.
 func (b *Bezier) Polygon() *sdf.Polygon {
 	bezierMu.Lock()
@@ -58,7 +58,7 @@ func (b *Bezier) Polygon() *sdf.Polygon {
 
 // Build returns a Shape from the bezier curve using a polygon SDF.
 //
-// Safe to call from multiple goroutines — sdfx's sampler uses a package-level
+// Safe to call from multiple goroutines: sdfx's sampler uses a package-level
 // random source, so this method holds an internal lock during sampling.
 func (b *Bezier) Build() *Shape {
 	bezierMu.Lock()

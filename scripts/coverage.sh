@@ -4,11 +4,11 @@
 # Runs `go test` with coverage across all packages, then strips lines
 # belonging to non-kernel packages (examples, tutorial, docs, meta, tools)
 # from the resulting profile so the reported percentage reflects the
-# kernel surface only — matching what Codecov reports in CI.
+# kernel surface only, matching what Codecov reports in CI.
 #
 # Outputs:
-#   coverage.out   — filtered Go coverage profile
-#   coverage.html  — browsable HTML report
+#   coverage.out: filtered Go coverage profile
+#   coverage.html: browsable HTML report
 # Prints overall kernel coverage % to stdout.
 
 set -euo pipefail

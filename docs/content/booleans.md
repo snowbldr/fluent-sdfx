@@ -1,6 +1,6 @@
 # Booleans
 
-Union, Cut, and Intersect — the three set operations that compose primitives into real parts.
+Union, Cut, and Intersect: the three set operations that compose primitives into real parts.
 
 Three boolean operations cover almost every CAD modelling task:
 
@@ -10,9 +10,9 @@ Three boolean operations cover almost every CAD modelling task:
 | `Cut(tools...)` (also `Difference`) | A − B | A with B removed. |
 | `Intersect(others...)` | A ∩ B | The volume present in both. |
 
-All three are methods on both `*shape.Shape` (2D) and `*solid.Solid` (3D), all are variadic, all return a new value without modifying the receiver. The smooth-blend variants — `SmoothUnion`, `SmoothCut`, `SmoothIntersect` — produce filleted joins instead of sharp creases, covered on the [Smooth blends](/smooth-blends/) page.
+All three are methods on both `*shape.Shape` (2D) and `*solid.Solid` (3D), all are variadic, all return a new value without modifying the receiver. The smooth-blend variants (`SmoothUnion`, `SmoothCut`, `SmoothIntersect`) produce filleted joins instead of sharp creases, covered on the [Smooth blends](/smooth-blends/) page.
 
-## Union — joining solids
+## Union: joining solids
 
 <!-- src: tutorial/08-booleans/01-union/main.go -->
 ```go
@@ -44,7 +44,7 @@ body.Union(boss1, boss2, boss3, lip)
 
 The package-level `solid.UnionAll(s1, s2, s3, ...)` is equivalent and reads better when there's no obvious "primary" solid.
 
-## Cut — subtracting tools
+## Cut: subtracting tools
 
 <!-- src: tutorial/08-booleans/02-cut/main.go -->
 ```go
@@ -70,7 +70,7 @@ func main() {
 
 The variadic Cut takes any number of tools and subtracts them all from the receiver. This is much faster than chaining individual `.Cut()` calls because the SDF only has to be re-evaluated once.
 
-## Intersect — keeping the overlap
+## Intersect: keeping the overlap
 
 <!-- src: tutorial/08-booleans/03-intersect/main.go -->
 ```go
@@ -90,19 +90,19 @@ func main() {
 ```
 
 <figure>
-  <img src="../images/08-booleans-03-intersect.png" alt="The intersection of a box and a slightly oversized sphere — a box with rounded faces.">
-  <figcaption>The intersection of a box and a slightly oversized sphere — a box with rounded faces.</figcaption>
+  <img src="../images/08-booleans-03-intersect.png" alt="The intersection of a box and a slightly oversized sphere, a box with rounded faces.">
+  <figcaption>The intersection of a box and a slightly oversized sphere, a box with rounded faces.</figcaption>
 </figure>
 
 `Intersect` is occasionally the cleanest way to round corners, clip a part to a bounding box, or trim a generative shape (like `Gyroid`) to fit inside a real volume.
 
-## Multi-cut — drilling many holes
+## Multi-cut: drilling many holes
 
 The variadic Cut is your friend when you need to drill, cut slots, or remove an array of features. One source tool, many translated copies, one `.Cut(...)` call:
 
 <!-- src: tutorial/08-booleans/04-multi-cut/main.go -->
 ```go
-// Booleans: Cut is variadic — pass any number of tools and they're all
+// Booleans: Cut is variadic; pass any number of tools and they're all
 // removed from the body in a single operation. `layout.Polar(7, 4)`
 // returns 4 positions on a 7mm-radius circle to spread into Multi for
 // the outer ring of holes; the central hole is its own argument.
@@ -131,13 +131,13 @@ func main() {
 ## Tips & gotchas
 
 > [!TIP]
-> Always make cutting tools longer or larger than the body they're removing from. fluent-sdfx is exact — a hole that's exactly as tall as the body will leave a single layer of mesh that may or may not survive the marching-cubes step depending on resolution. A 1–2× margin avoids the issue entirely.
+> Always make cutting tools longer or larger than the body they're removing from. fluent-sdfx is exact: a hole that's exactly as tall as the body will leave a single layer of mesh that may or may not survive the marching-cubes step depending on resolution. A 1–2× margin avoids the issue entirely.
 
 > [!WARNING]
-> The boolean `Cut(many)` is faster than chaining `.Cut(one).Cut(another)`, but the result is *always* the union of the tools subtracted from the body — there's no way to express "subtract A, then add C, then subtract B" in a single chain. For that pattern, do them in sequence: `body.Cut(A).Union(C).Cut(B)`.
+> The boolean `Cut(many)` is faster than chaining `.Cut(one).Cut(another)`, but the result is *always* the union of the tools subtracted from the body: there's no way to express "subtract A, then add C, then subtract B" in a single chain. For that pattern, do them in sequence: `body.Cut(A).Union(C).Cut(B)`.
 
 > [!NOTE]
-> For the smooth/filleted variants (`SmoothUnion(min, others...)`, `SmoothCut(max, tools...)`, `SmoothIntersect(max, others...)`) you'll need a *blend function* — see [Smooth blends](/smooth-blends/) for the catalogue and how to pick one.
+> For the smooth/filleted variants (`SmoothUnion(min, others...)`, `SmoothCut(max, tools...)`, `SmoothIntersect(max, others...)`) you'll need a *blend function*: see [Smooth blends](/smooth-blends/) for the catalogue and how to pick one.
 
 ## 2D booleans
 

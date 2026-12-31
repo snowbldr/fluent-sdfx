@@ -1,4 +1,4 @@
-// Output: cellsPerMM=0.5 — fast preview render. Visible faceting on
+// Output: cellsPerMM=0.5; fast preview render. Visible faceting on
 // curved surfaces, but writes in milliseconds.
 package main
 

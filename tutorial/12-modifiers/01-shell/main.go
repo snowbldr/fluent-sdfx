@@ -1,8 +1,8 @@
 // Modifiers: Shell hollows out a solid, leaving a wall of the given thickness.
 //
 // Shell is closed on all sides; cut the top off to actually turn it into
-// a cup. `BottomAt(7)` drops the cut tool so its bottom face sits at z=7
-// — 3mm below the shelled cylinder's top — without thinking about the
+// a cup. `BottomAt(7)` drops the cut tool so its bottom face sits at z=7,
+// 3mm below the shelled cylinder's top, without thinking about the
 // tool's own height.
 package main
 

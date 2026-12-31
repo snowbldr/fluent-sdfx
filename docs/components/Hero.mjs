@@ -45,11 +45,11 @@ export const Hero = () =>
           '.'
         ),
         p({ class: 'hero-lede' },
-          'fluent-sdfx wraps the sdfx CAD kernel with two chainable types — ',
+          'fluent-sdfx wraps the sdfx CAD kernel with two chainable types, ',
           code({ class: 'hero-inline' }, 'shape.Shape'),
           ' and ',
           code({ class: 'hero-inline' }, 'solid.Solid'),
-          ' — and a fluent API that reads like a description of the part.'
+          ', and a fluent API that reads like a description of the part.'
         ),
         div({ class: 'hero-actions' },
           Cta('quickstart', 'Quickstart →', 'primary'),

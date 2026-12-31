@@ -1,4 +1,4 @@
-// Gear cookbook step 4: the polished final gear — chamfered tooth tops,
+// Gear cookbook step 4: the polished final gear; chamfered tooth tops,
 // shaft bore with set-screw hole, and shrinkage compensation.
 package main
 

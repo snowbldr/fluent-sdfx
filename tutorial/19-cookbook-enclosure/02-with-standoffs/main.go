@@ -1,7 +1,7 @@
 // Enclosure cookbook step 2: panel with PCB standoffs at the corners.
 //
 // `layout.RectCorners(w, d)` returns the 4 corner positions of a rectangle
-// centered on the origin — drop them into the variadic `.Multi(...)` and
+// centered on the origin: drop them into the variadic `.Multi(...)` and
 // you get one standoff at each. `.OnTopOf(panel.Top())` flushes the
 // standoffs to the panel's back face without bbox math.
 package main

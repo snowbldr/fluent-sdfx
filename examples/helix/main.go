@@ -25,7 +25,7 @@ type variant struct {
 
 func variants() []variant {
 	return []variant{
-		// Small square profile — classic sweep-a-box-along-a-helix use case.
+		// Small square profile: classic sweep-a-box-along-a-helix use case.
 		{"sq1_flat", shape.Rect(v2.XY(1, 1), 0), 5, 3, 15, true},
 		{"sq1_open", shape.Rect(v2.XY(1, 1), 0), 5, 3, 15, false},
 
@@ -33,19 +33,19 @@ func variants() []variant {
 		{"circle_flat", shape.Circle(1.0), 6, 4, 20, true},
 		{"circle_open", shape.Circle(1.0), 6, 4, 20, false},
 
-		// Radially wide, axially thin — like a flat ribbon wrapped around.
+		// Radially wide, axially thin, like a flat ribbon wrapped around.
 		{"ribbon_flat", shape.Rect(v2.XY(3, 0.6), 0), 8, 3, 12, true},
 
-		// 5-point star — spiky profile corkscrews up the helix.
+		// 5-point star: spiky profile corkscrews up the helix.
 		{"star_flat", shape.Star(1.5, 0.7, 5), 6, 3, 15, true},
 
-		// Hexagonal profile — nut-like cross-section swept into a coil.
+		// Hexagonal profile: nut-like cross-section swept into a coil.
 		{"hex_flat", shape.Hexagon(1.2), 6, 3, 14, true},
 
-		// Triangular profile — points outward as it winds.
+		// Triangular profile: points outward as it winds.
 		{"tri_flat", shape.Triangle(1.3), 6, 3, 14, true},
 
-		// Cross/plus profile — four-armed cross-section.
+		// Cross/plus profile: four-armed cross-section.
 		{"cross_flat", shape.Cross(2.0, 0.6), 7, 3, 15, true},
 	}
 }

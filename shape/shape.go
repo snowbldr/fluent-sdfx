@@ -63,7 +63,7 @@ func Circle(radius float64) *Shape {
 
 // Polygon returns a flat (sharp-corner) polygon from the given vertex list.
 // Vertices are in 2D (XY) and should be ordered consistently (clockwise or
-// counter-clockwise — either works as long as it's consistent). Panics if
+// counter-clockwise, either works as long as it's consistent). Panics if
 // the polygon is degenerate (fewer than 3 distinct vertices) or self-
 // intersecting.
 func Polygon(pts []v2.Vec) *Shape {
@@ -74,7 +74,7 @@ func Polygon(pts []v2.Vec) *Shape {
 	return &Shape{s}
 }
 
-// UnionAll combines multiple shapes into one. Panics on zero arguments —
+// UnionAll combines multiple shapes into one. Panics on zero arguments:
 // there's no sensible result for "union of nothing"; pass at least one shape.
 func UnionAll(shapes ...*Shape) *Shape {
 	if len(shapes) == 0 {
@@ -148,7 +148,7 @@ func (s *Shape) ScaleUniform(k float64) *Shape {
 }
 
 // MirrorX reflects the shape across the X axis, negating Y: a feature at
-// (0,4) lands at (0,-4) and X is untouched. The name is sdfx's — it names
+// (0,4) lands at (0,-4) and X is untouched. The name is sdfx's: it names
 // the mirror line, not the coordinate that flips. Use MirrorY to negate X.
 func (s *Shape) MirrorX() *Shape {
 	return &Shape{sdf.Transform2D(s.SDF2, sdf.MirrorX())}
@@ -324,7 +324,7 @@ func (s *Shape) SmoothArray(numX, numY int, step v2.Vec, min sdf.MinFunc) *Shape
 //     for an explicit, intent-preserving variant.
 //
 // Panics if n <= 0 or if the source's angular extent (estimated from its
-// bounding-box corners) exceeds 360°/n — recentering can't save those, and
+// bounding-box corners) exceeds 360°/n; recentering can't save those, and
 // RotateUnion is the right tool.
 func (s *Shape) RotateCopy(n int) *Shape {
 	if n <= 0 {
@@ -333,7 +333,7 @@ func (s *Shape) RotateCopy(n int) *Shape {
 	bb := s.Bounds()
 	center := bb.Center()
 	// Bbox center on the origin: assume the source is rotationally
-	// symmetric (a ring, a centered disk) — the inferred angle is
+	// symmetric (a ring, a centered disk): the inferred angle is
 	// meaningless and the bbox-based extent check would falsely panic
 	// (a centered Circle's bbox spans 270° even though the source is
 	// trivially N-fold symmetric). Skip both recenter and check.
@@ -354,7 +354,7 @@ func (s *Shape) RotateCopy(n int) *Shape {
 // RotateCopyAt creates N copies of the shape evenly spaced in a full
 // circle, with the first copy centered at angle atDeg (degrees, CCW from
 // +X). The shape is assumed to already sit in the canonical sector
-// centered at angle 0 — typically because the caller built it that way
+// centered at angle 0, typically because the caller built it that way
 // (e.g., a wedge symmetric about +X). The fold is performed at canonical 0
 // and the resulting union is rotated to atDeg.
 //
@@ -363,7 +363,7 @@ func (s *Shape) RotateCopy(n int) *Shape {
 // inferring it from the bounding-box center.
 //
 // Panics if n <= 0 or if the source's angular extent (estimated from its
-// bounding-box corners) exceeds 360°/n — see RotateCopy for the
+// bounding-box corners) exceeds 360°/n; see RotateCopy for the
 // constraint.
 func (s *Shape) RotateCopyAt(n int, atDeg float64) *Shape {
 	if n <= 0 {
@@ -371,7 +371,7 @@ func (s *Shape) RotateCopyAt(n int, atDeg float64) *Shape {
 	}
 	bb := s.Bounds()
 	// Bbox-centered-on-origin sources are assumed rotationally symmetric
-	// (see RotateCopy for the same reasoning) — skip the extent check.
+	// (see RotateCopy for the same reasoning): skip the extent check.
 	if !isNearOrigin2D(bb.Center(), bb.Size()) {
 		checkAngularExtent2D("RotateCopyAt", bb, n)
 	}
@@ -394,7 +394,7 @@ func checkAngularExtent2D(fn string, bb Box2, n int) {
 }
 
 // angularExtentDeg returns the angular extent (in degrees) of a set of 2D
-// points as seen from the origin — the width of the smallest arc that
+// points as seen from the origin: the width of the smallest arc that
 // covers all of them. Robust across the ±π wrap: angles are sorted and the
 // largest empty gap is removed from the full circle.
 //
@@ -421,7 +421,7 @@ func angularExtentDeg(pts v2.VecSet) float64 {
 }
 
 // isNearOrigin2D reports whether the bbox center is close enough to the
-// origin that atan2 of its position is meaningless — for symmetric rings
+// origin that atan2 of its position is meaningless: for symmetric rings
 // or shapes already centered on Z, the inferred angle would oscillate on
 // floating-point noise. Threshold is relative to the bbox size.
 func isNearOrigin2D(center, size v2.Vec) bool {

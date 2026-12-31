@@ -7,7 +7,7 @@ import (
 )
 
 // Use the parallel marching-cubes octree renderer directly. Most callers
-// should just use part.STL(path, cellsPerMM) — reach for this when you
+// should just use part.STL(path, cellsPerMM): reach for this when you
 // want to share one renderer across multiple outputs or pick a different
 // implementation than the default.
 func ExampleNewMarchingCubesOctreeParallel() {

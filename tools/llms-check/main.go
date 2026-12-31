@@ -233,25 +233,25 @@ func generate(syms []symbol) string {
 		if len(funcs)+len(types)+len(consts)+len(byRecv) == 0 {
 			continue
 		}
-		fmt.Fprintf(&b, "\n### %s — %s\n", p.name, p.blurb)
+		fmt.Fprintf(&b, "\n### %s: %s\n", p.name, p.blurb)
 		if len(consts) > 0 {
 			b.WriteString("\nConstants and variables:\n")
 			for _, s := range consts {
-				fmt.Fprintf(&b, "- `%s.%s` — %s\n", s.pkg, s.name, s.doc)
+				fmt.Fprintf(&b, "- `%s.%s`: %s\n", s.pkg, s.name, s.doc)
 			}
 		}
 		if len(funcs) > 0 {
 			b.WriteString("\nFunctions:\n")
 			for _, s := range funcs {
-				fmt.Fprintf(&b, "- `%s.%s%s` — %s\n", s.pkg, s.name, s.sig, s.doc)
+				fmt.Fprintf(&b, "- `%s.%s%s`: %s\n", s.pkg, s.name, s.sig, s.doc)
 			}
 		}
 		for _, t := range types {
-			fmt.Fprintf(&b, "\n`%s.%s` — %s\n", t.pkg, t.name, t.doc)
+			fmt.Fprintf(&b, "\n`%s.%s`: %s\n", t.pkg, t.name, t.doc)
 			ms := byRecv[t.name]
 			delete(byRecv, t.name)
 			for _, m := range ms {
-				fmt.Fprintf(&b, "- `.%s%s` — %s\n", m.name, m.sig, m.doc)
+				fmt.Fprintf(&b, "- `.%s%s`: %s\n", m.name, m.sig, m.doc)
 			}
 		}
 		// Methods whose receiver type is declared elsewhere (aliases etc).
@@ -263,7 +263,7 @@ func generate(syms []symbol) string {
 		for _, r := range rest {
 			fmt.Fprintf(&b, "\nMethods on `%s.%s`:\n", p.name, r)
 			for _, m := range byRecv[r] {
-				fmt.Fprintf(&b, "- `.%s%s` — %s\n", m.name, m.sig, m.doc)
+				fmt.Fprintf(&b, "- `.%s%s`: %s\n", m.name, m.sig, m.doc)
 			}
 		}
 	}

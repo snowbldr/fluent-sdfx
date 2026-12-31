@@ -1,6 +1,6 @@
 # 2D → 3D
 
-Extrude, revolve, loft, sweep — turn a 2D profile into a 3D solid.
+Extrude, revolve, loft, sweep: turn a 2D profile into a 3D solid.
 
 The fastest path to most 3D parts is "draw a 2D profile, then turn it into a solid." fluent-sdfx exposes seven such operations, all as methods on `*shape.Shape` that return a `*solid.Solid`.
 
@@ -42,7 +42,7 @@ func main() {
 
 ## ExtrudeRounded
 
-Same, but with a fillet on the top and bottom edges. Often what you want for printed parts — a pure linear extrusion has razor-sharp edges that snag.
+Same, but with a fillet on the top and bottom edges. Often what you want for printed parts: a pure linear extrusion has razor-sharp edges that snag.
 
 <!-- src: tutorial/10-2d-to-3d/02-extrude-rounded/main.go -->
 ```go
@@ -91,7 +91,7 @@ func main() {
 
 ## ScaleExtrude
 
-Extrudes while scaling the profile linearly toward the top. `scale` is the (x, y) multiplier at the top — `(1, 1)` is no scaling, `(0.4, 0.4)` shrinks to 40%.
+Extrudes while scaling the profile linearly toward the top. `scale` is the (x, y) multiplier at the top: `(1, 1)` is no scaling, `(0.4, 0.4)` shrinks to 40%.
 
 <!-- src: tutorial/10-2d-to-3d/04-scale-extrude/main.go -->
 ```go
@@ -158,7 +158,7 @@ A partial revolution. Useful for wedges, fan blades, and exposing the inside of 
 
 <!-- src: tutorial/10-2d-to-3d/06-revolve-angle/main.go -->
 ```go
-// 2D → 3D: partial revolution — a wedge of a full revolve.
+// 2D → 3D: partial revolution; a wedge of a full revolve.
 //
 // angleDeg is in degrees, measured from +X around the Z axis.
 package main
@@ -183,14 +183,14 @@ func main() {
 
 ## LoftTo
 
-Transitions from one 2D profile (the receiver) to another (the argument) over a given height. The two profiles can have radically different geometry — fluent-sdfx interpolates the SDF between them.
+Transitions from one 2D profile (the receiver) to another (the argument) over a given height. The two profiles can have radically different geometry: fluent-sdfx interpolates the SDF between them.
 
 <!-- src: tutorial/10-2d-to-3d/07-loft/main.go -->
 ```go
 // 2D → 3D: loft transitions between two 2D profiles over a height.
 //
 // LoftTo blends from the receiver shape (bottom) to a target shape (top).
-// The two profiles can have very different geometry — here a square base
+// The two profiles can have very different geometry: here a square base
 // transitions to a circular top.
 package main
 
@@ -266,4 +266,4 @@ func main() {
   <figcaption>An ACME thread profile screwed at 3mm pitch.</figcaption>
 </figure>
 
-For real fasteners, use `obj.Bolt` and `obj.Nut` — covered on [Parametric helpers](/obj-overview/).
+For real fasteners, use `obj.Bolt` and `obj.Nut`: covered on [Parametric helpers](/obj-overview/).

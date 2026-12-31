@@ -1,18 +1,18 @@
 # Lantern
 
-A small tea-light lantern, built up step by step. Every step uses one or more positioning verbs from the [positioning](/positioning/) page — anchor relations replace bbox math, `layout.Polar` produces the slot ring and the foot ring, and `OnTopOf` raises the lantern onto its feet without measuring anything by hand.
+A small tea-light lantern, built up step by step. Every step uses one or more positioning verbs from the [positioning](/positioning/) page: anchor relations replace bbox math, `layout.Polar` produces the slot ring and the foot ring, and `OnTopOf` raises the lantern onto its feet without measuring anything by hand.
 
-## Step 1 — body
+## Step 1: body
 
-Start with a fat round cylinder, edges rounded. `BottomAt(0)` lands the body so it sits on the build plate without any Translate / ZeroZ math — just a statement about where the bottom goes.
+Start with a fat round cylinder, edges rounded. `BottomAt(0)` lands the body so it sits on the build plate without any Translate / ZeroZ math, just a statement about where the bottom goes.
 
 <!-- src: tutorial/21-cookbook-lantern/01-body/main.go -->
 ```go
 // Lantern cookbook step 1: a rounded cylindrical body sitting flush on
 // the build plate.
 //
-// `BottomAt(0)` lands the cylinder so its bottom face is exactly at z=0
-// — no Translate / ZeroZ math, just a statement about where the bottom
+// `BottomAt(0)` lands the cylinder so its bottom face is exactly at z=0,
+// no Translate / ZeroZ math, just a statement about where the bottom
 // goes.
 //
 // The pattern across this cookbook: declare each part as a bare
@@ -39,15 +39,15 @@ func main() {
   <figcaption>Round body sitting flush on the build plate.</figcaption>
 </figure>
 
-## Step 2 — pocket
+## Step 2: pocket
 
-Hollow out the tea-light pocket. `pocket.Top().On(body.Top())` aligns the pocket's top anchor with the body's top, returning a `Placement`; `.Cut()` is a Placement finalizer that subtracts the placed pocket from the body. One fluent expression, anchor-relational, no bbox math and no intermediate variables — the pocket extends downward from the open top, leaving a 5mm-thick wall and a 5mm floor for the candle to sit on.
+Hollow out the tea-light pocket. `pocket.Top().On(body.Top())` aligns the pocket's top anchor with the body's top, returning a `Placement`; `.Cut()` is a Placement finalizer that subtracts the placed pocket from the body. One fluent expression, anchor-relational, no bbox math and no intermediate variables: the pocket extends downward from the open top, leaving a 5mm-thick wall and a 5mm floor for the candle to sit on.
 
 <!-- src: tutorial/21-cookbook-lantern/02-pocket/main.go -->
 ```go
 // Lantern cookbook step 2: hollow out the tea light pocket.
 //
-// `body.Cut(pocket.Top().On(body.Top()).Solid())` — the chain's subject
+// `body.Cut(pocket.Top().On(body.Top()).Solid())`: the chain's subject
 // is the body (so the body is kept), and the argument is the pocket
 // positioned so its top aligns with the body's top. No bbox math.
 package main
@@ -74,16 +74,16 @@ func main() {
   <figcaption>Pocket open at the top, walls and floor 5mm thick.</figcaption>
 </figure>
 
-## Step 3 — side slots
+## Step 3: side slots
 
-Punch a ring of decorative slots through the wall. `layout.Polar(slotRadius, 8)` returns 8 positions evenly spaced on a circle, ready to drop straight into `.Multi(...)` — no sin/cos loop. Spread the array of cut tools into Cut and they're all subtracted in one operation.
+Punch a ring of decorative slots through the wall. `layout.Polar(slotRadius, 8)` returns 8 positions evenly spaced on a circle, ready to drop straight into `.Multi(...)`, no sin/cos loop. Spread the array of cut tools into Cut and they're all subtracted in one operation.
 
 <!-- src: tutorial/21-cookbook-lantern/03-side-slots/main.go -->
 ```go
 // Lantern cookbook step 3: punch decorative slots through the wall.
 //
 // One Cut on the body, two args: the positioned pocket and a polar ring of
-// slots. Each slot is positioned relative to the body's top — no absolute
+// slots. Each slot is positioned relative to the body's top, no absolute
 // Z constants, so the body stays centred at origin.
 package main
 
@@ -123,9 +123,9 @@ func main() {
   <figcaption>Polar ring of slots in the upper wall.</figcaption>
 </figure>
 
-## Step 4 — feet
+## Step 4: feet
 
-Build the feet on the build plate, then lift the lantern onto them. `lantern.OnTopOf(feet.Top())` raises the lantern so its bottom face lands on top of the feet — no math about foot height, the anchor verb does it.
+Build the feet on the build plate, then lift the lantern onto them. `lantern.OnTopOf(feet.Top())` raises the lantern so its bottom face lands on top of the feet, with no math about foot height: the anchor verb does it.
 
 <!-- src: tutorial/21-cookbook-lantern/04-feet/main.go -->
 ```go
@@ -133,10 +133,10 @@ Build the feet on the build plate, then lift the lantern onto them. `lantern.OnT
 //
 // Cut(pocket, slots) carves the body, then OnTopOf(...).Union() raises
 // the carved body onto a polar ring of feet. Every relation is anchor-
-// named and relative — no bbox math, no absolute Z constants.
+// named and relative, no bbox math, no absolute Z constants.
 //
 // 4 feet (rather than 3) because `Polar` with an even count is bbox-
-// symmetric — the feet array's bbox top centre sits on the world Z axis,
+// symmetric: the feet array's bbox top centre sits on the world Z axis,
 // so the lantern lands centred on the feet.
 package main
 
@@ -181,9 +181,9 @@ func main() {
   <figcaption>Four feet evenly spaced around the bottom, lantern sitting on top.</figcaption>
 </figure>
 
-## Step 5 — cap and finial
+## Step 5: cap and finial
 
-Close the open top with a flat cap, then crown it with a decorative sphere knob. Two anchor stacks in one chain: the cap lands `OnTopOf(lantern.Top())` to close the lantern, then the sphere lands flush on the cap via `Bottom().On(capped.Top())`. No bbox math, no manual Z arithmetic — every relation is named.
+Close the open top with a flat cap, then crown it with a decorative sphere knob. Two anchor stacks in one chain: the cap lands `OnTopOf(lantern.Top())` to close the lantern, then the sphere lands flush on the cap via `Bottom().On(capped.Top())`. No bbox math, no manual Z arithmetic: every relation is named.
 
 <!-- src: tutorial/21-cookbook-lantern/05-finial/main.go -->
 ```go
@@ -193,7 +193,7 @@ Close the open top with a flat cap, then crown it with a decorative sphere knob.
 // expression at the bottom does the entire assembly: Cut the pocket and
 // slot ring out of the body, raise onto the polar foot ring, place the
 // cap on top, then sit the finial on the cap. Six anchor relations in
-// one chain — no bbox math, no Z arithmetic.
+// one chain, no bbox math, no Z arithmetic.
 package main
 
 import (
@@ -243,17 +243,17 @@ func main() {
 
 <figure>
   <img src="../images/21-cookbook-lantern-05-finial.png" alt="Lantern with top cap and sphere finial.">
-  <figcaption>Polished final lantern — feet, slots, cap, finial.</figcaption>
+  <figcaption>Polished final lantern: feet, slots, cap, finial.</figcaption>
 </figure>
 
 ## Recap
 
 | Step | Positioning verb |
 |---|---|
-| 1 | `BottomAt(0)` — sit on the build plate |
-| 2 | `Top().On(body.Top()).Cut()` — placement finalizer subtracts the pocket from the body |
-| 3 | `layout.Polar(r, n)` + `Multi` — radial pattern of cut tools |
-| 4 | `layout.Polar` + `OnTopOf(feet.Top())` — raise the lantern onto its own feet |
-| 5 | `OnTopOf(...)` + `Bottom().On(...)` — cap on lantern, finial on cap |
+| 1 | `BottomAt(0)`: sit on the build plate |
+| 2 | `Top().On(body.Top()).Cut()`: placement finalizer subtracts the pocket from the body |
+| 3 | `layout.Polar(r, n)` + `Multi`: radial pattern of cut tools |
+| 4 | `layout.Polar` + `OnTopOf(feet.Top())`: raise the lantern onto its own feet |
+| 5 | `OnTopOf(...)` + `Bottom().On(...)`: cap on lantern, finial on cap |
 
-No bbox math, no sin/cos loops, no manual Z arithmetic — every positioning relationship is named.
+No bbox math, no sin/cos loops, no manual Z arithmetic: every positioning relationship is named.

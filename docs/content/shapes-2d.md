@@ -8,7 +8,7 @@ All examples below extrude the resulting shape 1mm thick so you can see the silh
 
 ## Rectangles
 
-`shape.Rect(size, round)` — the cornerstone primitive. The `round` argument fillets all four corners.
+`shape.Rect(size, round)`: the cornerstone primitive. The `round` argument fillets all four corners.
 
 <!-- src: tutorial/06-shapes-2d/01-rect/main.go -->
 ```go
@@ -103,7 +103,7 @@ func main() {
 
 ## Stars
 
-`shape.Star(outer, inner, points)` — the outer and inner radii control the depth of the points; `points` is the count.
+`shape.Star(outer, inner, points)`: the outer and inner radii control the depth of the points; `points` is the count.
 
 <!-- src: tutorial/06-shapes-2d/05-star/main.go -->
 ```go
@@ -122,15 +122,15 @@ func main() {
   <figcaption>A 5-pointed star, outer radius 15mm, inner radius 7mm.</figcaption>
 </figure>
 
-## The polygon builder — fillets, chamfers, arcs
+## The polygon builder: fillets, chamfers, arcs
 
 Hand-rolling vertex lists gets tedious for shapes with rounded corners. `shape.NewPoly()` is a fluent builder where each `.Add(x, y)` returns a vertex you can decorate:
 
-- `.Smooth(radius, facets)` — fillet this corner.
-- `.Chamfer(size)` — 45° chamfer.
-- `.Arc(radius, facets)` — replace the prior edge with a circular arc.
-- `.Rel()` — interpret this vertex as relative to the previous.
-- `.Polar()` — interpret as polar (radius, angle).
+- `.Smooth(radius, facets)`: fillet this corner.
+- `.Chamfer(size)`: 45° chamfer.
+- `.Arc(radius, facets)`: replace the prior edge with a circular arc.
+- `.Rel()`: interpret this vertex as relative to the previous.
+- `.Polar()`: interpret as polar (radius, angle).
 
 <!-- src: tutorial/06-shapes-2d/06-polybuilder-with-arcs/main.go -->
 ```go
@@ -160,7 +160,7 @@ func main() {
   <figcaption>A rectangle with two filleted corners and one chamfered corner.</figcaption>
 </figure>
 
-The result is just a `*Shape`, so all the regular operations work — `.Translate`, `.Cut`, `.Extrude`, etc.
+The result is just a `*Shape`, so all the regular operations work: `.Translate`, `.Cut`, `.Extrude`, etc.
 
 ## Bezier curves
 
@@ -212,7 +212,7 @@ Beyond the ones above, the `shape` package ships:
 | `ThreadLookup(name)` | Look up a standard thread by name. |
 | `FlatFlankCam`, `ThreeArcCam` | Cam profiles. |
 | `GearRack(params)` | Linear gear rack. |
-| `Text(font, str, height)` | Truetype-rendered text — see [Text & 2D output](/text-2d-output/). |
+| `Text(font, str, height)` | Truetype-rendered text: see [Text & 2D output](/text-2d-output/). |
 | `Wrap2D(sdf2)` | Wrap an existing raw `sdf.SDF2`. |
 
-For booleans on 2D shapes, see [Booleans](/booleans/) — the same `Union`, `Cut`, `Intersect` API works for both 2D and 3D. For combining shapes with smooth blends, see [Smooth blends](/smooth-blends/).
+For booleans on 2D shapes, see [Booleans](/booleans/): the same `Union`, `Cut`, `Intersect` API works for both 2D and 3D. For combining shapes with smooth blends, see [Smooth blends](/smooth-blends/).

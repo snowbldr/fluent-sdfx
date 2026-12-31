@@ -637,7 +637,7 @@ var genSigs = map[string]sig{
 	"solid.Solid.RotateY":                {params: []string{"angleDeg"}, doc: "RotateY rotates the solid angleDeg degrees about the world Y axis, by the right-hand rule: RotateY(90) sends +Z to +X and +X to -Z. The rotation is about the axis through the origin, so an off-axis solid swings around it rather than spinning in place."},
 	"solid.Solid.RotateZ":                {params: []string{"angleDeg"}, doc: "RotateZ rotates the solid angleDeg degrees about the world Z axis, by the right-hand rule: RotateZ(90) sends +X to +Y and +Y to -X. The rotation is about the axis through the origin, so an off-axis solid swings around it rather than spinning in place."},
 	"solid.Solid.SampleGrid":             {params: []string{"cells"}, doc: "SampleGrid samples s onto a GridField with `cells` voxels along its longest axis (the other axes scale to keep voxels cubic), padded by two voxels on every side so the surface never touches the sampled boundary."},
-	"solid.Solid.SampleGridBounds":       {params: []string{"bb", "cells"}, doc: "SampleGridBounds samples s over the region bb: which should cover everywhere the field will be evaluated, and must contain s's bounds: with `cells` voxels along bb's longest axis."},
+	"solid.Solid.SampleGridBounds":       {params: []string{"bb", "cells"}, doc: "SampleGridBounds samples s over the region bb (which should cover everywhere the field will be evaluated, and must contain s's bounds) with `cells` voxels along bb's longest axis."},
 	"solid.Solid.Scale":                  {params: []string{"v"}, doc: "Scale multiplies each coordinate by the matching component of v, about the world origin."},
 	"solid.Solid.ScaleUniform":           {params: []string{"k"}, doc: "ScaleUniform scales uniformly on all axes."},
 	"solid.Solid.Shell":                  {params: []string{"thickness"}, doc: "Shell hollows out the solid, leaving a shell of the given thickness."},
@@ -679,7 +679,7 @@ var genSigs = map[string]sig{
 	"solid.SweepHelix":                   {params: []string{"profile", "radius", "turns", "height", "flatEnds"}, doc: "SweepHelix sweeps a 2D profile along a helix at the given radius."},
 	"solid.Torus":                        {params: []string{"majorR", "minorR"}, doc: "Torus creates a torus (donut) centered at the origin in the XY plane."},
 	"solid.Translate3d":                  {params: []string{"v"}, doc: "Translate3d returns a 4x4 translation matrix."},
-	"solid.TwistExtrude":                 {params: []string{"profile", "height", "twistDeg"}, doc: "TwistExtrude linearly extrudes a 2D profile to the given height while rotating it twistDeg degrees from bottom to top: useful for twisted columns, fluted bars, and helical decorative shapes."},
+	"solid.TwistExtrude":                 {params: []string{"profile", "height", "twistDeg"}, doc: "TwistExtrude linearly extrudes a 2D profile to the given height while rotating it twistDeg degrees from bottom to top, useful for twisted columns, fluted bars, and helical decorative shapes."},
 	"solid.UnionAll":                     {params: []string{"solids"}, doc: "UnionAll combines multiple solids into one."},
 	"solid.Wrap":                         {params: []string{"sdf"}, doc: "Wrap wraps a raw SDF3 into a Solid (no error)."},
 }

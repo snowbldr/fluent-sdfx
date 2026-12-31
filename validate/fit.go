@@ -94,8 +94,8 @@ func fitSaveSTL(path string, s *solid.Solid, cellsPerMM float64) (err error) {
 	return nil
 }
 
-// Manifest summarises parts as a markdown table — name, bounding-box min and
-// max, size, volume and body count — for a build log, a PR comment, or a
+// Manifest summarises parts as a markdown table (name, bounding-box min and
+// max, size, volume and body count) for a build log, a PR comment, or a
 // model deciding whether the part it just wrote is the size it meant. The
 // volume is estimated by grid occupancy (the fraction of cell centres at
 // cellsPerMM whose field is negative), so it is approximate and cheap, not
@@ -106,7 +106,7 @@ func Manifest(parts []Part, cellsPerMM float64) string {
 	b.WriteString("| --- | --- | --- | --- | --- | --- |\n")
 	for _, p := range parts {
 		if p.Solid == nil {
-			fmt.Fprintf(&b, "| %s | — | — | — | — | — |\n", p.Name)
+			fmt.Fprintf(&b, "| %s | n/a | n/a | n/a | n/a | n/a |\n", p.Name)
 			continue
 		}
 		bb := p.Solid.Bounds()

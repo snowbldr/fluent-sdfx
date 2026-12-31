@@ -2,7 +2,7 @@
 // PCB standoffs, and a separate screw-on lid.
 //
 // `body` and `lid` are kept named because they're the two conceptual
-// pieces of the assembly — the final Union lays them out exploded along Y
+// pieces of the assembly: the final Union lays them out exploded along Y
 // using `BehindOf` to put the lid one panel-width plus 20mm behind the
 // body without measuring anything by hand.
 package main

@@ -22,7 +22,7 @@ func TestAttachAlignsAnchors(t *testing.T) {
 
 func TestAttachIsInverseOfOn(t *testing.T) {
 	// For every Attach* there is an equivalent inverted On/RightOf/etc.
-	// — a.AttachX(b, gap) ≡ b.X(a, gap). Verify by anchor-point parity
+	// a.AttachX(b, gap) ≡ b.X(a, gap). Verify by anchor-point parity
 	// across all 7 verbs.
 	a := Box(v3.XYZ(4, 4, 4), 0).Translate(v3.XYZ(10, 5, 2))
 	b := Sphere(2)
@@ -46,7 +46,7 @@ func TestAttachIsInverseOfOn(t *testing.T) {
 		if !vecClose(gotMoved, wantMoved) {
 			t.Errorf("%s: moved center %+v, want %+v", c.name, gotMoved, wantMoved)
 		}
-		// Base should always be a (the receiver of Attach*) — that's
+		// Base should always be a (the receiver of Attach*); that's
 		// what makes this readable for chained assemblies.
 		if c.got.Base != a {
 			t.Errorf("%s: Base = %p, want a (%p)", c.name, c.got.Base, a)

@@ -1,6 +1,6 @@
 # Project setup
 
-Scaffold a Go module, write your first part, and produce an STL — in three commands.
+Scaffold a Go module, write your first part, and produce an STL, in three commands.
 
 A fluent-sdfx project is just a Go module with a `main.go` that produces an STL. There's no scaffolding tool, no special directory layout, and no config file. This page is the literal three-command setup.
 
@@ -36,10 +36,10 @@ func main() {
 ```
 Drop that into `main.go`. It uses three things you'll see everywhere in fluent-sdfx:
 
-- A primitive constructor — `solid.Box(size, round)` and `solid.Sphere(radius)`.
-- A vector helper — `v3.XYZ(20, 20, 20)`. The package `vec/v3` re-exports sdfx's 3D vector type with named constructors so you can skip the `Vec{X: ..., Y: ..., Z: ...}` boilerplate.
-- A boolean — `body.Cut(tool)` removes one solid from another.
-- An exporter — `STL(path, cellsPerMM)`. The `cellsPerMM` is mesh density along the longest axis; we'll cover it on [Output & resolution](/output-resolution/).
+- A primitive constructor: `solid.Box(size, round)` and `solid.Sphere(radius)`.
+- A vector helper: `v3.XYZ(20, 20, 20)`. The package `vec/v3` re-exports sdfx's 3D vector type with named constructors so you can skip the `Vec{X: ..., Y: ..., Z: ...}` boilerplate.
+- A boolean: `body.Cut(tool)` removes one solid from another.
+- An exporter: `STL(path, cellsPerMM)`. The `cellsPerMM` is mesh density along the longest axis; we'll cover it on [Output & resolution](/output-resolution/).
 
 ## 3. Run it
 
@@ -80,9 +80,9 @@ For anything more than a single part, you'll want:
   ```
   Run a single part with `go run ./parts/bracket`.
 
-- **Shared dimensions** in a `shared/` package — fastener sizes, wall thicknesses, fit tolerances. Constants and a few struct types go a long way.
+- **Shared dimensions** in a `shared/` package: fastener sizes, wall thicknesses, fit tolerances. Constants and a few struct types go a long way.
 
-- **A Makefile** that runs every part and outputs to a `build/` directory. Pairs naturally with the [stldev dev loop](/dev-loop/) — `stldev -cmd "go run ./parts/bracket" build/bracket.stl`.
+- **A Makefile** that runs every part and outputs to a `build/` directory. Pairs naturally with the [stldev dev loop](/dev-loop/): `stldev -cmd "go run ./parts/bracket" build/bracket.stl`.
 
 > [!NOTE]
-> fluent-sdfx is plain Go. Anything you'd do in a normal Go module — testing with `go test`, parametric design via flags or env vars, importing third-party libraries — works exactly the same here.
+> fluent-sdfx is plain Go. Anything you'd do in a normal Go module (testing with `go test`, parametric design via flags or env vars, importing third-party libraries) works exactly the same here.

@@ -63,7 +63,7 @@ func SurfaceR(s *solid.Solid, deg, z, rMin, rMax float64) (float64, bool) {
 }
 
 // SurfaceZ returns the height (mm) of the first surface met marching down
-// (-Z) from (x, y, zTop) to zBottom — the top surface of the solid at that
+// (-Z) from (x, y, zTop) to zBottom: the top surface of the solid at that
 // plan-view point. Returns (zBottom, false) if no surface is crossed.
 func SurfaceZ(s *solid.Solid, x, y, zTop, zBottom float64) (float64, bool) {
 	d, ok := SurfaceAlong(s, v3.XYZ(x, y, zTop), v3.Z(-1), zTop-zBottom, 0)
@@ -178,7 +178,7 @@ func RequireMinWall(t testing.TB, s *solid.Solid, region v3.Box, step, max, want
 }
 
 // RequireNear logs "name = got (want w ± tol)" and calls t.Errorf when
-// |got-want| > tol — the standard dimension assertion for measurements read
+// |got-want| > tol: the standard dimension assertion for measurements read
 // back out of a solid with SurfaceR, SurfaceZ, Opening or WallThickness.
 func RequireNear(t testing.TB, name string, got, want, tol float64) {
 	t.Helper()
@@ -189,8 +189,8 @@ func RequireNear(t testing.TB, name string, got, want, tol float64) {
 	t.Logf("[ok] %s = %.3f (want %.3f ± %.3f)", name, got, want, tol)
 }
 
-// surfBisect narrows [lo, hi] — lo on the in0 side of the surface, hi on the
-// other — to surfBisectTol and returns the midpoint distance from `from`.
+// surfBisect narrows [lo, hi] (lo on the in0 side of the surface, hi on the
+// other) to surfBisectTol and returns the midpoint distance from `from`.
 func surfBisect(s *solid.Solid, from, dir v3.Vec, lo, hi float64, in0 bool) float64 {
 	for i := 0; i < 200 && hi-lo > surfBisectTol; i++ {
 		mid := 0.5 * (lo + hi)

@@ -1,6 +1,6 @@
 // Lantern cookbook step 2: hollow out the tea light pocket.
 //
-// `body.Cut(pocket.Top().On(body.Top()).Solid())` — the chain's subject
+// `body.Cut(pocket.Top().On(body.Top()).Solid())`: the chain's subject
 // is the body (so the body is kept), and the argument is the pocket
 // positioned so its top aligns with the body's top. No bbox math.
 package main

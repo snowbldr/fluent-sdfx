@@ -9,7 +9,7 @@ import "unsafe"
 // vertices is a flat []float32 with 9 floats per triangle (3 vertices * 3 coords).
 // targetTriangles is the desired output triangle count.
 // targetError is the maximum allowed deviation relative to the mesh extent
-// (e.g. 0.01 = 1% of the longest bounding-box axis) — simplification stops
+// (e.g. 0.01 = 1% of the longest bounding-box axis): simplification stops
 // early if reaching targetTriangles would exceed it.
 // Returns the simplified vertices (flat float32 slice, 9 per triangle), the
 // triangle count, and the achieved error (same relative scale as targetError).

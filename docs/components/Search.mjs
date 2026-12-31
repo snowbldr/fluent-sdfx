@@ -7,7 +7,7 @@
 // than letter-soup. Top 8 results are rendered into a popover; clicking
 // (or Enter) navigates via fnroute.
 //
-// Built on fntags' reactive state (fnstate) — same idiom as the rest of
+// Built on fntags' reactive state (fnstate): same idiom as the rest of
 // the components.
 
 import { div, input, ul, li, button, mark, span } from '@srfnstack/fntags'
@@ -36,7 +36,7 @@ const extractHeadings = (md) =>
     text: m[2].trim()
   }))
 
-// Slug-style anchor — matches marked's GitHub-style heading IDs.
+// Slug-style anchor: matches marked's GitHub-style heading IDs.
 const headingAnchor = (text) =>
   text.toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-')
 
@@ -59,7 +59,7 @@ async function loadRecords() {
             headings: extractHeadings(md)
           })
         } catch {
-          // Skip failed pages silently — search degrades gracefully.
+          // Skip failed pages silently; search degrades gracefully.
         }
       })
     )

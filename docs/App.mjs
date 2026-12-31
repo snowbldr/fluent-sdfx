@@ -8,7 +8,7 @@ import { PageView } from './components/PageView.mjs'
 import { NavToggle, NavBackdrop, navOpen } from './components/NavToggle.mjs'
 
 // fnroute initialises rootPath from window.location.pathname, which on a
-// deep link makes everything relative to that — collapsing all our routes
+// deep link makes everything relative to that: collapsing all our routes
 // onto the same path. Pin rootPath to the detected base (see
 // constants.mjs) so absolute routes mean what we wrote.
 setRootPath(BASE)

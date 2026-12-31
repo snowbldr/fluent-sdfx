@@ -52,7 +52,7 @@ func TestToTrianglesAndCollectTrianglesAgree(t *testing.T) {
 	r2 := render.NewMarchingCubesOctreeParallel(cells)
 	vTris := mesh.CollectTriangles(s, r2)
 	if len(pTris) != len(vTris) {
-		t.Errorf("ToTriangles n=%d, CollectTriangles n=%d — should match", len(pTris), len(vTris))
+		t.Errorf("ToTriangles n=%d, CollectTriangles n=%d: should match", len(pTris), len(vTris))
 	}
 }
 

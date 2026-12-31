@@ -12,7 +12,7 @@ import (
 )
 
 // meshVolume renders s and sums signed tetrahedron volumes (divergence
-// theorem) — a coarse but orientation-honest volume for sanity checks.
+// theorem): a coarse but orientation-honest volume for sanity checks.
 func meshVolume(s *Solid, cellsPerMM float64) float64 {
 	sz := s.Bounds().Size()
 	longest := math.Max(sz.X, math.Max(sz.Y, sz.Z))
@@ -36,7 +36,7 @@ func gridSphere(t *testing.T, cells int) (*Solid, *Solid, GridInfo) {
 	return s, g, info
 }
 
-// Reconstruction error of a smooth field is bounded by the cell size —
+// Reconstruction error of a smooth field is bounded by the cell size:
 // trilinear interpolation of a sphere's distance is exact along edges and
 // sags by at most O(h²/R) inside a cell, far under h.
 func TestGridReconstructsSmoothFieldWithinACell(t *testing.T) {
@@ -126,14 +126,14 @@ func TestGridGradientStaysNearUnity(t *testing.T) {
 		if ratio > worstAll {
 			worstAll = ratio
 		}
-		// "Smooth": more than three cells from the surface, and — inside,
+		// "Smooth": more than three cells from the surface, and (inside,
 		// where the box's distance field kinks wherever the nearest face
-		// changes — as far from those medial surfaces, i.e. the two
+		// changes) as far from those medial surfaces, i.e. the two
 		// nearest faces not within 3h of tying. Outside, the distance to a
 		// convex body is C¹, so the surface margin suffices. Three cells
 		// because the interpolant mixes partials from different edges of a
 		// voxel: at distance m·h from an edge the field's direction turns
-		// by ~1/m across a cell and the norm inflates by ~1/cos(1/2m) —
+		// by ~1/m across a cell and the norm inflates by ~1/cos(1/2m);
 		// 1.06 at 1.5h, 1.014 at 3h.
 		e := b.SDF3.Evaluate(p)
 		smooth := e > 3*h
@@ -155,7 +155,7 @@ func TestGridGradientStaysNearUnity(t *testing.T) {
 }
 
 // A grid sampled over a caller-chosen region is accurate everywhere in
-// that region, including far from the surface — the case a boolean
+// that region, including far from the surface: the case a boolean
 // partner needs.
 func TestGridBoundsCoversTheFarField(t *testing.T) {
 	s := Sphere(10)
@@ -215,7 +215,7 @@ func TestGridFillIsDeterministic(t *testing.T) {
 	}
 }
 
-// A boolean on a grid-backed solid renders to about the right volume —
+// A boolean on a grid-backed solid renders to about the right volume:
 // the field is usable as an ordinary operand, not just for lookups.
 func TestGridSurvivesBooleanAndRender(t *testing.T) {
 	g := Sphere(10).SampleGrid(64)
@@ -238,7 +238,7 @@ func TestGridInfo(t *testing.T) {
 }
 
 // Across the grid boundary the field is continuous and still a lower
-// bound — including at the sampled box's corners, where the naive
+// bound, including at the sampled box's corners, where the naive
 // "distance to box + minimum boundary value" bound jumps.
 func TestGridOutsideBoundIsContinuousAtCorners(t *testing.T) {
 	s, g, info := gridSphere(t, 32)

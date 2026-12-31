@@ -18,7 +18,7 @@ type AnchoredSolid struct {
 // target's owner), and is finalized with Union/Cut/Intersect/Solid.
 type Placement struct {
 	Moved *Solid // the active solid, after positioning
-	Base  *Solid // the target's owner — implicit boolean partner
+	Base  *Solid // the target's owner: implicit boolean partner
 }
 
 // Union unions the moved solid into the base.
@@ -207,43 +207,43 @@ func (a AnchoredSolid) InFrontOf(target AnchoredSolid, gap ...float64) Placement
 // when the receiver is the assembly being built up and you want to keep it
 // as the chain's subject.
 
-// Attach aligns the given part's anchor with this anchor — receiver
+// Attach aligns the given part's anchor with this anchor: receiver
 // stays, part moves. Mirror image of On.
 func (a AnchoredSolid) Attach(part AnchoredSolid) Placement {
 	return part.On(a)
 }
 
-// AttachAbove places the part's anchor at this point + (0,0,gap) — part
+// AttachAbove places the part's anchor at this point + (0,0,gap): part
 // ends up above the receiver. Mirror image of Above.
 func (a AnchoredSolid) AttachAbove(part AnchoredSolid, gap ...float64) Placement {
 	return part.Above(a, gap...)
 }
 
-// AttachBelow places the part's anchor at this point + (0,0,-gap) — part
+// AttachBelow places the part's anchor at this point + (0,0,-gap): part
 // ends up below the receiver. Mirror image of Below.
 func (a AnchoredSolid) AttachBelow(part AnchoredSolid, gap ...float64) Placement {
 	return part.Below(a, gap...)
 }
 
-// AttachRight places the part's anchor at this point + (gap,0,0) — part
+// AttachRight places the part's anchor at this point + (gap,0,0): part
 // ends up to the right of the receiver. Mirror image of RightOf.
 func (a AnchoredSolid) AttachRight(part AnchoredSolid, gap ...float64) Placement {
 	return part.RightOf(a, gap...)
 }
 
-// AttachLeft places the part's anchor at this point + (-gap,0,0) — part
+// AttachLeft places the part's anchor at this point + (-gap,0,0): part
 // ends up to the left of the receiver. Mirror image of LeftOf.
 func (a AnchoredSolid) AttachLeft(part AnchoredSolid, gap ...float64) Placement {
 	return part.LeftOf(a, gap...)
 }
 
-// AttachBehind places the part's anchor at this point + (0,gap,0) — part
+// AttachBehind places the part's anchor at this point + (0,gap,0): part
 // ends up behind the receiver. Mirror image of Behind.
 func (a AnchoredSolid) AttachBehind(part AnchoredSolid, gap ...float64) Placement {
 	return part.Behind(a, gap...)
 }
 
-// AttachInFront places the part's anchor at this point + (0,-gap,0) —
+// AttachInFront places the part's anchor at this point + (0,-gap,0):
 // part ends up in front of the receiver. Mirror image of InFrontOf.
 func (a AnchoredSolid) AttachInFront(part AnchoredSolid, gap ...float64) Placement {
 	return part.InFrontOf(a, gap...)
@@ -327,47 +327,47 @@ func (s *Solid) Inside(other *Solid) Placement {
 //
 // Mirrors OnTopOf / UnderneathOf / LeftOf / RightOf / InFrontOf / BehindOf
 // but with reversed semantics: s is the base (stays put), part is what moves
-// to attach to s. Each defaults the touching face on both solids — e.g.,
+// to attach to s. Each defaults the touching face on both solids; e.g.,
 // AttachOnTop uses s.Top() and part.Bottom() so the part lands flush. Reach
 // for AnchoredSolid.Attach* if you need different anchors.
 
-// AttachOnTop is sugar for s.Top().AttachAbove(part.Bottom(), gap...) —
+// AttachOnTop is sugar for s.Top().AttachAbove(part.Bottom(), gap...):
 // part ends up sitting on top of s.
 func (s *Solid) AttachOnTop(part *Solid, gap ...float64) Placement {
 	return s.Top().AttachAbove(part.Bottom(), gap...)
 }
 
-// AttachUnderneath is sugar for s.Bottom().AttachBelow(part.Top(), gap...) —
+// AttachUnderneath is sugar for s.Bottom().AttachBelow(part.Top(), gap...):
 // part ends up underneath s.
 func (s *Solid) AttachUnderneath(part *Solid, gap ...float64) Placement {
 	return s.Bottom().AttachBelow(part.Top(), gap...)
 }
 
-// AttachLeft is sugar for s.Left().AttachLeft(part.Right(), gap...) —
+// AttachLeft is sugar for s.Left().AttachLeft(part.Right(), gap...):
 // part ends up to the left of s.
 func (s *Solid) AttachLeft(part *Solid, gap ...float64) Placement {
 	return s.Left().AttachLeft(part.Right(), gap...)
 }
 
-// AttachRight is sugar for s.Right().AttachRight(part.Left(), gap...) —
+// AttachRight is sugar for s.Right().AttachRight(part.Left(), gap...):
 // part ends up to the right of s.
 func (s *Solid) AttachRight(part *Solid, gap ...float64) Placement {
 	return s.Right().AttachRight(part.Left(), gap...)
 }
 
-// AttachInFront is sugar for s.Front().AttachInFront(part.Back(), gap...) —
+// AttachInFront is sugar for s.Front().AttachInFront(part.Back(), gap...):
 // part ends up in front of s.
 func (s *Solid) AttachInFront(part *Solid, gap ...float64) Placement {
 	return s.Front().AttachInFront(part.Back(), gap...)
 }
 
-// AttachBehind is sugar for s.Back().AttachBehind(part.Front(), gap...) —
+// AttachBehind is sugar for s.Back().AttachBehind(part.Front(), gap...):
 // part ends up behind s.
 func (s *Solid) AttachBehind(part *Solid, gap ...float64) Placement {
 	return s.Back().AttachBehind(part.Front(), gap...)
 }
 
-// Absolute scalar setters — each translates along one axis only and leaves
+// Absolute scalar setters: each translates along one axis only and leaves
 // the other two alone.
 
 // BottomAt translates the solid along Z so its minimum-Z face (the bottom) lies at z.

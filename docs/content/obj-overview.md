@@ -1,20 +1,20 @@
 # Parametric helpers
 
-The obj package — pre-built bolts, nuts, panels, gears, servos, gridfinity bins, and more.
+The obj package: pre-built bolts, nuts, panels, gears, servos, gridfinity bins, and more.
 
-The `obj` package is a curated library of *parametric helpers*: real-world parts you'd otherwise build from scratch. Every helper takes a parameter struct and returns a `*solid.Solid` (or `*shape.Shape`). They're not magic — each one is a thin Go layer over sdfx's `obj` package, which is itself ~3000 lines of careful CAD primitives.
+The `obj` package is a curated library of *parametric helpers*: real-world parts you'd otherwise build from scratch. Every helper takes a parameter struct and returns a `*solid.Solid` (or `*shape.Shape`). They're not magic: each one is a thin Go layer over sdfx's `obj` package, which is itself ~3000 lines of careful CAD primitives.
 
 This page tours four representative helpers. The full list is in [API reference](/api-reference/) under `obj`.
 
 ## Bolts and nuts
 
-`obj.Bolt(BoltParms)` returns a 3D bolt. `obj.Nut(NutParms)` is the matching nut. The `Thread` field is a string name from sdfx's thread table — `"M10x1.5"`, `"unc_1/4"`, etc. — and is round-tripped through `shape.ThreadLookup` if you need the underlying parameters.
+`obj.Bolt(BoltParms)` returns a 3D bolt. `obj.Nut(NutParms)` is the matching nut. The `Thread` field is a string name from sdfx's thread table: `"M10x1.5"`, `"unc_1/4"`, etc., and is round-tripped through `shape.ThreadLookup` if you need the underlying parameters.
 
 <!-- src: tutorial/16-obj-overview/01-hex-bolt/main.go -->
 ```go
 // Parametric helpers: a hex-head bolt via obj.Bolt.
 //
-// Thread is one of the standard names in sdfx's thread table — "M8x1.25",
+// Thread is one of the standard names in sdfx's thread table: "M8x1.25",
 // "unc_1/4", etc. See sdf.ThreadLookup or shape.ThreadLookup.
 package main
 
@@ -72,11 +72,11 @@ func main() {
   <figcaption>A 60×40mm panel with rounded corners and asymmetric mounting holes.</figcaption>
 </figure>
 
-For the popular Eurorack module size, use `obj.EuroRackPanel3D(EuroRackParms{ U: 1, HP: 8 })` — it does the math for you.
+For the popular Eurorack module size, use `obj.EuroRackPanel3D(EuroRackParms{ U: 1, HP: 8 })`; it does the math for you.
 
 ## PCB standoffs
 
-`obj.Standoff3D(StandoffParms)` — a printable PCB standoff with optional triangular gussets at the base for stiffness.
+`obj.Standoff3D(StandoffParms)`: a printable PCB standoff with optional triangular gussets at the base for stiffness.
 
 <!-- src: tutorial/16-obj-overview/03-standoff/main.go -->
 ```go
@@ -163,7 +163,7 @@ A non-exhaustive list, grouped by purpose:
 
 **Tabs (for cuts that need to stay rejoinable).** `NewStraightTab`, `NewAngleTab`, `NewScrewTab`, `AddTabs`.
 
-For complete signatures and parameter struct fields, see [API reference](/api-reference/) — the `obj` section enumerates every type.
+For complete signatures and parameter struct fields, see [API reference](/api-reference/): the `obj` section enumerates every type.
 
 ## Pattern: building on top of obj
 

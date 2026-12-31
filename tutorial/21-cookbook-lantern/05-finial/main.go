@@ -4,7 +4,7 @@
 // expression at the bottom does the entire assembly: Cut the pocket and
 // slot ring out of the body, raise onto the polar foot ring, place the
 // cap on top, then sit the finial on the cap. Six anchor relations in
-// one chain — no bbox math, no Z arithmetic.
+// one chain, no bbox math, no Z arithmetic.
 package main
 
 import (

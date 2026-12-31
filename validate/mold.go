@@ -12,7 +12,7 @@ import (
 )
 
 // Moldability audit for one draw direction: the direction a mold half pulls
-// away from the part. Nothing here depends on the solid's frame — the draw
+// away from the part. Nothing here depends on the solid's frame: the draw
 // direction is an argument, so one part can be scored along many candidate
 // directions without being rotated between calls.
 //
@@ -32,7 +32,7 @@ import (
 //
 // The opening is exempt. A one-part open-face mold parts on the plane at
 // the back of the draw, and the faces lying in that plane are the opening,
-// not undercuts — without the exemption a flat-backed ornament reports its
+// not undercuts: without the exemption a flat-backed ornament reports its
 // entire back face as the worst undercut in the part.
 
 const (

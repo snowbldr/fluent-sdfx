@@ -2,7 +2,7 @@
 // and read the other body's field at every transformed point.
 //
 // A static clearance check only proves the assembly fits where it is drawn.
-// Sweep proves it still fits everywhere it moves — the lid opening, the
+// Sweep proves it still fits everywhere it moves: the lid opening, the
 // screw backing out, the bore shifting within its tolerance band.
 //
 // The pose generators are all right-handed about +Z: a positive angle turns
@@ -29,7 +29,7 @@ type Pose = solid.M44
 // deg = 0, step, 2*step ... total (degrees, always including total, with a
 // short final step if needed) the body is rotated counter-clockwise seen from +Z by deg and
 // translated along +Z by lead*deg/360 mm. A positive lead therefore rises as
-// it turns counter-clockwise — a right-hand screw being unscrewed upward —
+// it turns counter-clockwise, a right-hand screw being unscrewed upward,
 // and a negative lead drives it down. step and total must be positive.
 func ScrewPoses(step, total, lead float64) []Pose {
 	degs := sweepSteps(0, total, step, "ScrewPoses")
@@ -74,7 +74,7 @@ func RotationPoses(axis v3.Vec, from, to, step float64) []Pose {
 
 // Compose returns the cartesian product of two pose families: len(a)*len(b)
 // poses, each applying an a pose FIRST and then a b pose (b.Mul(a)), in
-// a-major order — "for every bore shift, the whole screw travel". An empty
+// a-major order; "for every bore shift, the whole screw travel". An empty
 // family is treated as the identity, so Compose(nil, b) returns b.
 func Compose(a, b []Pose) []Pose {
 	if len(a) == 0 {

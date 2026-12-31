@@ -69,7 +69,7 @@ func (h *flatHelixSDF3) Evaluate(p v3sdf.Vec) float64 {
 
 	// Lateral distance: min 2D profile distance over all in-range k's. The
 	// profile may be wider than one pitch and offset from axial=0, so multiple
-	// k's can contribute — just iterate the whole range.
+	// k's can contribute, just iterate the whole range.
 	dLat := math.Inf(1)
 	for k := kMin; k <= kMax; k++ {
 		t := phi + k

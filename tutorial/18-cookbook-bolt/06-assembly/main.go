@@ -1,4 +1,4 @@
-// Bolt assembly cookbook step 6: the full assembly — bolt, washer, nut.
+// Bolt assembly cookbook step 6: the full assembly; bolt, washer, nut.
 //
 // Three concerns in this step:
 //  1. Position each part at its correct Z coordinate.
@@ -38,7 +38,7 @@ func main() {
 	})
 
 	// Exploded layout along X. An exploded view is one of the few cases
-	// where literal `Translate` reads better than an anchor verb — each
+	// where literal `Translate` reads better than an anchor verb: each
 	// part keeps its natural Z, only X is shifted.
 	parts := solid.UnionAll(
 		bolt.TranslateX(-20),

@@ -2,7 +2,7 @@
 
 Place parts by name, not by hand-rolled bbox math. Every solid has 27 named anchors on its bounding box; you align them to other anchors with verbs like `On`, `Above`, `RightOf`, or to absolute coordinates with `BottomAt`, `CenterAt`, etc. Pair with the `layout` package and a single `.Multi(...)` call for grids and rings.
 
-This is the canonical way to position things in fluent-sdfx. `Translate` still works — but reach for an anchor first; the code is shorter, the intent is louder, and the bug surface (off-by-one bbox math) shrinks to zero.
+This is the canonical way to position things in fluent-sdfx. `Translate` still works, but reach for an anchor first; the code is shorter, the intent is louder, and the bug surface (off-by-one bbox math) shrinks to zero.
 
 ## The pattern in 30 seconds
 
@@ -25,9 +25,9 @@ pegs := peg.Multi(layout.Polar(20, 6)...)
 
 Three concepts:
 
-1. **Anchors** — `s.Top()`, `s.BottomFrontRight()`, `s.AnchorAt(x,y,z)` — return an `AnchoredSolid` (the solid + the anchor point in world space).
-2. **Placement verbs** on `AnchoredSolid` — `On`, `Above`, `Below`, `RightOf`, `LeftOf`, `Behind`, `InFrontOf`, `At`, `AtX`, `AtY`, `AtZ`, `ShiftX/Y/Z` — move the solid so its anchor lands on a target. Relative verbs return a `Placement`; absolute verbs return a `*Solid`. Each relative verb has a mirror image — `Attach`, `AttachAbove`, `AttachBelow`, `AttachRight`, `AttachLeft`, `AttachBehind`, `AttachInFront` — that flips which side moves: receiver stays, argument is the part that moves to meet it. Pick whichever reads naturally for the scene.
-3. **`Placement` finalizers** — `.Union()`, `.Cut()`, `.Intersect()`, `.Solid()` — finish the chain. The chain's subject (the active solid) is what's kept, matching the `s.Cut(other)` convention. `.Solid()` is the escape hatch when you want the moved part on its own — useful for drilling: `body.Cut(tool.Top().On(body.Top()).Solid())` keeps the body and carves the tool from it.
+1. **Anchors**: `s.Top()`, `s.BottomFrontRight()`, `s.AnchorAt(x,y,z)`: return an `AnchoredSolid` (the solid + the anchor point in world space).
+2. **Placement verbs** on `AnchoredSolid` (`On`, `Above`, `Below`, `RightOf`, `LeftOf`, `Behind`, `InFrontOf`, `At`, `AtX`, `AtY`, `AtZ`, `ShiftX/Y/Z`) move the solid so its anchor lands on a target. Relative verbs return a `Placement`; absolute verbs return a `*Solid`. Each relative verb has a mirror image (`Attach`, `AttachAbove`, `AttachBelow`, `AttachRight`, `AttachLeft`, `AttachBehind`, `AttachInFront`) that flips which side moves: receiver stays, argument is the part that moves to meet it. Pick whichever reads naturally for the scene.
+3. **`Placement` finalizers**: `.Union()`, `.Cut()`, `.Intersect()`, `.Solid()`: finish the chain. The chain's subject (the active solid) is what's kept, matching the `s.Cut(other)` convention. `.Solid()` is the escape hatch when you want the moved part on its own, useful for drilling: `body.Cut(tool.Top().On(body.Top()).Solid())` keeps the body and carves the tool from it.
 
 ## Anchors
 
@@ -238,7 +238,7 @@ A solid's bounding box has 27 named anchors: 6 face centers, 12 edge midpoints, 
 
 ### Center & arbitrary
 
-`AnchorAt(x, y, z int)` is the escape hatch — each component is min at `-1`, center at `0`, max at `+1`. The center is `AnchorAt(0, 0, 0)`. There's no `Center()` selector because `Center()` is already a transform that recentres a solid on the origin.
+`AnchorAt(x, y, z int)` is the escape hatch: each component is min at `-1`, center at `0`, max at `+1`. The center is `AnchorAt(0, 0, 0)`. There's no `Center()` selector because `Center()` is already a transform that recentres a solid on the origin.
 
 ```go
 box.AnchorAt(0, 0, 0)   // bbox center (no protrusion to draw)
@@ -317,7 +317,7 @@ Once you have an anchor, you place it. **Relative** verbs take another anchor an
       <img src="../images/positioning-verb-bottom-at.png" alt="part.BottomAt(0)">
     </figure>
     <pre><code class="language-go">part.BottomAt(0)</code></pre>
-    <div class="tab-caption">Absolute setter — drops the part so its bottom face sits on z=0. Returns <code>*Solid</code> directly.</div>
+    <div class="tab-caption">Absolute setter: drops the part so its bottom face sits on z=0. Returns <code>*Solid</code> directly.</div>
   </div>
 </div>
 
@@ -335,11 +335,11 @@ Every relative verb has both forms. Pick whichever keeps the chain's subject rea
 | `m.Front().Behind(host.Back(), 2)` | `host.Back().AttachBehind(m.Front(), 2)` |
 | `m.Back().InFrontOf(host.Front(), 2)` | `host.Front().AttachInFront(m.Back(), 2)` |
 
-Both produce the same final geometry — what differs is which solid is the chain's subject. Reach for `Attach*` when you're building up an assembly and want the assembly to stay the subject across multiple appended steps; reach for `On`/`Above`/etc. when you're describing a single part landing on a fixed reference.
+Both produce the same final geometry: what differs is which solid is the chain's subject. Reach for `Attach*` when you're building up an assembly and want the assembly to stay the subject across multiple appended steps; reach for `On`/`Above`/etc. when you're describing a single part landing on a fixed reference.
 
 ### Sugar on `*Solid`
 
-For the most common case — placing a solid relative to another solid's matching face — there's a shorter form. Both readings are available:
+For the most common case, placing a solid relative to another solid's matching face, there's a shorter form. Both readings are available:
 
 | Receiver moves | Receiver stays | Equivalent (anchor form) |
 |---|---|---|
@@ -349,16 +349,16 @@ For the most common case — placing a solid relative to another solid's matchin
 | `s.LeftOf(t.Left())` | `t.AttachLeft(s)` | `s.Right().LeftOf(t.Left())` |
 | `s.InFrontOf(t.Front())` | `t.AttachInFront(s)` | `s.Back().InFrontOf(t.Front())` |
 | `s.BehindOf(t.Back())` | `t.AttachBehind(s)` | `s.Front().Behind(t.Back())` |
-| `s.Inside(t)` | — | `s.AnchorAt(0,0,0).On(t.AnchorAt(0,0,0))` |
+| `s.Inside(t)` | n/a | `s.AnchorAt(0,0,0).On(t.AnchorAt(0,0,0))` |
 
-The `Attach*` sugar takes a `*Solid` (not an `AnchoredSolid`) and defaults the touching faces — e.g., `t.AttachOnTop(s, gap)` uses `t.Top()` and `s.Bottom()` automatically. Reach for the `AnchoredSolid` `Attach*` form when you need different anchors. All return a `Placement`. The absolute setters — `BottomAt`, `TopAt`, `LeftAt`, `RightAt`, `FrontAt`, `BackAt`, `CenterAt` — each leave the other axes alone and return `*Solid`.
+The `Attach*` sugar takes a `*Solid` (not an `AnchoredSolid`) and defaults the touching faces: e.g., `t.AttachOnTop(s, gap)` uses `t.Top()` and `s.Bottom()` automatically. Reach for the `AnchoredSolid` `Attach*` form when you need different anchors. All return a `Placement`. The absolute setters (`BottomAt`, `TopAt`, `LeftAt`, `RightAt`, `FrontAt`, `BackAt`, `CenterAt`) each leave the other axes alone and return `*Solid`.
 
 > [!TIP]
-> The sugar verbs collapse the two-solid case into one chain, but the underlying anchor form is more flexible — use it when you need cross-axis pairings like "this part's right face on that part's top face" (`s.Right().On(t.Top())`).
+> The sugar verbs collapse the two-solid case into one chain, but the underlying anchor form is more flexible: use it when you need cross-axis pairings like "this part's right face on that part's top face" (`s.Right().On(t.Top())`).
 
-## `ShiftX/Y/Z` — anchor tweaks
+## `ShiftX/Y/Z`: anchor tweaks
 
-Sometimes the target you want isn't an anchor exactly — it's an anchor *plus* a small offset. `ShiftX/Y/Z` move the anchor point without moving the solid yet, so you can chain it before the placement verb:
+Sometimes the target you want isn't an anchor exactly: it's an anchor *plus* a small offset. `ShiftX/Y/Z` move the anchor point without moving the solid yet, so you can chain it before the placement verb:
 
 ```go
 // boss centered on plate, but shifted 4mm forward of plate's top center
@@ -383,15 +383,15 @@ Available functions:
 | 3D | 2D | Use |
 |---|---|---|
 | `layout.Polar(r, n)` | `layout.Polar2(r, n)` | n positions evenly spaced on a circle |
-| `layout.PolarArc(r, n, startDeg, sweepDeg)` | — | arc instead of full circle |
+| `layout.PolarArc(r, n, startDeg, sweepDeg)` | n/a | arc instead of full circle |
 | `layout.Grid(stepX, stepY, nx, ny)` | `layout.Grid2(...)` | XY grid centered on origin |
-| `layout.Line(p0, p1, n)` | — | n equally spaced from p0 to p1 |
-| `layout.RectCorners(w, d)` | — | the 4 XY corners of a rectangle |
-| `layout.BoxCorners(size)` | — | the 8 corners of a box |
+| `layout.Line(p0, p1, n)` | n/a | n equally spaced from p0 to p1 |
+| `layout.RectCorners(w, d)` | n/a | the 4 XY corners of a rectangle |
+| `layout.BoxCorners(size)` | n/a | the 8 corners of a box |
 
 ## 2D shapes
 
-Everything above mirrors to `*Shape` with the 2D anchor set: `Top`, `Bottom`, `Left`, `Right`, the 4 corners, and `AnchorAt(x, y int)`. 2D follows screen convention — `+Y` is up.
+Everything above mirrors to `*Shape` with the 2D anchor set: `Top`, `Bottom`, `Left`, `Right`, the 4 corners, and `AnchorAt(x, y int)`. 2D follows screen convention: `+Y` is up.
 
 ```go
 label.OnTopOf(panel.Top()).Union()
@@ -400,18 +400,18 @@ plate.Cut(hole.Inside(plate).Solid())
 
 ## When to reach for what
 
-- **`.Translate(v)`** — when the move is a literal vector unrelated to any other geometry.
-- **`anchor.At(p)`** — when the move IS to a literal coordinate, but you want to land a specific edge / corner there.
-- **`anchor.On(target)` / sugar verbs** — anything relative to another part.
-- **`BottomAt(z)` / `LeftAt(x)` etc.** — flush a specific face against an axis plane.
-- **`layout.X` + `.Multi`** — repeated copies in a regular pattern.
+- **`.Translate(v)`**: when the move is a literal vector unrelated to any other geometry.
+- **`anchor.At(p)`**: when the move IS to a literal coordinate, but you want to land a specific edge / corner there.
+- **`anchor.On(target)` / sugar verbs**: anything relative to another part.
+- **`BottomAt(z)` / `LeftAt(x)` etc.**: flush a specific face against an axis plane.
+- **`layout.X` + `.Multi`**: repeated copies in a regular pattern.
 
 ## The recipe pattern
 
-The positioning API is meant to be used in a particular shape — what the docs call the **recipe pattern**:
+The positioning API is meant to be used in a particular shape: what the docs call the **recipe pattern**:
 
-1. **Ingredients** at the top — every part is a bare primitive constructor assigned to a named variable. No transforms, no booleans, no positioning. Just `solid.Cylinder(...)`, `solid.Box(...)`, `obj.Bolt(...)`.
-2. **Method** at the bottom — one fluent expression that positions and combines the parts using anchors, layout helpers, and Cut/Union finalizers. No intermediate `pos1 := ...` / `pos2 := ...` / `result := ...` ladder.
+1. **Ingredients** at the top: every part is a bare primitive constructor assigned to a named variable. No transforms, no booleans, no positioning. Just `solid.Cylinder(...)`, `solid.Box(...)`, `obj.Bolt(...)`.
+2. **Method** at the bottom: one fluent expression that positions and combines the parts using anchors, layout helpers, and Cut/Union finalizers. No intermediate `pos1 := ...` / `pos2 := ...` / `result := ...` ladder.
 
 The lantern cookbook is the canonical example:
 
@@ -437,10 +437,10 @@ finial.Bottom().On(
 Why structure code this way:
 
 - The **ingredients block reads like a parts list**. A reader scanning the file sees what the assembly is made of without having to follow positioning logic.
-- The **method block reads like an assembly story**. Anchor verbs (`OnTopOf`, `On(body.Top())`) describe relationships between parts in plain English — no Z arithmetic, no `Bounds().Max.Z` lookups.
+- The **method block reads like an assembly story**. Anchor verbs (`OnTopOf`, `On(body.Top())`) describe relationships between parts in plain English, no Z arithmetic, no `Bounds().Max.Z` lookups.
 - **No throwaway intermediates.** When every step is `result1 := ...; result2 := result1.Foo(); result3 := result2.Bar()`, the reader has to mentally substitute names back. A single chain skips that.
 - **Edits stay local.** Resizing a part means changing one constructor at the top. Reordering the assembly means moving one line in the chain. The two concerns don't mix.
 
-The pattern leans on three pieces of API — anchors (`Top`, `Bottom`, …), placement verbs (`On`, `OnTopOf`, …), and `layout` helpers (`Polar`, `Grid`, `RectCorners`, …) — each of which has the property that it takes parts as input and returns something composable. You don't need to introduce a variable to hold the intermediate result.
+The pattern leans on three pieces of API, anchors (`Top`, `Bottom`, …), placement verbs (`On`, `OnTopOf`, …), and `layout` helpers (`Polar`, `Grid`, `RectCorners`, …), each of which has the property that it takes parts as input and returns something composable. You don't need to introduce a variable to hold the intermediate result.
 
-Reach for it whenever you're building a multi-part assembly. Single-primitive parts, parametric helpers, and procedural geometry don't benefit — there's nothing to assemble.
+Reach for it whenever you're building a multi-part assembly. Single-primitive parts, parametric helpers, and procedural geometry don't benefit: there's nothing to assemble.

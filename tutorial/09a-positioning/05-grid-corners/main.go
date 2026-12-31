@@ -1,5 +1,5 @@
 // Positioning: layout.RectCorners returns the 4 XY corners of a
-// rectangle centered on the origin — perfect for standoffs around a
+// rectangle centered on the origin; perfect for standoffs around a
 // panel. layout.Grid does the same for an arbitrary nx*ny grid.
 package main
 

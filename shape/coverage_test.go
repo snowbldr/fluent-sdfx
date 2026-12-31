@@ -75,7 +75,7 @@ func TestCircleBounds(t *testing.T) {
 	}
 }
 
-// shape.Circle(negative) should panic — the audit fixed it from being silent.
+// shape.Circle(negative) should panic: the audit fixed it from being silent.
 func TestCircleNegativeRadiusPanics(t *testing.T) {
 	expectPanic(t, "Circle", func() {
 		Circle(-1)

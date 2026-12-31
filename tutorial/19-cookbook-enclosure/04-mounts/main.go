@@ -18,7 +18,7 @@ func main() {
 	const wall = 2.0
 
 	shell := solid.Box(v3.XYZ(w, h, d), 3)
-	// Cavity sits on the inner floor and pokes 1mm above the top —
+	// Cavity sits on the inner floor and pokes 1mm above the top:
 	// that opens the top cleanly without leaving a thin lip.
 	cavity := solid.Box(v3.XYZ(w-2*wall, h-2*wall, d-wall+1), 2).
 		BottomAt(shell.Bottom().Point.Z + wall)

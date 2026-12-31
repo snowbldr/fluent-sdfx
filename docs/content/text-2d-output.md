@@ -2,7 +2,7 @@
 
 Render TrueType text into a 2D shape, then output to DXF, SVG, PNG, or extrude into 3D.
 
-`shape.Text(font, text, height)` rasterises a string into a 2D `*Shape` — perfect for engraving, embossing, signage, and labelling. Once you have a `*Shape`, the usual 2D output methods (DXF, SVG, PNG) and the 2D-to-3D operations (Extrude, ExtrudeRounded, Revolve) all apply.
+`shape.Text(font, text, height)` rasterises a string into a 2D `*Shape`: perfect for engraving, embossing, signage, and labelling. Once you have a `*Shape`, the usual 2D output methods (DXF, SVG, PNG) and the 2D-to-3D operations (Extrude, ExtrudeRounded, Revolve) all apply.
 
 ## Loading a font
 
@@ -12,7 +12,7 @@ import "github.com/snowbldr/fluent-sdfx/shape"
 font := shape.LoadFont("path/to/font.ttf")
 ```
 
-`LoadFont` panics on missing or invalid files. For tutorials we ship a small Computer Modern font under `tutorial/internal/tutorialfont` — use any TrueType font in your own projects.
+`LoadFont` panics on missing or invalid files. For tutorials we ship a small Computer Modern font under `tutorial/internal/tutorialfont`: use any TrueType font in your own projects.
 
 ## To PNG
 
@@ -44,18 +44,18 @@ func main() {
   <figcaption>The text <code>"fluent-sdfx"</code> rendered as a PNG distance-field heatmap.</figcaption>
 </figure>
 
-The fuzzy halo is the SDF's distance gradient — it's actually useful for shaders and stylised renders. For a clean outline, prefer SVG.
+The fuzzy halo is the SDF's distance gradient: it's actually useful for shaders and stylised renders. For a clean outline, prefer SVG.
 
 ## To DXF
 
-DXF is the format laser cutters and 2D CAD tools expect. For complex shapes — including text — wrap the call with `.Cache()` to pre-compute distances, otherwise the export samples each glyph outline thousands of times.
+DXF is the format laser cutters and 2D CAD tools expect. For complex shapes, including text, wrap the call with `.Cache()` to pre-compute distances, otherwise the export samples each glyph outline thousands of times.
 
 <!-- src: tutorial/15-text-2d-output/02-text-to-dxf/main.go -->
 ```go
 // Text & 2D output: render a string and write to DXF (vector format used
 // by laser cutters and CAD software).
 //
-// Cache the SDF for evaluation speedup — Text shapes are expensive to
+// Cache the SDF for evaluation speedup: Text shapes are expensive to
 // evaluate point-by-point because the SDF samples bezier outlines. We
 // produce both a DXF (the actual output) and an extruded STL alongside
 // so the screenshot pipeline has a 3D render to capture.
@@ -72,9 +72,9 @@ func main() {
 	text.Extrude(1).STL("out.stl", 8.0)
 }
 ```
-The cache pays off as soon as you generate the same geometry twice — once for DXF, once for the extruded preview.
+The cache pays off as soon as you generate the same geometry twice: once for DXF, once for the extruded preview.
 
-## Extruded text — 3D signage
+## Extruded text: 3D signage
 
 Extrude the text shape with `ExtrudeRounded` for soft edges, or `Extrude` for sharp corners.
 
@@ -98,7 +98,7 @@ func main() {
 
 <figure>
   <img src="../images/15-text-2d-output-03-text-extruded-3d.png" alt='"fluent / sdfx" extruded 2mm with a 0.4mm rounded edge.'>
-  <figcaption><code>"fluent / sdfx"</code> extruded 2mm with a 0.4mm rounded edge — ready for a 3D-printed sign or label.</figcaption>
+  <figcaption><code>"fluent / sdfx"</code> extruded 2mm with a 0.4mm rounded edge: ready for a 3D-printed sign or label.</figcaption>
 </figure>
 
 ## SVG output
@@ -114,7 +114,7 @@ For text specifically, prefer SVG over DXF when targeting the web (browsers rend
 ## Tips
 
 > [!TIP]
-> Always wrap text shapes with `.Cache()` before further use. Text SDFs sample every glyph outline at every distance evaluation — caching cuts that cost down to a single upfront pass.
+> Always wrap text shapes with `.Cache()` before further use. Text SDFs sample every glyph outline at every distance evaluation: caching cuts that cost down to a single upfront pass.
 
 > [!NOTE]
 > The `Text2D` API ships from sdfx and uses `freetype-go` for TTF parsing. The kerning is approximate; for fine typographic control, consider rendering the text in a vector tool (Inkscape, Illustrator) and importing the resulting DXF or polygon list with `shape.Polygon`.
@@ -128,4 +128,4 @@ For text specifically, prefer SVG over DXF when targeting the web (browsers rend
 | `ToPNG(path, w, h)` | PNG | Distance-field heatmap. |
 | `ToPNGBox(path, bb, w, h)` | PNG | Same, with explicit bounding box. |
 
-For low-level control — custom rendering, line-by-line drawing, mixed shape and triangle output — see the helpers in the `render` package: `NewPNG(path, bb, pixels)`, `NewDXF(path)`, etc.
+For low-level control (custom rendering, line-by-line drawing, mixed shape and triangle output) see the helpers in the `render` package: `NewPNG(path, bb, pixels)`, `NewDXF(path)`, etc.

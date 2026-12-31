@@ -66,7 +66,7 @@ func TestBottomAtPreservesXY(t *testing.T) {
 
 func TestPlacementCutKeepsSubject(t *testing.T) {
 	// Placement.Cut preserves the subject of the chain (the active solid)
-	// and subtracts the base — same convention as s.Cut(other).
+	// and subtracts the base: same convention as s.Cut(other).
 	body := Box(v3.XYZ(20, 20, 20), 0)
 	drill := Cylinder(30, 2, 0)
 

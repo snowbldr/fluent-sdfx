@@ -1,5 +1,5 @@
 /* ─────────────────────────────────────────────────────────────────
-   fluent-sdfx docs — design tokens, layout, markdown, code.
+   fluent-sdfx docs: design tokens, layout, markdown, code.
    Dark by default, light by data-theme="light" on <html>.
    ───────────────────────────────────────────────────────────────── */
 
@@ -459,7 +459,7 @@ a:hover {
   color: var(--fg);
 }
 
-/* The markdown's first <h1> is the page title — sized to match the old
+/* The markdown's first <h1> is the page title: sized to match the old
    page-title element so the header still feels like a header. */
 .markdown > h1:first-child {
   font-size: 40px;
@@ -605,7 +605,7 @@ a:hover {
   font-size: inherit;
 }
 
-/* Light-mode prism overrides — Prism's tomorrow theme is dark; flip
+/* Light-mode prism overrides: Prism's tomorrow theme is dark; flip
    text tone so it reads on the light --bg-code. */
 :root[data-theme='light'] .markdown pre,
 :root[data-theme='light'] .markdown pre code {
@@ -857,7 +857,7 @@ a:hover {
 }
 
 .markdown .tab-gallery [data-pane] figure .stl-viewer-toggle {
-  bottom: 12px; /* No figcaption inside a pane figure — drop to bottom edge. */
+  bottom: 12px; /* No figcaption inside a pane figure; drop to bottom edge. */
 }
 
 .markdown .tab-gallery [data-pane] pre {

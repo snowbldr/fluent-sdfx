@@ -10,7 +10,7 @@ import (
 )
 
 // handThread is a 1 mm wire wound on a 5 mm radius, 4 turns over 16 mm: a
-// 4 mm pitch. shape.SweepHelix winds right-hand — it rises along +Z while
+// 4 mm pitch. shape.SweepHelix winds right-hand: it rises along +Z while
 // turning counter-clockwise seen from +Z.
 func handThread() *solid.Solid { return shape.Circle(1).SweepHelix(5, 4, 16, false) }
 

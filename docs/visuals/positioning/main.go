@@ -92,7 +92,7 @@ func faceLabel(text, face string) *solid.Solid {
 		// The camera nudge for the BOTTOM anchor puts image-right at
 		// roughly +X+Y, so we want the text to keep its +X reading
 		// direction (rather than mirror it). MirrorXY flips just the
-		// Z axis — readable face moves to -Z without touching X/Y.
+		// Z axis: readable face moves to -Z without touching X/Y.
 		return tag.MirrorXY().BottomAt(-hostZ/2 - labelDepth)
 	case "right":
 		// Camera up=+Z, image right=+Y. Need reading→+Y, top→+Z, readable→+X.
@@ -108,7 +108,7 @@ func faceLabel(text, face string) *solid.Solid {
 		return tag.RotateZ(180).RotateX(-90).BackAt(hostY/2 + labelDepth)
 	case "front":
 		// Camera up=+Z, image right=+X. Need reading→+X, top→+Z, readable→-Y.
-		// X(90) maps (x,y,z)→(x,-z,y) — single rotation suffices.
+		// X(90) maps (x,y,z)→(x,-z,y): single rotation suffices.
 		return tag.RotateX(90).FrontAt(-hostY/2 - labelDepth)
 	}
 	panic("unknown face: " + face)
@@ -143,7 +143,7 @@ func indicator(x, y, z int) *solid.Solid {
 }
 
 // cameraFlags returns the f3d --camera-elevation/azimuth flags for a
-// camera that looks at the origin from the direction (x, y, z) — so the
+// camera that looks at the origin from the direction (x, y, z), so the
 // indicator pin is always on the camera-facing side. For face anchors
 // (only one non-zero component), we nudge slightly off-axis so the
 // adjacent labels are also visible.
@@ -214,7 +214,7 @@ func directionalScene(builder func(host, mover *solid.Solid) solid.Placement) *s
 // carving out the front-right-top octant of the host so the sphere
 // unioned inside is visible in situ. A pure Union would render as just
 // the host (sphere fully contained → no surface), so we have to expose
-// the interior — but the geometry IS the union the docs describe.
+// the interior, but the geometry IS the union the docs describe.
 func insideScene() *solid.Solid {
 	bare := solid.Box(v3.XYZ(hostX, hostY, hostZ), 0)
 	sphere := solid.Sphere(5).Inside(bare).Solid()
@@ -229,7 +229,7 @@ func insideScene() *solid.Solid {
 }
 
 // bottomAtScene shows the sphere mover landed so its bottom face sits
-// on z=0 — the floor plate is unioned in for a clear ground-plane
+// on z=0: the floor plate is unioned in for a clear ground-plane
 // reference, so the viewer sees the sphere is "on the floor", not
 // floating in space.
 func bottomAtScene() *solid.Solid {

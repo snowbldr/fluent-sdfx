@@ -1,6 +1,6 @@
 // Bolt assembly cookbook step 1: a single hex bolt.
 //
-// obj.Bolt builds the entire fastener — head, shank, threads — in one call.
+// obj.Bolt builds the entire fastener (head, shank, threads) in one call.
 // Every later step in this cookbook adds one more part beside it.
 package main
 

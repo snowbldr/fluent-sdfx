@@ -74,7 +74,7 @@ func TestMeshoptRealFaceCrop(t *testing.T) {
 	}
 	t.Logf("crop extent %.1f", extent)
 
-	// raw, unsnapped — at the crop's own relative scale and at the FULL
+	// raw, unsnapped, at the crop's own relative scale and at the FULL
 	// mesh's relative scale (same absolute budget, different normalization)
 	_, c1, e1 := meshopt.Simplify(append([]float32(nil), verts...), count, count/100, float32(0.01/extent))
 	t.Logf("raw @rel(crop)=%.3g:  %d → %d (err %.3g)", 0.01/extent, count, c1, e1)

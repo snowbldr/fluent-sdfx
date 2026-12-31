@@ -1,12 +1,12 @@
 # 3D solids
 
-Primitive 3D solids — boxes, cylinders, spheres, cones, capsules, tori — and how they compose.
+Primitive 3D solids (boxes, cylinders, spheres, cones, capsules, tori) and how they compose.
 
 A `*solid.Solid` is the 3D building block. Construct one from a primitive, refine it with transforms and booleans, and output it as STL or 3MF. Most non-trivial parts are unions and cuts of a handful of these primitives.
 
 ## Boxes
 
-`solid.Box(size, round)` — the cornerstone 3D primitive. Size is a `v3.Vec`. The `round` argument fillets every edge.
+`solid.Box(size, round)`: the cornerstone 3D primitive. Size is a `v3.Vec`. The `round` argument fillets every edge.
 
 <!-- src: tutorial/07-solids-3d/01-box/main.go -->
 ```go
@@ -30,7 +30,7 @@ func main() {
 
 ## Cylinders
 
-`solid.Cylinder(height, radius, round)` — the most-used primitive after Box. Axis is along Z. The `round` argument fillets the top and bottom edges.
+`solid.Cylinder(height, radius, round)`: the most-used primitive after Box. Axis is along Z. The `round` argument fillets the top and bottom edges.
 
 <!-- src: tutorial/07-solids-3d/02-cylinder/main.go -->
 ```go
@@ -70,11 +70,11 @@ func main() {
 
 ## Cones
 
-`solid.Cone(height, r0, r1, round)` — a truncated cone. `r0` is the bottom radius, `r1` is the top. Set one to `0` for a true cone.
+`solid.Cone(height, r0, r1, round)`: a truncated cone. `r0` is the bottom radius, `r1` is the top. Set one to `0` for a true cone.
 
 <!-- src: tutorial/07-solids-3d/04-cone/main.go -->
 ```go
-// 3D solids: a truncated cone — bottom radius 10, top radius 4, height 18.
+// 3D solids: a truncated cone; bottom radius 10, top radius 4, height 18.
 package main
 
 import "github.com/snowbldr/fluent-sdfx/solid"
@@ -85,17 +85,17 @@ func main() {
 ```
 
 <figure>
-  <img src="../images/07-solids-3d-04-cone.png" alt="A truncated cone — 10mm bottom radius, 4mm top, 18mm tall.">
-  <figcaption>A truncated cone — 10mm bottom radius, 4mm top, 18mm tall.</figcaption>
+  <img src="../images/07-solids-3d-04-cone.png" alt="A truncated cone: 10mm bottom radius, 4mm top, 18mm tall.">
+  <figcaption>A truncated cone: 10mm bottom radius, 4mm top, 18mm tall.</figcaption>
 </figure>
 
 ## Capsules
 
-`solid.Capsule(height, radius)` — a cylinder with hemispherical caps. The `height` is the distance between cap centres; total length is `height + 2*radius`.
+`solid.Capsule(height, radius)`: a cylinder with hemispherical caps. The `height` is the distance between cap centres; total length is `height + 2*radius`.
 
 <!-- src: tutorial/07-solids-3d/05-capsule/main.go -->
 ```go
-// 3D solids: a capsule — a cylinder with hemispherical caps. The 'height'
+// 3D solids: a capsule; a cylinder with hemispherical caps. The 'height'
 // is the axial length between cap centres; total length = height + 2*radius.
 package main
 
@@ -113,7 +113,7 @@ func main() {
 
 ## Tori
 
-`solid.Torus(majorR, minorR)` — a torus with a major radius (centre to tube axis) and a minor radius (tube cross-section).
+`solid.Torus(majorR, minorR)`: a torus with a major radius (centre to tube axis) and a minor radius (tube cross-section).
 
 <!-- src: tutorial/07-solids-3d/06-torus/main.go -->
 ```go
@@ -152,6 +152,6 @@ These are covered in detail on the [2D → 3D page](/2d-to-3d/).
 
 ## Where to next
 
-- [Booleans](/booleans/) — combine these primitives into the part you're actually building.
-- [Transforms](/transforms/) — translate, rotate, scale, mirror.
-- [Parametric helpers](/obj-overview/) — bolts, nuts, panels, gears, and more, built from these primitives.
+- [Booleans](/booleans/): combine these primitives into the part you're actually building.
+- [Transforms](/transforms/): translate, rotate, scale, mirror.
+- [Parametric helpers](/obj-overview/): bolts, nuts, panels, gears, and more, built from these primitives.

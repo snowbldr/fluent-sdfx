@@ -6,7 +6,7 @@
 //   - Root deploys    localhost:7174/                       → '/'
 //   - Custom domains  https://docs.example.com/            → '/'
 //
-// We anchor on import.meta.url — the absolute URL this module was loaded
+// We anchor on import.meta.url: the absolute URL this module was loaded
 // from. The directory part of the pathname is the base.
 
 const moduleUrl = new URL(import.meta.url)

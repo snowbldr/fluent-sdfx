@@ -1,7 +1,7 @@
 // Text & 2D output: render a string and write to DXF (vector format used
 // by laser cutters and CAD software).
 //
-// Cache the SDF for evaluation speedup — Text shapes are expensive to
+// Cache the SDF for evaluation speedup: Text shapes are expensive to
 // evaluate point-by-point because the SDF samples bezier outlines. We
 // produce both a DXF (the actual output) and an extruded STL alongside
 // so the screenshot pipeline has a 3D render to capture.

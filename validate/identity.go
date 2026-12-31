@@ -67,7 +67,7 @@ func RequireIdentical(t testing.TB, a, b *solid.Solid, pts []v3.Vec, tol float64
 
 // ChangedRegion returns the bounding box of every surface point of either
 // solid (sampled at cellsPerMM) at which the other solid's field exceeds tol
-// in magnitude — that is, where a and b actually differ — together with the
+// in magnitude (that is, where a and b actually differ) together with the
 // number of such points. Returns the zero box and 0 when the two agree
 // everywhere, which is how you prove a change was local.
 func ChangedRegion(a, b *solid.Solid, cellsPerMM, tol float64) (v3.Box, int) {
@@ -94,7 +94,7 @@ func ChangedRegion(a, b *solid.Solid, cellsPerMM, tol float64) (v3.Box, int) {
 
 // RequireUnchangedOutside calls t.Errorf if any surface point of `before` or
 // `after` that lies outside `region` reads further than tol mm from the
-// other solid's surface — the assertion that an edit only moved geometry
+// other solid's surface: the assertion that an edit only moved geometry
 // inside the region it was supposed to touch.
 func RequireUnchangedOutside(t testing.TB, before, after *solid.Solid, region v3.Box, cellsPerMM, tol float64) {
 	t.Helper()
@@ -141,7 +141,7 @@ func RequireBounds(t testing.TB, s *solid.Solid, want v3.Box, tol float64) {
 }
 
 // RequireStandsOn calls t.Errorf unless the minimum Z of s's bounding box is
-// within tol mm of z — the print-plate assertion, normally z = 0, that
+// within tol mm of z: the print-plate assertion, normally z = 0, that
 // catches a part left floating or sunk after a transform.
 func RequireStandsOn(t testing.TB, s *solid.Solid, z, tol float64) {
 	t.Helper()

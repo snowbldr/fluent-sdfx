@@ -1,5 +1,5 @@
 // Patterns: Multi places copies of a solid at an explicit list of
-// positions. Variadic — drop the positions in directly, or pass a slice
+// positions. Variadic: drop the positions in directly, or pass a slice
 // with `Multi(positions...)`.
 package main
 

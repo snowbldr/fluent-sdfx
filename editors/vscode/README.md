@@ -1,10 +1,10 @@
 # VSCode snippets for fluent-sdfx
 
-Drop-in snippets for the most common fluent-sdfx idioms — primitives, anchor placement, layout helpers, the recipe pattern, and validation tests.
+Drop-in snippets for the most common fluent-sdfx idioms: primitives, anchor placement, layout helpers, the recipe pattern, and validation tests.
 
 ## Install
 
-**Project-local** (recommended — share with collaborators via git):
+**Project-local** (recommended: share with collaborators via git):
 
 ```bash
 mkdir -p .vscode

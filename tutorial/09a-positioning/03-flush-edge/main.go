@@ -4,7 +4,7 @@
 // `tab.Right().On(box.Right()).Solid()` aligns the tab's right anchor
 // onto the box's right anchor and returns the moved Solid (escaping
 // the Placement when we don't want a boolean here). From there standard
-// chained transforms — TranslateX for the inset, BottomAt for the floor.
+// chained transforms: TranslateX for the inset, BottomAt for the floor.
 package main
 
 import (

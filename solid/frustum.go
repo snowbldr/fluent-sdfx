@@ -14,7 +14,7 @@ import (
 //
 // Use this rather than a Loft of two squares. Loft lerps the two distance
 // fields, and since a smaller square is not an offset of a larger one, the
-// result's corners pull in by a few tenths of a millimetre — enough to
+// result's corners pull in by a few tenths of a millimetre, enough to
 // matter against a 0.3 mm clearance. The plane-trimmed construction here
 // is exact at every height.
 func PyramidFrustum(halfBase, halfTop, h float64) *Solid {

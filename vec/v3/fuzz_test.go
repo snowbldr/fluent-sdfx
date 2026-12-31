@@ -54,7 +54,7 @@ func FuzzDotCommutative(f *testing.F) {
 }
 
 // FuzzCrossPerpendicular checks (a × b) · a == 0 and (a × b) · b == 0
-// within fp tolerance — the defining property of the cross product.
+// within fp tolerance: the defining property of the cross product.
 func FuzzCrossPerpendicular(f *testing.F) {
 	f.Add(1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
 	f.Add(2.0, 3.0, 4.0, -1.0, 5.0, 7.0)

@@ -27,7 +27,7 @@ func ExampleOverhangs() {
 }
 
 // A per-height threshold exempts a band whose angle is there by
-// construction — a helical flank, or here the cross-bar underside — without
+// construction (a helical flank, or here the cross-bar underside) without
 // blinding the audit everywhere else.
 func ExampleOverhangOptions_threshold() {
 	r := validate.Overhangs(exampleT(), 8, validate.OverhangOptions{

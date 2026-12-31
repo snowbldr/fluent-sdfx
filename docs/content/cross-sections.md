@@ -1,6 +1,6 @@
 # Cross-sections
 
-Slice a 3D solid with a plane to get a 2D profile — for inspection, laser cutting, or 2D documentation.
+Slice a 3D solid with a plane to get a 2D profile, for inspection, laser cutting, or 2D documentation.
 
 A cross-section turns a `*solid.Solid` back into a `*shape.Shape` by intersecting it with a plane. Useful for:
 
@@ -24,7 +24,7 @@ plane.YZ  // == plane.AtX(0)
 
 The unit-normal vectors `plane.X`, `plane.Y`, `plane.Z` are also exported as `v3.Vec` for use with the lower-level `Slice2D(origin, normal)`.
 
-## SliceAt — the typical entry point
+## SliceAt: the typical entry point
 
 `shape.SliceAt(solid, plane)` returns a `*Shape` ready for the usual 2D operations.
 
@@ -61,11 +61,11 @@ func main() {
   <figcaption>A horizontal slice through a hollow box with two internal bosses.</figcaption>
 </figure>
 
-The slice reveals the 1.5mm wall, the central hole, and the two bosses — exactly what's there at z=0.
+The slice reveals the 1.5mm wall, the central hole, and the two bosses, exactly what's there at z=0.
 
 ## Arbitrary planes
 
-You're not limited to axis-aligned planes — `plane.At` takes any unit normal. A diagonal slice exposes features no axial slice could:
+You're not limited to axis-aligned planes: `plane.At` takes any unit normal. A diagonal slice exposes features no axial slice could:
 
 <!-- src: tutorial/14-cross-sections/02-slice-arbitrary-plane/main.go -->
 ```go
@@ -141,4 +141,4 @@ The `bracket-section.svg` written alongside is a CAM-ready vector file.
 - **For laser cutting from a 3D design:** model in 3D, slice at the laser bed, export DXF.
 - **For checking internal geometry:** does the standoff actually clear the boss? Slice at the relevant Z, export to SVG, eyeball it.
 
-For 2D shape operations, see [2D shapes](/shapes-2d/). For the planning behind why this works on a signed-distance kernel, the underlying call is sdfx's `Slice2D` — refer to the sdfx docs for the math.
+For 2D shape operations, see [2D shapes](/shapes-2d/). For the planning behind why this works on a signed-distance kernel, the underlying call is sdfx's `Slice2D`: refer to the sdfx docs for the math.

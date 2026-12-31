@@ -566,7 +566,7 @@ func TestNormalAndRaycast(t *testing.T) {
 	if math.Abs(n.X-1) > 0.1 {
 		t.Errorf("Normal at (5,0) = %+v, expected ~ (1,0)", n)
 	}
-	// Just exercise Raycast — its convergence depends on sphere-tracing
+	// Just exercise Raycast: its convergence depends on sphere-tracing
 	// parameters that are tricky to dial in for a tiny circle.
 	hit, _, steps := c.Raycast(v2.XY(20, 0), v2.XY(-1, 0), 0, 1, 1e-3, 100, 200)
 	_ = hit

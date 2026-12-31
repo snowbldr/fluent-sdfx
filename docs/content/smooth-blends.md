@@ -1,8 +1,8 @@
 # Smooth blends
 
-SmoothUnion, SmoothCut, SmoothIntersect — round the seams where solids meet.
+SmoothUnion, SmoothCut, SmoothIntersect: round the seams where solids meet.
 
-The plain booleans (`Union`, `Cut`, `Intersect`) leave sharp creases where solids meet. The smooth variants take a *blend function* and fillet the join with a radius you control. The result is a single continuous surface — no extra geometry, no stitching.
+The plain booleans (`Union`, `Cut`, `Intersect`) leave sharp creases where solids meet. The smooth variants take a *blend function* and fillet the join with a radius you control. The result is a single continuous surface, no extra geometry, no stitching.
 
 | Plain | Smooth |
 |---|---|
@@ -16,7 +16,7 @@ The min/max function determines the *shape* of the blend. fluent-sdfx ships seve
 |---|---|
 | `solid.RoundMin(k)` | A circular fillet of radius ~`k`. The most common choice. |
 | `solid.ChamferMin(k)` | A 45° chamfer of width ~`k`. |
-| `solid.ExpMin(k)` | An exponential blend — gentle far away, smooth near the seam. |
+| `solid.ExpMin(k)` | An exponential blend: gentle far away, smooth near the seam. |
 | `solid.PowMin(k)` | A power-law blend. |
 | `solid.PolyMin(k)` | A polynomial smooth blend. |
 | `solid.PolyMax(k)` | The smooth-max counterpart for `SmoothCut` / `SmoothIntersect`. |
@@ -82,7 +82,7 @@ func main() {
 
 ## SmoothCut
 
-For subtractions, you want a smooth max — `PolyMax` is the standard choice. The fillet appears on the *inside* corner where the tool leaves the body.
+For subtractions, you want a smooth max: `PolyMax` is the standard choice. The fillet appears on the *inside* corner where the tool leaves the body.
 
 <!-- src: tutorial/11-smooth-blends/03-smooth-cut/main.go -->
 ```go
@@ -111,7 +111,7 @@ func main() {
 
 ## SmoothArray
 
-`Array` and `RotateCopy` have smooth variants too. `SmoothArray` is great for organic-looking arrays — skin-like patterns, beaded surfaces, generative texture.
+`Array` and `RotateCopy` have smooth variants too. `SmoothArray` is great for organic-looking arrays: skin-like patterns, beaded surfaces, generative texture.
 
 <!-- src: tutorial/11-smooth-blends/04-smooth-array/main.go -->
 ```go
@@ -133,8 +133,8 @@ func main() {
 ```
 
 <figure>
-  <img src="../images/11-smooth-blends-04-smooth-array.png" alt="A 4×4 grid of spheres smooth-unioned together — they merge into a continuous surface.">
-  <figcaption>A 4×4 grid of spheres smooth-unioned together — they merge into a continuous surface.</figcaption>
+  <img src="../images/11-smooth-blends-04-smooth-array.png" alt="A 4×4 grid of spheres smooth-unioned together: they merge into a continuous surface.">
+  <figcaption>A 4×4 grid of spheres smooth-unioned together: they merge into a continuous surface.</figcaption>
 </figure>
 
 ## Picking the right blend
@@ -146,6 +146,6 @@ Three rules of thumb:
 3. **Smaller `k` = sharper transition; larger `k` = softer.** For a clean hand-look, try `k` between 5–15% of the part's overall size.
 
 > [!WARNING]
-> Smooth blends propagate the `k` distance back into the SDFs of both operands. A large `k` near a thin feature can deform that feature visibly — for instance, smooth-unioning a cylinder with `k=10` to a 2mm-thick wall will pull the wall toward the cylinder. Match `k` to the smallest local feature you don't want disturbed.
+> Smooth blends propagate the `k` distance back into the SDFs of both operands. A large `k` near a thin feature can deform that feature visibly: for instance, smooth-unioning a cylinder with `k=10` to a 2mm-thick wall will pull the wall toward the cylinder. Match `k` to the smallest local feature you don't want disturbed.
 
 For the standard non-smooth booleans, see [Booleans](/booleans/).
