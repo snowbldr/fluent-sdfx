@@ -6,6 +6,7 @@ import (
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -24,13 +25,18 @@ import (
 //	cells    3 × uint32: nx, ny, nz
 //	numbers  10 × float64: min x y z, h, src min x y z, src max x y z
 //	samples  (nx+1)(ny+1)(nz+1) × float32, x fastest
+//	paint    only with version 2: uint32 length and that much JSON, the
+//	         materials; then for each its distances and its weights, as many
+//	         float32 as there are samples
 //	sum      32 bytes: SHA-256 of everything above, the samples unzipped
 //
 // Everything is stored as its bits, so a grid read back is the grid that
-// was written, exactly.
+// was written, exactly. A grid without paint is version 1, as before there
+// was any.
 const (
 	gridMagic   = "FSDFGRID"
 	gridVersion = 1
+	gridPainted = 2 // version 1 and the paint
 	gridGzip    = 1 << 0
 	gridHeader  = 8 + 4 + 4 + 3*4 + 10*8
 	maxGridAxis = 1 << 20 // a guard against nonsense: 10^18 samples
@@ -43,7 +49,11 @@ const (
 func (g *Grid) Encode(w io.Writer, compress bool) error {
 	head := make([]byte, 0, gridHeader)
 	head = append(head, gridMagic...)
-	head = binary.LittleEndian.AppendUint32(head, gridVersion)
+	version := uint32(gridVersion)
+	if g.paint != nil {
+		version = gridPainted
+	}
+	head = binary.LittleEndian.AppendUint32(head, version)
 	flags := uint32(0)
 	if compress {
 		flags |= gridGzip
@@ -66,15 +76,24 @@ func (g *Grid) Encode(w io.Writer, compress bool) error {
 	}
 	sum := sha256.New()
 	sum.Write(head)
-	buf := make([]byte, 0, 1<<16)
-	for i, v := range g.vals {
-		buf = binary.LittleEndian.AppendUint32(buf, math.Float32bits(v))
-		if len(buf) == cap(buf) || i == len(g.vals)-1 {
-			sum.Write(buf)
-			if _, err := body.Write(buf); err != nil {
-				return err
+	hashed := io.MultiWriter(body, sum)
+	if err := writeSamples(hashed, g.vals); err != nil {
+		return err
+	}
+	if g.paint != nil {
+		mats, err := json.Marshal(g.paint.mats)
+		if err != nil {
+			return err
+		}
+		if _, err := hashed.Write(append(binary.LittleEndian.AppendUint32(nil, uint32(len(mats))), mats...)); err != nil {
+			return err
+		}
+		for m := range g.paint.mats {
+			for _, vals := range [][]float32{g.paint.dist[m], g.paint.weight[m]} {
+				if err := writeSamples(hashed, vals); err != nil {
+					return err
+				}
 			}
-			buf = buf[:0]
 		}
 	}
 	if _, err := body.Write(sum.Sum(nil)); err != nil {
@@ -99,8 +118,9 @@ func DecodeGrid(r io.Reader) (*Grid, error) {
 		return nil, bad("this is not one")
 	}
 	u32 := func(at int) uint32 { return binary.LittleEndian.Uint32(head[at:]) }
-	if v := u32(8); v != gridVersion {
-		return nil, bad("version %d, and this library reads version %d", v, gridVersion)
+	version := u32(8)
+	if version != gridVersion && version != gridPainted {
+		return nil, bad("version %d, and this library reads versions %d and %d", version, gridVersion, gridPainted)
 	}
 	flags := u32(12)
 	if flags&^gridGzip != 0 {
@@ -135,18 +155,16 @@ func DecodeGrid(r io.Reader) (*Grid, error) {
 	total := uint64(nx+1) * uint64(ny+1) * uint64(nz+1)
 	// The header is not checked yet, so the samples grow with what is
 	// really there and are not allocated on its word.
-	vals := make([]float32, 0, min(total, 1<<16))
-	buf := make([]byte, 1<<16)
-	for left := total; left > 0; {
-		b := buf[:4*min(left, uint64(len(buf)/4))]
-		if _, err := io.ReadFull(body, b); err != nil {
-			return nil, bad("cut short, %d of %d samples missing: %w", left, total, err)
+	hashed := io.TeeReader(body, sum)
+	vals, err := readSamples(hashed, total)
+	if err != nil {
+		return nil, bad("%w", err)
+	}
+	var paint *gridPaint
+	if version == gridPainted {
+		if paint, err = readPaint(hashed, total); err != nil {
+			return nil, bad("the paint: %w", err)
 		}
-		sum.Write(b)
-		for i := 0; i < len(b); i += 4 {
-			vals = append(vals, math.Float32frombits(binary.LittleEndian.Uint32(b[i:])))
-		}
-		left -= uint64(len(b) / 4)
 	}
 	want := make([]byte, sha256.Size)
 	if _, err := io.ReadFull(body, want); err != nil {
@@ -156,15 +174,78 @@ func DecodeGrid(r io.Reader) (*Grid, error) {
 		return nil, bad("damaged: the checksum does not match")
 	}
 	if flags&gridGzip != 0 { // read gzip's own ending, so r is past the grid
-		if n, err := body.Read(buf[:1]); n != 0 || !errors.Is(err, io.EOF) {
+		if n, err := body.Read(make([]byte, 1)); n != 0 || !errors.Is(err, io.EOF) {
 			return nil, bad("the gzip stream does not end after the grid: %v", err)
 		}
 	}
 	return &Grid{
-		vals: vals, nx: int(nx), ny: int(ny), nz: int(nz),
+		vals: vals, paint: paint, nx: int(nx), ny: int(ny), nz: int(nz),
 		min: v3.XYZ(n[0], n[1], n[2]), h: n[3],
 		src: v3.Box{Min: v3.XYZ(n[4], n[5], n[6]), Max: v3.XYZ(n[7], n[8], n[9])},
 	}, nil
+}
+
+func writeSamples(w io.Writer, vals []float32) error {
+	buf := make([]byte, 0, 1<<16)
+	for i, v := range vals {
+		buf = binary.LittleEndian.AppendUint32(buf, math.Float32bits(v))
+		if len(buf) == cap(buf) || i == len(vals)-1 {
+			if _, err := w.Write(buf); err != nil {
+				return err
+			}
+			buf = buf[:0]
+		}
+	}
+	return nil
+}
+
+func readSamples(r io.Reader, total uint64) ([]float32, error) {
+	vals := make([]float32, 0, min(total, 1<<16))
+	buf := make([]byte, 1<<16)
+	for left := total; left > 0; {
+		b := buf[:4*min(left, uint64(len(buf)/4))]
+		if _, err := io.ReadFull(r, b); err != nil {
+			return nil, fmt.Errorf("cut short, %d of %d samples missing: %w", left, total, err)
+		}
+		for i := 0; i < len(b); i += 4 {
+			vals = append(vals, math.Float32frombits(binary.LittleEndian.Uint32(b[i:])))
+		}
+		left -= uint64(len(b) / 4)
+	}
+	return vals, nil
+}
+
+func readPaint(r io.Reader, total uint64) (*gridPaint, error) {
+	var n uint32
+	if err := binary.Read(r, binary.LittleEndian, &n); err != nil {
+		return nil, err
+	}
+	if n > 1<<20 { // a guard: a material is a hundred bytes or so
+		return nil, fmt.Errorf("a list of materials %d bytes long", n)
+	}
+	b := make([]byte, n)
+	if _, err := io.ReadFull(r, b); err != nil {
+		return nil, err
+	}
+	p := &gridPaint{}
+	if err := json.Unmarshal(b, &p.mats); err != nil {
+		return nil, err
+	}
+	if len(p.mats) == 0 {
+		return nil, fmt.Errorf("no materials")
+	}
+	for range p.mats {
+		dist, err := readSamples(r, total)
+		if err != nil {
+			return nil, err
+		}
+		weight, err := readSamples(r, total)
+		if err != nil {
+			return nil, err
+		}
+		p.dist, p.weight = append(p.dist, dist), append(p.weight, weight)
+	}
+	return p, nil
 }
 
 // Save writes the grid to a file, replacing it in one step. LoadGrid reads

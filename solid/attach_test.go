@@ -94,10 +94,10 @@ func TestAttachSugarLandsOnExpectedFace(t *testing.T) {
 	p := Box(v3.XYZ(2, 2, 2), 0)
 	const g = 0.25
 	cases := []struct {
-		name string
+		name  string
 		moved *Solid
-		face string // which anchor of moved should match
-		want v3.Vec
+		face  string // which anchor of moved should match
+		want  v3.Vec
 	}{
 		{"AttachOnTop", s.AttachOnTop(p, g).Solid(), "bottom", v3.XYZ(0, 0, 2+g)},
 		{"AttachUnderneath", s.AttachUnderneath(p, g).Solid(), "top", v3.XYZ(0, 0, -2-g)},

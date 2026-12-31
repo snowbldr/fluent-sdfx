@@ -133,7 +133,13 @@ func ExportGo(h *History, o ExportOptions) ([]byte, error) {
 	}
 	out.WriteString("\t}\n}\n")
 	if o.Main {
-		fmt.Fprintf(&out, "\nfunc main() {\n\tfor name, s := range Build() {\n\t\ts.STL(name+\".stl\", %s)\n\t}\n}\n", num(o.CellsPerMM))
+		write := `STL(name+".stl"`
+		for _, b := range res.Bodies {
+			if len(b.Materials) > 0 { // an STL holds no materials
+				write = `ThreeMF(name+".3mf"`
+			}
+		}
+		fmt.Fprintf(&out, "\nfunc main() {\n\tfor name, s := range Build() {\n\t\ts.%s, %s)\n\t}\n}\n", write, num(o.CellsPerMM))
 	}
 	out.WriteString(helpers.String())
 	b, err := format.Source([]byte(out.String()))
@@ -718,6 +724,11 @@ func (x *exporter) value(raw any, t reflect.Type) (expr, error) {
 		if strings.HasPrefix(r, "$") {
 			p, ok := x.params[r[1:]]
 			if !ok {
+				// A param that is no Go constant or vector, such as a
+				// material, is written out where it is used.
+				if v, given := x.h.Params[r[1:]]; given {
+					return x.value(v, t)
+				}
 				return expr{}, fmt.Errorf("no param %s", r[1:])
 			}
 			return x.fit(p, t)

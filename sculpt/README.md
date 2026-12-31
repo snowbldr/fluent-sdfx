@@ -21,6 +21,7 @@ The tests here are the realistic cases the verbs are judged on.
 | `Grid.Keep(seed)` | grid | Keeps only the body containing `seed`. |
 | `Grid.Smooth(r)` | grid | Rounds every convex edge and fills every concave crease at radius r: shrink/grow then grow/shrink, redistanced between steps. Removes features thinner than 2r, by definition. |
 | `Grid.Save(path, compress)`, `LoadGrid(path)` | grid | A grid on disk and back, bit for bit; `Encode` and `DecodeGrid` do the same on a stream. Checksummed, written whole or not at all. |
+| paint | grid | A painted solid stays painted through every verb here: `Pull` takes the paint along with the surface, a grid samples it beside the distances and saves it in its file. |
 | `Grid.Solid()` | grid | Back to a `*solid.Solid` by trilinear interpolation, for Shell, booleans, export. |
 
 The usual chain: build with primitives and `Pull`, `Sample`, grid verbs,

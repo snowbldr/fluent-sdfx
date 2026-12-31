@@ -499,11 +499,26 @@ and where it differs from the sections above:
   `mirror: x`), and an old-format file is converted on load with the
   original kept as `.v1`.
 
+## Built (2026-12-30): Phase 4 materials
+
+- `solid`: `Material` (name, color, plastic), `Paint`, `PaintIn` (a region,
+  with a fade), `MaterialAt`, `SharesAt`, `Only`, `PaintMesh`. The paint is
+  beside the distance, never in it: an unpainted solid is what it was.
+- `ThreeMF` writes the materials three ways, because Bambu Studio 2.8 drops
+  the standard one: base materials, and the triangle attributes of Bambu
+  and Orca and of Prusa. Bambu Studio's own command line read the test
+  figure and wrote it back with every triangle's material kept.
+- `sculpt.Grid` samples paint beside the distances; file version 2 when
+  painted, version 1 as before otherwise.
+- `history`: `material:` at the top is the plastic the part is for; `check`
+  asks for it when missing and gives `strength`'s advice for it.
+
 Where to pick it up:
 
 1. An application builds its history panel and MCP on `history.Palette`,
    the edit operations and `StepResult` JSON.
-2. Phase 4 materials.
+2. Phase 4 leftovers: a paint brush in sculptui (it shows colors and
+   cannot set them), and a check in PrusaSlicer and Orca.
 3. UI controls: the drag gesture and the edit form are first drafts. A
    gizmo with handles at `at` and `at+by` is the next try, and a pull
    could store a ray anchor instead of the hit point.

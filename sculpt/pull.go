@@ -55,7 +55,7 @@ func Pull(s *solid.Solid, at, by v3.Vec, radius float64) *solid.Solid {
 	dest := at.Add(by)
 	reach := v3.XYZ(radius, radius, radius)
 	bb := s.Bounds().Box.Extend(v3.Box{Min: dest.Sub(reach), Max: dest.Add(reach)})
-	return solid.Wrap(&pullSDF{
+	pull := &pullSDF{
 		s:     s.SDF3,
 		dest:  dest.Raw(),
 		by:    by.Raw(),
@@ -63,7 +63,12 @@ func Pull(s *solid.Solid, at, by v3.Vec, radius float64) *solid.Solid {
 		r2:    radius * radius,
 		scale: 1 / (1 + stretch),
 		bb:    bb.SDF(),
-	})
+	}
+	out := solid.Wrap(pull)
+	if f := s.PaintField(); f != nil { // the paint is pulled along
+		out = out.WithPaintField(pulledPaint{f, pull})
+	}
+	return out
 }
 
 type pullSDF struct {
@@ -73,6 +78,26 @@ type pullSDF struct {
 	r, r2 float64
 	scale float64
 	bb    sdf.Box3
+}
+
+type pulledPaint struct {
+	from solid.PaintField
+	pull *pullSDF
+}
+
+func (p pulledPaint) SharesAt(q v3.Vec) []solid.Share {
+	return p.from.SharesAt(v3.Vec(p.pull.source(q.Raw())))
+}
+
+// source is the point that was pulled to q.
+func (p *pullSDF) source(q v3sdf.Vec) v3sdf.Vec {
+	d2 := q.Sub(p.dest).Length2()
+	if d2 >= p.r2 {
+		return q
+	}
+	t2 := d2 / p.r2
+	w := (1 - t2) * (1 - t2)
+	return q.Sub(p.by.MulScalar(w))
 }
 
 func (p *pullSDF) BoundingBox() sdf.Box3 { return p.bb }

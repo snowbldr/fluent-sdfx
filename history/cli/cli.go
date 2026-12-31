@@ -10,6 +10,7 @@
 //
 //	check   part.yaml               every step's status, as JSON; exit 1 if any failed or is blocked
 //	build   part.yaml -o part.stl   write the bodies as one STL or 3MF (by extension)
+//	build   part.yaml -o part.stl -split   one STL for each material
 //	export  part.yaml -o part.go    write the Go that builds the same part
 //	palette                         every op, its doc and its parameters, as JSON
 //	anchors part.yaml               every anchor a new step could use, as JSON
@@ -22,9 +23,13 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/snowbldr/fluent-sdfx/history"
+	"github.com/snowbldr/fluent-sdfx/mesh"
+	"github.com/snowbldr/fluent-sdfx/render"
+	"github.com/snowbldr/fluent-sdfx/solid"
 )
 
 // Run runs one command and returns the exit code.
@@ -38,6 +43,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	out := fs.String("o", "", "output file")
 	cells := fs.Float64("cells-per-mm", 4, "build: mesh density")
+	split := fs.Bool("split", false, "build: one STL for each material, part-grip.stl")
 	withMain := fs.Bool("main", true, "export: add a main that writes each body to an STL")
 	pkg := fs.String("package", "main", "export: package name")
 	// The file comes first, flags after: history build part.yaml -o part.stl.
@@ -72,6 +78,9 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		if code := emit(stdout, r); code != 0 {
 			return code
 		}
+		if h.Material == "" {
+			fmt.Fprintln(stderr, r.Advice[0])
+		}
 		if r.Err() != nil {
 			return 1
 		}
@@ -90,7 +99,20 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		if s == nil {
 			return fail(fmt.Errorf("history build: the history makes no solid"))
 		}
-		switch strings.ToLower(filepath.Ext(*out)) {
+		ext := strings.ToLower(filepath.Ext(*out))
+		if *split {
+			if ext != ".stl" {
+				return fail(fmt.Errorf("history build: -split writes .stl files; a .3mf holds every material in one"))
+			}
+			if err := buildSplit(stdout, s, *out, *cells); err != nil {
+				return fail(err)
+			}
+			return 0
+		}
+		if h.Material != "" && s.PaintField() == nil {
+			s = s.Paint(solid.Material{Plastic: h.Material})
+		}
+		switch ext {
 		case ".stl":
 			s.STL(*out, *cells)
 		case ".3mf":
@@ -116,6 +138,33 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stderr, "history: no command %s; want check, build, export, palette or anchors\n", cmd)
 	return 2
 }
+
+// buildSplit writes the part of s in each material as a file of its own.
+func buildSplit(stdout io.Writer, s *solid.Solid, out string, cellsPerMM float64) error {
+	if s.PaintField() == nil {
+		return fmt.Errorf("history build: -split: nothing is painted; give a step op: Paint or PaintIn")
+	}
+	base := strings.TrimSuffix(out, filepath.Ext(out))
+	used := map[string]bool{}
+	for _, m := range s.Materials() {
+		tris := mesh.ToTriangles(s.Only(m), render.NewMarchingCubesOctreeParallel(solid.CellsFor(s, cellsPerMM)))
+		if len(tris) == 0 {
+			continue // painted over, or cut away
+		}
+		name := strings.Trim(unfit.ReplaceAllString(strings.ToLower(m.Label()), "-"), "-")
+		for n, first := 2, name; used[name]; n++ {
+			name = fmt.Sprintf("%s-%d", first, n)
+		}
+		used[name] = true
+		path := base + "-" + name + filepath.Ext(out)
+		mesh.SaveSTL(path, tris)
+		fmt.Fprintf(stdout, "%s: %d triangles\n", path, len(tris))
+	}
+	return nil
+}
+
+// unfit is what a file name should not have.
+var unfit = regexp.MustCompile(`[^a-z0-9]+`)
 
 func emit(w io.Writer, v any) int {
 	enc := json.NewEncoder(w)

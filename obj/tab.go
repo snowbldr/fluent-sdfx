@@ -48,5 +48,5 @@ func AddTabs(s *solid.Solid, tab Tab, upper bool, mset []solid.M44) *solid.Solid
 	for i, m := range mset {
 		sdfM[i] = sdf.M44(m)
 	}
-	return solid.Wrap(obj.AddTabs(s.SDF3, tab, upper, sdfM))
+	return solid.Wrap(obj.AddTabs(s.SDF3, tab, upper, sdfM)).WithPaintField(s.PaintField())
 }

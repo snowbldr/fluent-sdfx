@@ -1,0 +1,37 @@
+# A grip in two materials: paint by step, by region, through moves, copies,
+# a blend and a cut.
+material: PLA # the body; the grip is painted
+params:
+  skin: {name: skin, color: "#2040E0", plastic: PLA}
+steps:
+  - name: handle
+    op: solid.Cylinder
+    args: {height: 60, radius: 10, round: 2}
+    then:
+      - {op: Paint, args: [$skin]}
+  - name: band
+    op: solid.Cylinder
+    args: {height: 12, radius: 30, round: 0}
+  - name: gripped
+    op: PaintIn
+    on: handle
+    args: {region: band, material: {name: grip, color: "#E02020", plastic: TPU 95A}, fade: 2}
+  - name: knob
+    op: solid.Sphere
+    args: [9]
+    then:
+      - {op: Paint, args: {name: knob, color: "#20C040"}}
+      - {op: Translate, args: [handle.TopFace]}
+  - name: whole
+    op: SmoothUnion
+    on: gripped
+    args: {min: {op: solid.PolyMin, args: [3]}, other: [knob]}
+  - name: hole
+    op: solid.Cylinder
+    args: {height: 100, radius: 3, round: 0}
+  - name: part
+    op: Cut
+    on: whole
+    args: [hole]
+    then:
+      - {op: RotateY, args: [90]}

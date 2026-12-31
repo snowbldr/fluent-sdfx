@@ -67,6 +67,9 @@ type meshInfo struct {
 	Millis    int64        `json:"millis"`
 	Steps     []stepStatus `json:"steps,omitempty"` // the steps that are not ok
 	Error     string       `json:"error,omitempty"`
+	// Painted says the corners are followed by colors, three bytes for each
+	// triangle.
+	Painted bool `json:"painted,omitempty"`
 }
 
 type stepStatus struct {
@@ -358,7 +361,18 @@ func meshOf(t0 time.Time, res *history.Result, cells int) ([]byte, meshInfo) {
 		return nil, info
 	}
 	tris := mesh.CollectTriangles(sol, render.NewMarchingCubesOctreeParallel(cells))
-	b := make([]byte, 0, len(tris)*36)
+	var colors []byte
+	if sol.PaintField() != nil {
+		info.Painted = true
+		faces := sol.PaintMesh(tris)
+		tris = make([]mesh.Triangle3, len(faces))
+		for i, f := range faces {
+			tris[i] = f.Triangle3
+			c := f.Material.RGBA()
+			colors = append(colors, c.R, c.G, c.B)
+		}
+	}
+	b := make([]byte, 0, len(tris)*36+len(colors))
 	for _, t := range tris {
 		for _, p := range t {
 			b = binary.LittleEndian.AppendUint32(b, math.Float32bits(float32(p.X)))
@@ -367,7 +381,7 @@ func meshOf(t0 time.Time, res *history.Result, cells int) ([]byte, meshInfo) {
 		}
 	}
 	info.Triangles, info.Millis = len(tris), time.Since(t0).Milliseconds()
-	return b, info
+	return append(b, colors...), info
 }
 
 func writeMesh(w http.ResponseWriter, b []byte, info meshInfo, version int) {

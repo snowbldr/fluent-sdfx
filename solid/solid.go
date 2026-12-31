@@ -139,7 +139,7 @@ func UnionAll(solids ...*Solid) *Solid {
 	for i, s := range solids {
 		sdf3s[i] = s.SDF3
 	}
-	return &Solid{sdf.Union3D(sdf3s...)}
+	return joinPaint(&Solid{sdf.Union3D(sdf3s...)}, nil, solids)
 }
 
 // Bounds returns the solid's 3D axis-aligned bounding box as a fluent v3.Box.
@@ -155,12 +155,12 @@ func (s *Solid) Bounds() Box3 {
 // X and Y are untouched. This is the "sit it on the print bed" move: a solid
 // spanning Z 4..10 comes back spanning 0..6.
 func (s *Solid) ZeroZ() *Solid {
-	return &Solid{sdf.Transform3D(s.SDF3, sdf.Translate3d(v3sdf.Vec{Z: -s.SDF3.BoundingBox().Min.Z}))}
+	return s.transformed(sdf.Translate3d(v3sdf.Vec{Z: -s.SDF3.BoundingBox().Min.Z}))
 }
 
 // Translate moves the solid by v, adding v.X, v.Y and v.Z to every point.
 func (s *Solid) Translate(v v3.Vec) *Solid {
-	return &Solid{sdf.Transform3D(s.SDF3, sdf.Translate3d(v3sdf.Vec(v)))}
+	return s.transformed(sdf.Translate3d(v3sdf.Vec(v)))
 }
 
 // TranslateX moves the solid x along X; Y and Z are unchanged.
@@ -189,7 +189,7 @@ func (s *Solid) TranslateXYZ(x, y, z float64) *Solid { return s.Translate(v3.XYZ
 // about the axis through the origin, so an off-axis solid swings around it
 // rather than spinning in place.
 func (s *Solid) RotateX(angleDeg float64) *Solid {
-	return &Solid{sdf.Transform3D(s.SDF3, sdf.RotateX(angleDeg*math.Pi/180))}
+	return s.transformed(sdf.RotateX(angleDeg * math.Pi / 180))
 }
 
 // RotateY rotates the solid angleDeg degrees about the world Y axis, by the
@@ -197,7 +197,7 @@ func (s *Solid) RotateX(angleDeg float64) *Solid {
 // about the axis through the origin, so an off-axis solid swings around it
 // rather than spinning in place.
 func (s *Solid) RotateY(angleDeg float64) *Solid {
-	return &Solid{sdf.Transform3D(s.SDF3, sdf.RotateY(angleDeg*math.Pi/180))}
+	return s.transformed(sdf.RotateY(angleDeg * math.Pi / 180))
 }
 
 // RotateZ rotates the solid angleDeg degrees about the world Z axis, by the
@@ -205,19 +205,19 @@ func (s *Solid) RotateY(angleDeg float64) *Solid {
 // about the axis through the origin, so an off-axis solid swings around it
 // rather than spinning in place.
 func (s *Solid) RotateZ(angleDeg float64) *Solid {
-	return &Solid{sdf.Transform3D(s.SDF3, sdf.RotateZ(angleDeg*math.Pi/180))}
+	return s.transformed(sdf.RotateZ(angleDeg * math.Pi / 180))
 }
 
 // RotateAxis rotates the solid angleDeg degrees about the line through the
 // origin along axis, by the right-hand rule. axis is normalized internally,
 // so it need not be a unit vector, but it must be non-zero.
 func (s *Solid) RotateAxis(axis v3.Vec, angleDeg float64) *Solid {
-	return &Solid{sdf.Transform3D(s.SDF3, sdf.Rotate3d(v3sdf.Vec(axis), angleDeg*math.Pi/180))}
+	return s.transformed(sdf.Rotate3d(v3sdf.Vec(axis), angleDeg*math.Pi/180))
 }
 
 // RotateToVector rotates the solid so that the 'from' direction aligns with the 'to' direction.
 func (s *Solid) RotateToVector(from, to v3.Vec) *Solid {
-	return &Solid{sdf.Transform3D(s.SDF3, sdf.RotateToVector(v3sdf.Vec(from), v3sdf.Vec(to)))}
+	return s.transformed(sdf.RotateToVector(v3sdf.Vec(from), v3sdf.Vec(to)))
 }
 
 // Scale multiplies each coordinate by the matching component of v, about the
@@ -226,39 +226,39 @@ func (s *Solid) RotateToVector(from, to v3.Vec) *Solid {
 // centered at x=20. Non-uniform scaling also breaks the exact-distance
 // property of the field; use ScaleUniform when distance must be preserved.
 func (s *Solid) Scale(v v3.Vec) *Solid {
-	return &Solid{sdf.Transform3D(s.SDF3, sdf.Scale3d(v3sdf.Vec(v)))}
+	return s.transformed(sdf.Scale3d(v3sdf.Vec(v)))
 }
 
 // ScaleUniform scales uniformly on all axes. Unlike Scale, distance is preserved.
 func (s *Solid) ScaleUniform(k float64) *Solid {
-	return &Solid{sdf.ScaleUniform3D(s.SDF3, k)}
+	return s.warpedPaint(&Solid{sdf.ScaleUniform3D(s.SDF3, k)}, k, func(p v3.Vec) v3.Vec { return p.DivScalar(k) })
 }
 
 // Transform applies the 4x4 homogeneous matrix m to the solid in world space.
 // Build m with the package helpers (Translate3d, RotateXMatrix, Scale3d,
 // MirrorXY, Rotate3dMatrix, ...) and compose them with M44.Mul.
 func (s *Solid) Transform(m M44) *Solid {
-	return &Solid{sdf.Transform3D(s.SDF3, sdf.M44(m))}
+	return s.transformed(sdf.M44(m))
 }
 
 // MirrorXY mirrors across the XY plane (negates Z).
 func (s *Solid) MirrorXY() *Solid {
-	return &Solid{sdf.Transform3D(s.SDF3, sdf.MirrorXY())}
+	return s.transformed(sdf.MirrorXY())
 }
 
 // MirrorXZ mirrors across the XZ plane (negates Y).
 func (s *Solid) MirrorXZ() *Solid {
-	return &Solid{sdf.Transform3D(s.SDF3, sdf.MirrorXZ())}
+	return s.transformed(sdf.MirrorXZ())
 }
 
 // MirrorYZ mirrors across the YZ plane (negates X).
 func (s *Solid) MirrorYZ() *Solid {
-	return &Solid{sdf.Transform3D(s.SDF3, sdf.MirrorYZ())}
+	return s.transformed(sdf.MirrorYZ())
 }
 
 // MirrorXeqY mirrors across the X==Y plane (swaps X and Y).
 func (s *Solid) MirrorXeqY() *Solid {
-	return &Solid{sdf.Transform3D(s.SDF3, sdf.MirrorXeqY())}
+	return s.transformed(sdf.MirrorXeqY())
 }
 
 // Center translates the solid so its bounding box center is at the origin.
@@ -281,7 +281,7 @@ func (s *Solid) Union(other ...*Solid) *Solid {
 	for i, o := range other {
 		sdf3s[i+1] = o.SDF3
 	}
-	return &Solid{sdf.Union3D(sdf3s...)}
+	return joinPaint(&Solid{sdf.Union3D(sdf3s...)}, nil, append([]*Solid{s}, other...))
 }
 
 // Add is an alias for Union.
@@ -299,7 +299,7 @@ func (s *Solid) Intersect(other ...*Solid) *Solid {
 	for i, o := range other {
 		sdf3s[i] = o.SDF3
 	}
-	return &Solid{sdf.Intersect3D(s.SDF3, sdf.Union3D(sdf3s...))}
+	return s.samePaint(&Solid{sdf.Intersect3D(s.SDF3, sdf.Union3D(sdf3s...))})
 }
 
 // Cut subtracts the union of any number of other solids from s. With no
@@ -312,7 +312,7 @@ func (s *Solid) Cut(other ...*Solid) *Solid {
 	for i, o := range other {
 		sdf3s[i] = o.SDF3
 	}
-	return &Solid{sdf.Difference3D(s.SDF3, sdf.Union3D(sdf3s...))}
+	return s.samePaint(&Solid{sdf.Difference3D(s.SDF3, sdf.Union3D(sdf3s...))})
 }
 
 // Difference is an alias for Cut.
@@ -369,24 +369,24 @@ func (s *Solid) SliceAt(p plane.Plane) sdf.SDF2 {
 
 // Shrink returns a new solid inset by the given amount on all surfaces.
 func (s *Solid) Shrink(amount float64) *Solid {
-	return &Solid{&offsetSDF3{s.SDF3, amount}}
+	return s.samePaint(&Solid{&offsetSDF3{s.SDF3, amount}})
 }
 
 // Grow returns a new solid expanded by the given amount on all surfaces.
 func (s *Solid) Grow(amount float64) *Solid {
-	return &Solid{&offsetSDF3{s.SDF3, -amount}}
+	return s.samePaint(&Solid{&offsetSDF3{s.SDF3, -amount}})
 }
 
 // Correct scales an SDF's distance values without changing the shape.
 // Factor < 1 makes the octree renderer explore more cells, fixing holes
 // caused by operations like TwistExtrude3D that overestimate distances.
 func (s *Solid) Correct(factor float64) *Solid {
-	return &Solid{&correctedSDF3{s.SDF3, factor}}
+	return s.samePaint(&Solid{&correctedSDF3{s.SDF3, factor}})
 }
 
 // CutPlane cuts the solid along a plane. The solid on the normal side remains.
 func (s *Solid) CutPlane(point, normal v3.Vec) *Solid {
-	return &Solid{sdf.Cut3D(s.SDF3, v3sdf.Vec(point), v3sdf.Vec(normal))}
+	return s.samePaint(&Solid{sdf.Cut3D(s.SDF3, v3sdf.Vec(point), v3sdf.Vec(normal))})
 }
 
 // Split cuts the solid along a plane and returns both halves.
@@ -398,25 +398,26 @@ func (s *Solid) Split(p plane.Plane) (*Solid, *Solid) {
 
 // Elongate stretches the solid by the given amounts along each axis.
 func (s *Solid) Elongate(h v3.Vec) *Solid {
-	return &Solid{sdf.Elongate3D(s.SDF3, v3sdf.Vec(h))}
+	half := v3.XYZ(math.Abs(h.X)/2, math.Abs(h.Y)/2, math.Abs(h.Z)/2)
+	return s.warpedPaint(&Solid{sdf.Elongate3D(s.SDF3, v3sdf.Vec(h))}, 1, func(p v3.Vec) v3.Vec { return p.Sub(p.Clamp(half.Neg(), half)) })
 }
 
 // Shell hollows out the solid, leaving a shell of the given thickness.
 func (s *Solid) Shell(thickness float64) *Solid {
-	return New(sdf.Shell3D(s.SDF3, thickness))
+	return s.samePaint(New(sdf.Shell3D(s.SDF3, thickness)))
 }
 
 // Offset expands (positive) or contracts (negative) the solid by the given
 // distance along its surface normal.
 func (s *Solid) Offset(distance float64) *Solid {
-	return Wrap(sdf.Offset3D(s.SDF3, distance))
+	return s.samePaint(Wrap(sdf.Offset3D(s.SDF3, distance)))
 }
 
 // --- Pattern/array methods ---
 
 // Array creates an XYZ grid array of the solid.
 func (s *Solid) Array(numX, numY, numZ int, step v3.Vec) *Solid {
-	return &Solid{sdf.Array3D(s.SDF3, v3isdf.Vec{X: numX, Y: numY, Z: numZ}, v3sdf.Vec(step))}
+	return s.arrayed(&Solid{sdf.Array3D(s.SDF3, v3isdf.Vec{X: numX, Y: numY, Z: numZ}, v3sdf.Vec(step))}, nil, numX, numY, numZ, step)
 }
 
 // SmoothArray creates an XYZ grid array using min for blending adjacent copies.
@@ -424,7 +425,7 @@ func (s *Solid) Array(numX, numY, numZ int, step v3.Vec) *Solid {
 func (s *Solid) SmoothArray(numX, numY, numZ int, step v3.Vec, min sdf.MinFunc) *Solid {
 	arr := sdf.Array3D(s.SDF3, v3isdf.Vec{X: numX, Y: numY, Z: numZ}, v3sdf.Vec(step))
 	arr.(*sdf.ArraySDF3).SetMin(min)
-	return &Solid{arr}
+	return s.arrayed(&Solid{arr}, min, numX, numY, numZ, step)
 }
 
 // RotateCopyZ creates N copies of the solid evenly spaced around the Z axis.
@@ -455,7 +456,7 @@ func (s *Solid) RotateCopyZ(n int) *Solid {
 	// falsely panic on rotationally symmetric solids whose XY bbox
 	// spans 270°. Skip both recenter and check.
 	if isNearAxisZ(c, bb.Size()) {
-		return &Solid{sdf.RotateCopy3D(s.SDF3, n)}
+		return s.aroundZ(&Solid{sdf.RotateCopy3D(s.SDF3, n)}, n)
 	}
 	// Validate angular extent on the incoming bbox. Extent is invariant
 	// under rotation about Z, so checking before the recenter rotation
@@ -464,7 +465,8 @@ func (s *Solid) RotateCopyZ(n int) *Solid {
 	// sector boundary.
 	checkAngularExtentZ("RotateCopyZ", bb.Box, n)
 	atDeg := math.Atan2(c.Y, c.X) * 180 / math.Pi
-	folded := &Solid{sdf.RotateCopy3D(s.RotateZ(-atDeg).SDF3, n)}
+	flat := s.RotateZ(-atDeg)
+	folded := flat.aroundZ(&Solid{sdf.RotateCopy3D(flat.SDF3, n)}, n)
 	return folded.RotateZ(atDeg)
 }
 
@@ -493,7 +495,7 @@ func (s *Solid) RotateCopyAtZ(n int, atDeg float64) *Solid {
 	if !isNearAxisZ(bb.Center(), bb.Size()) {
 		checkAngularExtentZ("RotateCopyAtZ", bb.Box, n)
 	}
-	out := &Solid{sdf.RotateCopy3D(s.SDF3, n)}
+	out := s.aroundZ(&Solid{sdf.RotateCopy3D(s.SDF3, n)}, n)
 	if atDeg == 0 {
 		return out
 	}
@@ -559,14 +561,14 @@ func isNearAxisZ(center, size v3.Vec) bool {
 // RotateUnionZ creates a union of the solid rotated N times by the given step matrix.
 // Useful for creating patterns with custom rotation + translation per step.
 func (s *Solid) RotateUnionZ(n int, step M44) *Solid {
-	return &Solid{sdf.RotateUnion3D(s.SDF3, n, sdf.M44(step))}
+	return s.stepped(&Solid{sdf.RotateUnion3D(s.SDF3, n, sdf.M44(step))}, nil, n, step)
 }
 
 // SmoothRotateUnionZ creates N rotated copies blended with min.
 func (s *Solid) SmoothRotateUnionZ(n int, step M44, min sdf.MinFunc) *Solid {
 	ru := sdf.RotateUnion3D(s.SDF3, n, sdf.M44(step))
 	ru.(*sdf.RotateUnionSDF3).SetMin(min)
-	return &Solid{ru}
+	return s.stepped(&Solid{ru}, min, n, step)
 }
 
 // Multi creates a union of the solid at the given positions. Variadic so
@@ -578,7 +580,11 @@ func (s *Solid) Multi(positions ...v3.Vec) *Solid {
 	if len(positions) == 0 {
 		return s
 	}
-	return &Solid{sdf.Multi3D(s.SDF3, v3Slice(positions))}
+	return s.copiedPaint(&Solid{sdf.Multi3D(s.SDF3, v3Slice(positions))}, nil, func(add func(sdf.M44)) {
+		for _, p := range positions {
+			add(sdf.Translate3d(p.Raw()))
+		}
+	})
 }
 
 // LineOf creates a union of the solid along a line from p0 to p1.
@@ -595,13 +601,25 @@ func (s *Solid) LineOf(p0, p1 v3.Vec, pattern string) *Solid {
 	if !hasCopy {
 		return s
 	}
-	return &Solid{sdf.LineOf3D(s.SDF3, v3sdf.Vec(p0), v3sdf.Vec(p1), pattern)}
+	return s.copiedPaint(&Solid{sdf.LineOf3D(s.SDF3, v3sdf.Vec(p0), v3sdf.Vec(p1), pattern)}, nil, func(add func(sdf.M44)) {
+		x, dx := p0, p1.Sub(p0).DivScalar(float64(len(pattern)))
+		for _, c := range pattern {
+			if c == 'x' {
+				add(sdf.Translate3d(x.Raw()))
+			}
+			x = x.Add(dx)
+		}
+	})
 }
 
 // Orient creates a union of the solid oriented along each direction vector.
 // base is the original orientation vector of the solid.
 func (s *Solid) Orient(base v3.Vec, directions []v3.Vec) *Solid {
-	return &Solid{sdf.Orient3D(s.SDF3, v3sdf.Vec(base), v3Slice(directions))}
+	return s.copiedPaint(&Solid{sdf.Orient3D(s.SDF3, v3sdf.Vec(base), v3Slice(directions))}, nil, func(add func(sdf.M44)) {
+		for _, d := range directions {
+			add(sdf.RotateToVector(base.Raw(), d.Raw()))
+		}
+	})
 }
 
 // --- Sampling methods ---
@@ -609,7 +627,7 @@ func (s *Solid) Orient(base v3.Vec, directions []v3.Vec) *Solid {
 // Voxel samples the solid into a voxel grid and returns an SDF3 that trilinearly interpolates it.
 // meshCells is the resolution on the longest axis; progress receives 0-1 sampling progress (may be nil).
 func (s *Solid) Voxel(meshCells int, progress chan float64) *Solid {
-	return &Solid{sdf.NewVoxelSDF3(s.SDF3, meshCells, progress)}
+	return s.samePaint(&Solid{sdf.NewVoxelSDF3(s.SDF3, meshCells, progress)})
 }
 
 // Benchmark reports the evaluation speed of the solid's SDF3.
@@ -695,7 +713,14 @@ func (s *Solid) STL(path string, cellsPerMM float64, decimate ...float64) {
 // bounding-box axis, so the same value gives proportional detail across
 // parts of different sizes. See STL for a table of typical values and
 // notes on the MinCells floor.
+//
+// A painted solid (Paint, PaintIn) is written with a material on every
+// triangle, which slicers with several filaments offer to assign.
 func (s *Solid) ThreeMF(path string, cellsPerMM float64) {
+	if s.PaintField() != nil {
+		s.painted3MF(path, CellsFor(s, cellsPerMM))
+		return
+	}
 	flrender.To3MF(s, path, CellsFor(s, cellsPerMM))
 }
 

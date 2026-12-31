@@ -11,5 +11,5 @@ func ChamferedCylinder(s *solid.Solid, kb, kt float64) *solid.Solid {
 	if err != nil {
 		panic(err)
 	}
-	return solid.Wrap(out)
+	return solid.Wrap(out).WithPaintField(s.PaintField())
 }

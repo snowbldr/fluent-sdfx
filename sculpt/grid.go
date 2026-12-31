@@ -20,11 +20,12 @@ import (
 //
 // Every verb returns a new Grid and leaves the receiver unchanged.
 type Grid struct {
-	vals       []float32 // (nx+1)(ny+1)(nz+1) corner samples, x fastest
-	nx, ny, nz int       // cells per axis
-	min        v3.Vec    // position of corner (0,0,0)
-	h          float64   // cell edge, mm
-	src        v3.Box    // bounds reported by Solid()
+	vals       []float32  // (nx+1)(ny+1)(nz+1) corner samples, x fastest
+	nx, ny, nz int        // cells per axis
+	min        v3.Vec     // position of corner (0,0,0)
+	h          float64    // cell edge, mm
+	src        v3.Box     // bounds reported by Solid()
+	paint      *gridPaint // nil when the solid had none
 }
 
 // samplePad is how many cells of air surround the solid's bounds when it
@@ -52,6 +53,9 @@ func Sample(s *solid.Solid, cells int) *Grid {
 	g := newGrid(bb, h, samplePad)
 	g.src = bb
 	g.fill(func(p v3.Vec) float64 { return s.Evaluate(p.Raw()) })
+	if f := s.PaintField(); f != nil {
+		g.samplePaint(f)
+	}
 	return g
 }
 
@@ -172,6 +176,9 @@ func (g *Grid) pad(n int) *Grid {
 			}
 		}
 	}
+	if g.paint != nil {
+		out.paint = g.paint.padded(g, out, n)
+	}
 	return out
 }
 
@@ -229,7 +236,11 @@ func (g *Grid) Volume() float64 {
 // outside it. The reported bounds are those of the solid the grid was
 // sampled from.
 func (g *Grid) Solid() *solid.Solid {
-	return solid.Wrap(&gridSDF{g: g, edge: g.boundaryMin(), lo: g.min, hi: g.pos(g.nx, g.ny, g.nz)})
+	out := solid.Wrap(&gridSDF{g: g, edge: g.boundaryMin(), lo: g.min, hi: g.pos(g.nx, g.ny, g.nz)})
+	if g.paint != nil {
+		out = out.WithPaintField(gridPaintField{g})
+	}
+	return out
 }
 
 type gridSDF struct {
@@ -255,7 +266,10 @@ func (s *gridSDF) Evaluate(p v3sdf.Vec) float64 {
 }
 
 // interp is the trilinear reconstruction at a point inside the lattice.
-func (g *Grid) interp(p v3.Vec) float64 {
+func (g *Grid) interp(p v3.Vec) float64 { return g.lerp(g.vals, p) }
+
+// lerp is interp on any samples of the lattice.
+func (g *Grid) lerp(vals []float32, p v3.Vec) float64 {
 	f := p.Sub(g.min).DivScalar(g.h)
 	i, j, k := int(f.X), int(f.Y), int(f.Z)
 	if i >= g.nx {
@@ -268,7 +282,7 @@ func (g *Grid) interp(p v3.Vec) float64 {
 		k = g.nz - 1
 	}
 	dx, dy, dz := f.X-float64(i), f.Y-float64(j), f.Z-float64(k)
-	at := func(i, j, k int) float64 { return float64(g.vals[g.idx(i, j, k)]) }
+	at := func(i, j, k int) float64 { return float64(vals[g.idx(i, j, k)]) }
 	c00 := at(i, j, k)*(1-dx) + at(i+1, j, k)*dx
 	c10 := at(i, j+1, k)*(1-dx) + at(i+1, j+1, k)*dx
 	c01 := at(i, j, k+1)*(1-dx) + at(i+1, j, k+1)*dx

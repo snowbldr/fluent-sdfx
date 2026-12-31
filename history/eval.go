@@ -199,6 +199,7 @@ func (rt *Runtime) eval(h *History, save bool) *Result {
 		}
 	}
 	res.bodies(sc)
+	res.Material, res.Advice = h.Material, materialAdvice(h.Material)
 	return res
 }
 

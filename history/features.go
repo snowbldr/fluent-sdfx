@@ -136,7 +136,7 @@ var featureless = map[string]string{
 	"solid.Placement.Add": whyJoin, "solid.Placement.Union": whyJoin, "solid.Placement.Cut": whyJoin, "solid.Placement.Difference": whyJoin, "solid.Placement.Intersect": whyJoin,
 	"solid.Placement.SmoothAdd": whyJoin, "solid.Placement.SmoothUnion": whyJoin, "solid.Placement.SmoothCut": whyJoin, "solid.Placement.SmoothDifference": whyJoin, "solid.Placement.SmoothIntersect": whyJoin,
 
-	"solid.Solid.Add": whyJoin, "solid.Solid.Union": whyJoin, "solid.Solid.Cut": whyJoin, "solid.Solid.Difference": whyJoin, "solid.Solid.Intersect": whyJoin, "solid.Solid.CutPlane": whyJoin,
+	"solid.Solid.Add": whyJoin, "solid.Solid.Union": whyJoin, "solid.Solid.Cut": whyJoin, "solid.Solid.Difference": whyJoin, "solid.Solid.Intersect": whyJoin, "solid.Solid.CutPlane": whyJoin, "solid.Solid.Only": whyJoin,
 	"solid.Solid.SmoothAdd": whyJoin, "solid.Solid.SmoothUnion": whyJoin, "solid.Solid.SmoothCut": whyJoin, "solid.Solid.SmoothDifference": whyJoin, "solid.Solid.SmoothIntersect": whyJoin,
 
 	"solid.Solid.Array": whyCopies, "solid.Solid.SmoothArray": whyCopies, "solid.Solid.Multi": whyCopies, "solid.Solid.LineOf": whyCopies, "solid.Solid.Orient": whyCopies,

@@ -34,6 +34,16 @@ func main() {
 		for _, p := range pts {
 			out[name] = append(out[name], validate.At(s, p))
 		}
+		if s.PaintField() == nil {
+			continue
+		}
+		index := map[any]float64{}
+		for i, m := range s.Materials() {
+			index[m] = float64(i)
+		}
+		for _, p := range pts { // and what it is made of there
+			out[name] = append(out[name], index[s.MaterialAt(p)])
+		}
 	}
 	json.NewEncoder(os.Stdout).Encode(out)
 }
@@ -45,7 +55,7 @@ func TestExportCompilesAndIsCongruent(t *testing.T) {
 	if testing.Short() {
 		t.Skip("compiles a program per history")
 	}
-	for _, name := range []string{"figure", "ornament", "cluster", "kitchen", "registered", "features", "constructors"} {
+	for _, name := range []string{"figure", "ornament", "cluster", "kitchen", "registered", "features", "constructors", "materials"} {
 		t.Run(name, func(t *testing.T) {
 			h := load(t, "testdata/"+name+".yaml")
 			if name == "constructors" {
@@ -108,8 +118,17 @@ func TestExportCompilesAndIsCongruent(t *testing.T) {
 			}
 			for _, b := range r.Bodies {
 				vals := got[b.Name]
-				if len(vals) != len(pts) {
-					t.Fatalf("body %s missing from the export", b.Name)
+				n := len(pts)
+				if b.Materials != nil {
+					n *= 2
+				}
+				if len(vals) != n {
+					t.Fatalf("body %s: the export has %d values, want %d", b.Name, len(vals), n)
+				}
+				for k, m := range vals[len(pts):] {
+					if want := b.Solid.MaterialAt(pts[k]); b.Materials[int(m)] != want {
+						t.Fatalf("body %s at %v: the export is %s, the runtime %s", b.Name, pts[k], b.Materials[int(m)].Label(), want.Label())
+					}
 				}
 				for k, p := range pts {
 					if want := validate.At(b.Solid, p); vals[k] != want {

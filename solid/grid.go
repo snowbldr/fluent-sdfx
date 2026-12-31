@@ -155,7 +155,7 @@ func sampleGrid(s *Solid, region sdf.Box3, h float64) (*Solid, GridInfo) {
 		Samples:  len(g.vals),
 		Bytes:    len(g.vals) * 4,
 	}
-	return Wrap(g), info
+	return s.samePaint(Wrap(g)), info
 }
 
 // fill evaluates the source at every corner, one z-slab per goroutine.

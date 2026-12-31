@@ -3,9 +3,11 @@ package history
 import (
 	"fmt"
 	"reflect"
+	"strings"
 
 	"github.com/snowbldr/fluent-sdfx/anchor"
 	"github.com/snowbldr/fluent-sdfx/solid"
+	"github.com/snowbldr/fluent-sdfx/strength"
 	v3 "github.com/snowbldr/fluent-sdfx/vec/v3"
 )
 
@@ -14,6 +16,10 @@ import (
 type Result struct {
 	Steps  []StepResult `json:"steps"`
 	Bodies []Body       `json:"bodies"`
+	// Material is the history's, and Advice what designing for it changes,
+	// or the reminder to ask when it is not given.
+	Material string   `json:"material,omitempty"`
+	Advice   []string `json:"advice,omitempty"`
 }
 
 // StepResult is one step's outcome, in a form an agent can act on: the
@@ -49,6 +55,8 @@ type Body struct {
 	Step  int          `json:"step"`
 	Name  string       `json:"name"` // the step's name, or #index
 	Solid *solid.Solid `json:"-"`
+	// Materials are those the body is painted with, if it is.
+	Materials []solid.Material `json:"materials,omitempty"`
 }
 
 // Err returns the first failed or blocked step as an error, or nil.
@@ -151,7 +159,7 @@ func (r *Result) bodies(sc *scope) {
 			continue
 		}
 		if s := asSolid(sc.slots[i].val); s != nil {
-			r.Bodies = append(r.Bodies, Body{Step: i, Name: r.Steps[i].label(), Solid: s})
+			r.Bodies = append(r.Bodies, Body{Step: i, Name: r.Steps[i].label(), Solid: s, Materials: s.Materials()})
 		}
 	}
 }
@@ -240,4 +248,20 @@ func (r *Result) Anchors() []AnchorInfo {
 		out = append(out, featureAnchors(s.Name, s.Index, s.feats)...)
 	}
 	return out
+}
+
+// materialAdvice is what a designer should know before the first step.
+func materialAdvice(name string) []string {
+	if name == "" {
+		return []string{"No material is given. Ask what the part will be printed in before going further, and write it as material: at the top of the file. It decides walls, clips, clearances and supports; a design for PLA can be useless in TPU."}
+	}
+	m, ok := strength.Named(name)
+	if !ok {
+		var have []string
+		for _, m := range strength.Materials {
+			have = append(have, m.Name)
+		}
+		return []string{fmt.Sprintf("No figures for %s (there are for %s): ask for its data sheet, or test a coupon.", name, strings.Join(have, ", "))}
+	}
+	return m.Advice()
 }

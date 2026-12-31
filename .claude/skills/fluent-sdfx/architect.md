@@ -7,6 +7,11 @@ Whatever the spec leaves implicit is what gets built wrong.
 These come from a real project where the same omissions cost days. Every one
 of them changes the geometry, and people almost never state them:
 
+- The target material: which plastic it will be printed in. It decides the
+  shape, not only the spool. TPU 95A is about 50 times as flexible as PLA, so
+  a wall needs 3.7 times the thickness to stay as stiff, a snap that holds in
+  PLA lets go, and supports bond to it. If the person has not said, this is
+  the first question, whatever else is clear.
 - **Manufacturing orientation.** How the part is made, and which face is down
   in that process. "The bottom" means the bottom in the *making* frame, which
   is often not the bottom in the *using* frame.
@@ -72,6 +77,8 @@ Envelope: <overall bounding size and where the part sits relative to the origin>
 
 Frame:
   Model: Z up, <what +X and +Y mean on this part>
+  Material: <what it is printed in, and what that changed in the design; one
+    line for each part or region that differs>
   Made: <process, and which model direction faces the plate or the mould>
   Used: <which model direction is up in use, if different>
   Translations: <each frame word the person used -> the model axis and sign>

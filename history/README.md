@@ -57,6 +57,43 @@ smooth), `kitchen.yaml` (every way of writing args).
 | `from` | An opaque reference to what made it (`chat/123`). Stored and returned exactly, never read. |
 | `anchor` | Instead of `op`: this step is a named point on a surface (below). |
 
+## Material and color
+
+`material: TPU 95A` at the top of the file, beside `params`, is the plastic
+the part is meant for. It changes no geometry. `check` answers with what
+designing for it changes (`advice`), and asks for it when it is missing,
+because it decides walls, clips, clearances and supports: ask before the
+first step.
+
+`Paint` and `PaintIn` say what single steps are made of:
+
+```yaml
+material: PLA
+steps:
+  - name: handle
+    op: solid.Cylinder
+    args: {height: 60, radius: 10, round: 2}
+    then:
+      - {op: Paint, args: {name: skin, color: "#2040E0"}}
+  - name: band
+    op: solid.Cylinder
+    args: {height: 12, radius: 30, round: 0}
+  - name: grip
+    op: PaintIn
+    on: handle
+    args: {region: band, material: {name: grip, color: "#E02020", plastic: TPU 95A}, fade: 2}
+```
+
+A material has a `name`, a `color` (`#RRGGBB`) and a `plastic`, any of them
+alone too, and may be a param (`$skin`). It goes with the part through every
+later step: a union keeps each part's own, a cut and an intersection keep that
+of the part being cut, and a smooth blend mixes over its width. A slicer has
+no mixes, so in a mesh the border is where the shares are equal.
+
+`history build part.yaml -o part.3mf` writes one file with every triangle's
+material; `-o part.stl -split` writes an STL for each. Unpainted parts are
+`material` in the 3MF.
+
 ## Values in args
 
 - A number, a bool, a string (where the parameter is a string).
@@ -307,6 +344,5 @@ back (`off: false`), and blank lines are kept only between comments.
 
 ## Not yet
 
-- Materials and colours on steps (plan, Phase 4).
 - Bakes in the Go export: it writes the exact calls, so a long sculpt
   chain runs as slowly there as it does unbaked.

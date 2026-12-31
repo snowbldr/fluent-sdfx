@@ -42,12 +42,13 @@ const module = "github.com/snowbldr/fluent-sdfx"
 // terminal, which a history step must never do. Rules in keep() catch the
 // rest (a `path string` parameter, a channel, no result).
 var skip = map[string]string{
-	"solid.Solid.Benchmark": "prints to stdout",
-	"solid.SetMinCells":     "global state",
-	"solid.Solid.Voxel":     "progress channel",
-	"sculpt.Grid.Save":      "writes a file",
-	"sculpt.Grid.Encode":    "writes to a stream",
-	"sculpt.DecodeGrid":     "reads a stream",
+	"solid.Solid.Benchmark":      "prints to stdout",
+	"solid.SetMinCells":          "global state",
+	"solid.Solid.Voxel":          "progress channel",
+	"sculpt.Grid.Save":           "writes a file",
+	"sculpt.Grid.Encode":         "writes to a stream",
+	"solid.Solid.WithPaintField": "takes a Go field",
+	"sculpt.DecodeGrid":          "reads a stream",
 }
 
 type op struct {

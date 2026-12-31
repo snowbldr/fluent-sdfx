@@ -25,6 +25,15 @@ grep -n 'Name' "$D/docs/llms-api.txt"   # when you need a signature or want to k
 
 Follow `architect.md` in this skill's directory. In short: split the asks and carry every one; name the standard form for anything described by analogy (buttress thread, teardrop hole, corner gusset, labyrinth seal); translate every frame word the person used ("bottom", "front", "long", "clockwise") into a model axis and a sign, and show the translation; state what is frozen; list what you are deliberately not adding.
 
+Settle the material first. If the person has not named the plastic, ask, even when everything else is clear: a part designed for PLA can be useless in TPU, and changing the material later means a new design, not a new spool. Then read what it changes before choosing walls, fits and joints:
+
+```go
+m, known := strength.Named("TPU") // PLA, PETG, ABS, ASA, Nylon, TPU 95A, Tough resin
+fmt.Println(strings.Join(m.Advice(), "\n"))
+```
+
+In a history file it is `material: TPU 95A` at the top, and `history check` prints the same advice, or asks for the material when it is missing. When there are no figures for a plastic, say so and work from its data sheet or a coupon. A part in two plastics needs the answer for each, and which region is which.
+
 Then list the unknowns. Two kinds count. A fact that is absent: manufacturing orientation, nozzle or wall minimum, which surfaces are visible, a bought part's package, a tolerance. And a word with two readings that produce different geometry, however strongly you prefer one. If there are any, ask them all in one message and wait. Do not build on a guess when the guess changes the geometry.
 
 Write the spec down, in the reply or in a comment at the top of the file. A spec you can point at is one the person can correct before the print.
@@ -42,6 +51,8 @@ A render is not evidence; a measurement is. Do these in a `_test.go` or a throwa
 - **Anything that mates:** `RequireClearance` between the two bodies at the design gap. Anything keyed: `RequireSweepBlocked` on the flipped assembly.
 - **Anything that moves:** `RequireSweepClear` through the real motion (`ScrewPoses`, `LinearPoses`). A static fit check passes and the part still jams.
 - **Anything printed:** rotate into the print frame, then `RequireOverhangArea` at the angle the person's slicer paints, and `RequireOneBody`.
+- Anything loaded or that snaps: `strength.RequireStrong` and `strength.RequireClip` with the material the person named, never the default of PLA.
+- Anything in two materials or colors: `MaterialAt` at a point of each region, and `ThreeMF` for the file; an STL holds no materials.
 - **A change to a working part:** `RequireUnchangedOutside` the edited region, and `RequireIdentical` for a refactor.
 - **Look, too.** `go run github.com/snowbldr/fluent-sdfx/tools/inspect part.stl` gives six views; `CutPlane` gives a section. Probes verify what you thought to check; renders catch what you did not.
 

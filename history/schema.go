@@ -23,6 +23,10 @@ type History struct {
 	// further down are kept through a load and save too, each with the step
 	// or key it belongs to; they are not part of the JSON.
 	Header string `yaml:"-" json:"header,omitempty"`
+	// Material is the filament the part is meant for: PLA, TPU 95A. It
+	// changes no geometry; the shape has to suit it, so it is the first
+	// thing to settle. Paint says what single steps are made of.
+	Material string `yaml:"material,omitempty" json:"material,omitempty"`
 	// Params are named numbers or vectors, used in args as $name.
 	Params map[string]any `yaml:"params,omitempty" json:"params,omitempty"`
 	Steps  []Step         `yaml:"steps" json:"steps"`
@@ -444,7 +448,7 @@ func (h *History) replace(steps []Step) error {
 // Clone returns a deep copy, so an edit can be previewed without touching
 // the original.
 func (h *History) Clone() *History {
-	c := &History{Header: h.Header, notes: h.notes}
+	c := &History{Header: h.Header, Material: h.Material, notes: h.notes}
 	if h.Params != nil {
 		c.Params = deepCopy(h.Params).(map[string]any)
 	}

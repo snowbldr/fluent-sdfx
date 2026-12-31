@@ -229,6 +229,14 @@ func (s *Set) Transform(m solid.M44) *Set { return s.mapped("Transform", s.Solid
 // Correct scales the field's values; the shape is the same.
 func (s *Set) Correct(factor float64) *Set { return s.moved(s.Solid.Correct(factor), v3.Zero) }
 
+// Paint changes what it is printed in; the shape is the same.
+func (s *Set) Paint(material solid.Material) *Set { return s.moved(s.Solid.Paint(material), v3.Zero) }
+
+// PaintIn paints the part inside region; the shape is the same.
+func (s *Set) PaintIn(region *solid.Solid, material solid.Material, fade ...float64) *Set {
+	return s.moved(s.Solid.PaintIn(region, material, fade...), v3.Zero)
+}
+
 // WithBounds changes the reported bounds; the shape is the same.
 func (s *Set) WithBounds(bb solid.Box3) *Set { return s.moved(s.Solid.WithBounds(bb), v3.Zero) }
 

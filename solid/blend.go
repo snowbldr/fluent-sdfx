@@ -49,7 +49,7 @@ func SmoothUnion(min MinFunc, solids ...*Solid) *Solid {
 	}
 	u := sdf.Union3D(sdf3s...)
 	u.(*sdf.UnionSDF3).SetMin(min)
-	return &Solid{u}
+	return joinPaint(&Solid{u}, min, solids)
 }
 
 // SmoothDifference subtracts the union of tools from s, blended with the
@@ -64,7 +64,7 @@ func SmoothDifference(max MaxFunc, s *Solid, tools ...*Solid) *Solid {
 	}
 	d := sdf.Difference3D(s.SDF3, sdf.Union3D(sdf3s...))
 	d.(*sdf.DifferenceSDF3).SetMax(max)
-	return &Solid{d}
+	return s.samePaint(&Solid{d})
 }
 
 // SmoothCut is an alias for SmoothDifference.
@@ -89,5 +89,5 @@ func SmoothIntersection(max MaxFunc, s *Solid, others ...*Solid) *Solid {
 	}
 	i := sdf.Intersect3D(s.SDF3, sdf.Union3D(sdf3s...))
 	i.(*sdf.IntersectionSDF3).SetMax(max)
-	return &Solid{i}
+	return s.samePaint(&Solid{i})
 }

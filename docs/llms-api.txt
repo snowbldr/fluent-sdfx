@@ -110,9 +110,17 @@ Functions:
 - `.MulPosition(v v3.Vec) v3.Vec`: MulPosition transforms a position vector.
 - `.Values() [16]float64`: Values returns the matrix as a 16-element array.
 
+`solid.Material`: Material is what a solid, or a region of it, is printed in.
+- `.Label() string`: Label is the material's name, or else its plastic, or its color.
+- `.RGBA() color.RGBA`: RGBA is the material's color, a light grey when it has none.
+
 `solid.MaxFunc`: MaxFunc is the blend function for smooth differences and intersections: it combines two signed distances into a rounded maximum.
 
 `solid.MinFunc`: Blend controls how unions/differences/intersections are combined.
+
+`solid.PaintField`: PaintField is the materials of a solid at every point of space.
+
+`solid.PaintedTriangle`: PaintedTriangle is a triangle of one material.
 
 `solid.Placement`: Placement is the intermediate produced by relative placement verbs.
 - `.Add() *Solid`: Add alias for Union
@@ -126,6 +134,8 @@ Functions:
 - `.SmoothUnion(min MinFunc) *Solid`: SmoothUnion smoothly unions the moved solid into the base.
 - `.Solid() *Solid`: Solid returns the moved (active) solid alone, discarding the boolean partner.
 - `.Union() *Solid`: Union unions the moved solid into the base.
+
+`solid.Share`: Share is how much of one material there is at a point.
 
 `solid.Solid`: Solid is an immutable 3D solid: a signed distance field (sdf.SDF3) plus the fluent API.
 - `.Add(other ...*Solid) *Solid`: Add is an alias for Union.
@@ -173,6 +183,8 @@ Functions:
 - `.LeftAt(x float64) *Solid`: LeftAt translates the solid along X so its minimum-X face (the left, -X) lies at x.
 - `.LeftOf(target AnchoredSolid, gap ...float64) Placement`: LeftOf is sugar for s.Right().LeftOf(target, gap...).
 - `.LineOf(p0, p1 v3.Vec, pattern string) *Solid`: LineOf creates a union of the solid along a line from p0 to p1.
+- `.MaterialAt(p v3.Vec) Material`: MaterialAt returns the material at p, inside s or on its surface: the zero Material where it is unpainted.
+- `.Materials() []Material`: Materials returns the materials of s, in the order they came to it.
 - `.MirrorXY() *Solid`: MirrorXY mirrors across the XY plane (negates Z).
 - `.MirrorXZ() *Solid`: MirrorXZ mirrors across the XZ plane (negates Y).
 - `.MirrorXeqY() *Solid`: MirrorXeqY mirrors across the X==Y plane (swaps X and Y).
@@ -181,7 +193,12 @@ Functions:
 - `.Normal(p v3.Vec, eps float64) v3.Vec`: Normal returns the surface normal at point p, computed via finite differences with sample step eps.
 - `.Offset(distance float64) *Solid`: Offset expands (positive) or contracts (negative) the solid by the given distance along its surface normal.
 - `.OnTopOf(target AnchoredSolid, gap ...float64) Placement`: OnTopOf is sugar for s.Bottom().Above(target, gap...).
+- `.Only(material Material) *Solid`: Only returns the part of s that is the given material, as a solid that fits against the rest: one body per filament.
 - `.Orient(base v3.Vec, directions []v3.Vec) *Solid`: Orient creates a union of the solid oriented along each direction vector.
+- `.Paint(material Material) *Solid`: Paint makes all of s one material, over any paint it had.
+- `.PaintField() PaintField`: PaintField returns the paint of s, or nil when it has none.
+- `.PaintIn(region *Solid, material Material, fade ...float64) *Solid`: PaintIn paints the part of s that is inside region, and leaves the rest as it is.
+- `.PaintMesh(tris []v3.Triangle3) []PaintedTriangle`: PaintMesh gives every triangle of a mesh of s its material.
 - `.Raycast(from, dir v3.Vec, scaleAndSigmoid, stepScale, epsilon, maxDist float64, maxSteps int) (v3.Vec, float64, int)`: Raycast sphere-traces a ray from `from` in direction `dir` until it hits the solid's surface.
 - `.Right() AnchoredSolid`: Right returns the anchor at the center of the bounding box's maximum-X face (+X).
 - `.RightAt(x float64) *Solid`: RightAt translates the solid along X so its maximum-X face (the right, +X) lies at x.
@@ -199,6 +216,7 @@ Functions:
 - `.SampleGridBounds(bb Box3, cells int) *Solid`: SampleGridBounds samples s over the region bb (which should cover everywhere the field will be evaluated, and must contain s's bounds) with `cells` voxels along bb's longest axis.
 - `.Scale(v v3.Vec) *Solid`: Scale multiplies each coordinate by the matching component of v, about the world origin.
 - `.ScaleUniform(k float64) *Solid`: ScaleUniform scales uniformly on all axes.
+- `.SharesAt(p v3.Vec) []Share`: SharesAt returns the mix of materials at p, the largest first and none without weight.
 - `.Shell(thickness float64) *Solid`: Shell hollows out the solid, leaving a shell of the given thickness.
 - `.Shrink(amount float64) *Solid`: Shrink returns a new solid inset by the given amount on all surfaces.
 - `.Slice2D(origin, normal v3.Vec) sdf.SDF2`: Slice2D cuts a planar cross-section through the solid and returns it as a raw sdf.SDF2.
@@ -236,6 +254,7 @@ Functions:
 - `.Union(other ...*Solid) *Solid`: Union returns the union of s and any number of other solids.
 - `.Voxel(meshCells int, progress chan float64) *Solid`: Voxel samples the solid into a voxel grid and returns an SDF3 that trilinearly interpolates it.
 - `.WithBounds(bb Box3) *Solid`: WithBounds returns s evaluating exactly as before but reporting bb as its bounding box.
+- `.WithPaintField(f PaintField) *Solid`: WithPaintField returns s with f as its paint, or with none when f is nil.
 - `.ZeroZ() *Solid`: ZeroZ translates the solid along Z so its bounding box minimum Z lands at 0.
 
 ### shape: 2D shapes: primitives, builders, transforms, booleans, threads, cams, text, and the 2D-to-3D operations.
@@ -768,6 +787,7 @@ Constants and variables:
 Functions:
 - `strength.Bend(s *solid.Solid, l Load, o BendOptions) (*Bent, error)`: Bend meshes s and solves it under the load, in the current frame with the layers lying flat in Z.
 - `strength.BendMesh(tris []mesh.Triangle3, l Load, o BendOptions) (*Bent, error)`: BendMesh is Bend for a mesh that is already rendered.
+- `strength.Named(name string) (m Material, ok bool)`: Named finds a material by name, however it is spelled: "PLA", "tpu", "TPU-95A".
 - `strength.RequireClip(t testing.TB, c Clip, m Material, maxUse float64)`: RequireClip fails the test if the clip is stretched past maxUse of what the material allows.
 - `strength.RequireStrong(t testing.TB, s *solid.Solid, l Load, m Material, maxUse, maxBend float64)`: RequireStrong fails the test if s uses more than maxUse of the material's strength anywhere under the load, or bends further than maxBend mm (zero to allow any).
 
@@ -790,6 +810,7 @@ Functions:
 `strength.Load`: Load is something holding a part still and something pushing on it.
 
 `strength.Material`: Material is what a printed material takes before it gives, along its layers and across them (pulling one layer off the next, which is where prints break).
+- `.Advice() []string`: Advice is what designing for the material changes, against the same part in PLA: one line each, worked out from its figures, and for TPU what makers and printers of it say.
 
 `strength.Weakest`: Weakest is where a part gives first.
 

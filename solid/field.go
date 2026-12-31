@@ -1,6 +1,7 @@
 package solid
 
 import (
+	v3 "github.com/snowbldr/fluent-sdfx/vec/v3"
 	"github.com/snowbldr/sdfx/sdf"
 	v3sdf "github.com/snowbldr/sdfx/vec/v3"
 )
@@ -41,7 +42,8 @@ func (c *zClampBelowSDF) BoundingBox() sdf.Box3 { return c.s.BoundingBox() }
 // exact and costs one extra evaluation below z0, where lofting a separate
 // straight section onto the bottom would leave a seam in the field.
 func (s *Solid) StraightenBelow(z0 float64) *Solid {
-	return Wrap(&zClampBelowSDF{s: s.SDF3, z0: z0, zBot: s.Bounds().Min.Z})
+	out := Wrap(&zClampBelowSDF{s: s.SDF3, z0: z0, zBot: s.Bounds().Min.Z})
+	return s.warpedPaint(out, 1, func(p v3.Vec) v3.Vec { return v3.XYZ(p.X, p.Y, max(p.Z, z0)) })
 }
 
 // boundsOverrideSDF evaluates s but reports a caller-supplied bounding box.
@@ -80,5 +82,5 @@ func (s *Solid) WithBounds(bb Box3) *Solid {
 			Z: max(bb.Max.Z, own.Max.Z),
 		},
 	}
-	return Wrap(&boundsOverrideSDF{s: s.SDF3, bb: merged})
+	return s.samePaint(Wrap(&boundsOverrideSDF{s: s.SDF3, bb: merged}))
 }
