@@ -2,6 +2,7 @@ package support
 
 import (
 	"math"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -341,39 +342,38 @@ func TestFinStandsOnThePartBelow(t *testing.T) {
 
 // field builds the raster of a patch whose underside is height(x, y) over
 // the cells where it is not NaN.
-func field(nx, ny int, h float64, height func(x, y float64) float64) (patch, []cell, func(int) float64) {
+func field(nx, ny int, h float64, height func(x, y float64) float64) (patch, func(int) float64) {
 	at := func(i int) float64 { return (float64(i) + 0.5) * h }
-	cells := make([]cell, nx*ny)
-	var p patch
-	for k := range cells {
+	p := patch{face: map[int]cell{}}
+	for k := range nx * ny {
 		if z := height(at(k%nx), at(k/nx)); !math.IsNaN(z) {
-			cells[k] = cell{need: true, lo: z}
+			p.face[k] = cell{lo: z}
 			p.cells = append(p.cells, k)
 		}
 	}
-	return p, cells, at
+	return p, at
 }
 
 func TestPlanFollowsTheFace(t *testing.T) {
 	const h = 0.5
 	// Level, 40 along X by 10 along Y: fins run the short way, along Y.
-	p, cells, at := field(80, 20, h, func(x, y float64) float64 { return 10 })
-	if l := plan(p, cells, 80, h, at, at); l.spokes || math.Abs(math.Sin(l.ang)) < 0.999 {
+	p, at := field(80, 20, h, func(x, y float64) float64 { return 10 })
+	if l := plan(p, 80, h, at, at); l.spokes || math.Abs(math.Sin(l.ang)) < 0.999 {
 		t.Errorf("a level 40 x 10 face: fins at %.0f degrees, want along Y", l.ang*180/math.Pi)
 	}
 	// Rising along X: fins run down it.
-	p, cells, at = field(80, 20, h, func(x, y float64) float64 { return 5 + 0.7*x })
-	if l := plan(p, cells, 80, h, at, at); l.spokes || math.Cos(l.ang) > -0.999 {
+	p, at = field(80, 20, h, func(x, y float64) float64 { return 5 + 0.7*x })
+	if l := plan(p, 80, h, at, at); l.spokes || math.Cos(l.ang) > -0.999 {
 		t.Errorf("a face rising along X: fins at %.0f degrees, want 180 (down the slope)", l.ang*180/math.Pi)
 	}
 	// A dome: no one way down, every slope through the middle.
-	p, cells, at = field(60, 60, h, func(x, y float64) float64 {
+	p, at = field(60, 60, h, func(x, y float64) float64 {
 		if r := math.Hypot(x-15, y-15); r < 12 {
 			return 5 + 0.05*r*r
 		}
 		return math.NaN()
 	})
-	l := plan(p, cells, 60, h, at, at)
+	l := plan(p, 60, h, at, at)
 	if !l.spokes || math.Hypot(l.cx-15, l.cy-15) > 0.5 {
 		t.Fatalf("a dome: layout %+v, want spokes from (15, 15)", l)
 	}
@@ -395,7 +395,7 @@ func TestRowsSitInsideTheEdgesNoMoreThanSpacingApart(t *testing.T) {
 		{40, []float64{1, 8.6, 16.2, 23.8, 31.4, 39}}, // 38 between the insets is five gaps of 7.6
 	} {
 		n := int(c.wide / h)
-		p, _, at := field(40, n, h, func(x, y float64) float64 { return 10 })
+		p, at := field(40, n, h, func(x, y float64) float64 { return 10 })
 		lines := layout{}.lines(p, 40, h, 9, 0, at, at)
 		if len(lines) != len(c.want) {
 			t.Fatalf("%v mm wide: %d rows, want %d", c.wide, len(lines), len(c.want))
@@ -1321,5 +1321,65 @@ func TestOnPlateOnlyChangesNothingWhereFinsAlreadyStandOnThePlate(t *testing.T) 
 		if len(a) != len(b) {
 			t.Errorf("%s: %d triangles with OnPlateOnly, %d without", name, len(b), len(a))
 		}
+	}
+}
+
+// Two shelves off one post, one straight above the other. The upper one has
+// the lower one's top under it, 11 mm down.
+func TestAShelfAboveAShelfGetsFinsToo(t *testing.T) {
+	post := solid.Box(v3.XYZ(10, 24, 36), 0).Translate(v3.XYZ(-15, 0, 18))
+	shelf := solid.Box(v3.XYZ(40, 24, 4), 0)
+	part := post.Union(shelf.Translate(v3.Z(22)), shelf.Translate(v3.Z(37)))
+	fins := Fins(part, FinOptions{})
+	if fins == nil {
+		t.Fatal("no fins")
+	}
+	for _, z := range []float64{19, 34} {
+		if runs := insideRuns(fins, v3.XYZ(5, -12, z), v3.Y(0.05), 480); len(runs) == 0 {
+			t.Errorf("no fin under the shelf at z = %.0f", z+1)
+		}
+	}
+}
+
+func TestSavedFilesKeepOrdinaryPermissions(t *testing.T) {
+	dir := t.TempDir()
+	// What this process gives any new file, umask and all.
+	plain := filepath.Join(dir, "plain")
+	if err := os.WriteFile(plain, nil, 0o666); err != nil {
+		t.Fatal(err)
+	}
+	mode := func(path string) os.FileMode {
+		st, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return st.Mode().Perm()
+	}
+	part, path := tee(), filepath.Join(dir, "part.stl")
+	SaveSTL(part, path, 1, FinOptions{})
+	if got, want := mode(path), mode(plain); got != want {
+		t.Errorf("SaveSTL wrote a file with mode %o, want %o like any new file", got, want)
+	}
+	// Rewritten in place, a file keeps the mode it had.
+	if err := os.Chmod(path, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if err := STLFile(path, path, FinOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := mode(path); got != 0o640 {
+		t.Errorf("STLFile in place changed the mode from 640 to %o", got)
+	}
+}
+
+func TestNoFeetMeansNoneUnderRibsEither(t *testing.T) {
+	part := solid.Box(v3.XYZ(10, 24, 110), 0).Translate(v3.XYZ(-15, 0, 55)).
+		Union(solid.Box(v3.XYZ(40, 24, 4), 0).Translate(v3.Z(112)))
+	pieces := partFins(part, FinOptions{Foot: -1, PadMargin: -1})
+	if len(pieces) == 0 {
+		t.Fatal("no fins")
+	}
+	if n := count(pieces, func(p piece) bool { return p.flat }); n != 0 {
+		t.Errorf("Foot: -1 left %d flat pieces on the plate, want none", n)
 	}
 }

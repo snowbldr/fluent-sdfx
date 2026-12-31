@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"path/filepath"
 	"time"
 
+	"github.com/snowbldr/fluent-sdfx/internal/atomicfile"
 	"github.com/snowbldr/fluent-sdfx/render/meshopt"
 	"github.com/snowbldr/sdfx/render"
 	"github.com/snowbldr/sdfx/sdf"
@@ -43,25 +43,8 @@ func ToSTL(s SDF3, path string, r render.Render3, decimate ...float64) {
 	}
 	fmt.Println()
 
-	dir := filepath.Dir(path)
-	if dir == "" {
-		dir = "."
-	}
-	tmp, err := os.CreateTemp(dir, ".stl-tmp-*")
-	if err != nil {
-		panic(fmt.Errorf("ToSTL: create temp file in %s: %w", dir, err))
-	}
-	tmpPath := tmp.Name()
-	tmp.Close()
-
-	if err := render.SaveSTL(tmpPath, mesh); err != nil {
-		os.Remove(tmpPath)
-		panic(fmt.Errorf("ToSTL: write %s: %w", tmpPath, err))
-	}
-
-	if err := os.Rename(tmpPath, path); err != nil {
-		os.Remove(tmpPath)
-		panic(fmt.Errorf("ToSTL: rename to %s: %w", path, err))
+	if err := atomicfile.Replace(path, ".stl-tmp-", func(tmp string) error { return render.SaveSTL(tmp, mesh) }); err != nil {
+		panic(fmt.Errorf("ToSTL: write %s: %w", path, err))
 	}
 	fmt.Printf("  wrote %s in %.1fs total\n", path, time.Since(start).Seconds())
 }

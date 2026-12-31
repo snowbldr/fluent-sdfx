@@ -95,10 +95,10 @@ func heldOf(ls []laid) *held {
 }
 
 // share is how much of a patch the given fins hold.
-func share(p patch, cells []cell, nx int, xAt, yAt func(int) float64, hd *held) float64 {
+func share(p patch, nx int, xAt, yAt func(int) float64, hd *held) float64 {
 	n := 0
 	for _, k := range p.cells {
-		if hd.holds(xAt(k%nx), yAt(k/nx), cells[k].lo) {
+		if hd.holds(xAt(k%nx), yAt(k/nx), p.face[k].lo) {
 			n++
 		}
 	}
@@ -354,7 +354,7 @@ func (base *finder) lay(p patch, lines []line, least, past, h float64) ([]piece,
 // fill takes on the patches the fins left mostly bare: one fin at a time,
 // each under the most bare overhang a line can serve, until little is left
 // or nothing more fits.
-func (base *finder) fill(ps []patch, cells []cell, nx int, h float64, xAt, yAt func(int) float64, built *[]laid) []piece {
+func (base *finder) fill(ps []patch, nx int, h float64, xAt, yAt func(int) float64, built *[]laid) []piece {
 	hd := heldOf(*built)
 	var out []piece
 	walls := 0
@@ -362,8 +362,8 @@ func (base *finder) fill(ps []patch, cells []cell, nx int, h float64, xAt, yAt f
 		for tries := 0; tries < fillPerPatch && walls < fillWalls; tries++ {
 			var bare [][3]float64
 			for _, k := range p.cells {
-				if x, y := xAt(k%nx), yAt(k/nx); !hd.holds(x, y, cells[k].lo) {
-					bare = append(bare, [3]float64{x, y, cells[k].lo})
+				if x, y := xAt(k%nx), yAt(k/nx); !hd.holds(x, y, p.face[k].lo) {
+					bare = append(bare, [3]float64{x, y, p.face[k].lo})
 				}
 			}
 			area := float64(len(bare)) * h * h
@@ -559,12 +559,13 @@ func (f *finder) rib(b rib, v, turn, tall, rise float64) []piece {
 		}
 		// From inside the fin out to a blunt end the height of the flange.
 		in := -f.o.Thickness / 2
-		return []piece{
-			{o: v2.XY(x, y), ang: ang, half: ribThick / 2,
-				secs: []section{{in, b.bot, in, b.bot + stem}, {reach, b.bot, reach, b.bot + flangeHeight}}},
-			{o: v2.XY(x, y), ang: ang, flat: true, z0: b.bot, z1: b.bot + flangeHeight,
-				secs: []section{{in, -f.o.Foot, in, f.o.Foot}, {reach, -f.o.Foot, reach, f.o.Foot}}},
+		out := []piece{{o: v2.XY(x, y), ang: ang, half: ribThick / 2,
+			secs: []section{{in, b.bot, in, b.bot + stem}, {reach, b.bot, reach, b.bot + flangeHeight}}}}
+		if f.o.Foot > 0 {
+			out = append(out, piece{o: v2.XY(x, y), ang: ang, flat: true, z0: b.bot, z1: b.bot + flangeHeight,
+				secs: []section{{in, -f.o.Foot, in, f.o.Foot}, {reach, -f.o.Foot, reach, f.o.Foot}}})
 		}
+		return out
 	}
 	return nil
 }

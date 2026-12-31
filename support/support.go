@@ -194,10 +194,13 @@ func (o FinOptions) resolved() FinOptions {
 	def(&o.Foot, defaultFoot)
 	def(&o.PadMargin, defaultPadMargin)
 	def(&o.Resolution, defaultResolution)
-	for name, v := range map[string]float64{"MaxDeg": o.MaxDeg, "Spacing": o.Spacing, "Thickness": o.Thickness,
-		"Gap": o.Gap, "LayerHeight": o.LayerHeight, "TineWidth": o.TineWidth, "Resolution": o.Resolution} {
-		if v < 0 {
-			panic(fmt.Sprintf("support.FinOptions: %s must be positive, got %v", name, v))
+	for _, c := range []struct {
+		name string
+		v    float64
+	}{{"MaxDeg", o.MaxDeg}, {"Spacing", o.Spacing}, {"Thickness", o.Thickness}, {"Gap", o.Gap},
+		{"LayerHeight", o.LayerHeight}, {"TineWidth", o.TineWidth}, {"Resolution", o.Resolution}} {
+		if c.v < 0 {
+			panic(fmt.Sprintf("support.FinOptions: %s must be positive, got %v", c.name, c.v))
 		}
 	}
 	return o
@@ -458,18 +461,19 @@ func (f *finder) edge(uIn, uOut, v float64, r rib) (rib, bool) {
 	return f.match(u, v, last)
 }
 
-// cell is what the plate's raster knows about one vertical line.
+// cell is one overhang that wants a fin, on one vertical line of the
+// plate's raster. A line has one for each: a shelf above a shelf is two.
 type cell struct {
-	need  bool    // an overhang above wants a fin
-	held  bool    // and something already stands a gap under it
-	lo    float64 // the lowest such overhang's height
-	nz    float64 // and how far down its face points
-	first float64 // where the part starts above the plate; +Inf over open plate
+	lo   float64 // its height
+	nz   float64 // how far down its face points
+	held bool    // something already stands a gap under it
 }
 
-// patch is one connected face of overhang, as raster cells.
+// patch is one connected face of overhang, as raster cells: at most one
+// height on any vertical line.
 type patch struct {
 	cells    []int
+	face     map[int]cell
 	zLo, zHi float64
 }
 
@@ -523,20 +527,14 @@ func build(col column, bounds v3.Box, o FinOptions) []piece {
 		bed = bounds.Min.Z
 	}
 	base.bed = bed
-	cells := make([]cell, nx*ny)
+	cells := make([][]cell, nx*ny)
 	for k, spans := range columns {
-		c := cell{first: math.Inf(1)}
-		if len(spans) > 0 {
-			c.first = spans[0].lo
-		}
 		for _, g := range base.needs(spans) {
 			if g.red {
-				c.need, c.lo, c.nz = true, g.top, g.nz
-				c.held = g.floor > base.bed+edgeTol && g.top-g.floor <= base.standoff(g.nz)+heldSlack
-				break
+				cells[k] = append(cells[k], cell{g.top, g.nz,
+					g.floor > base.bed+edgeTol && g.top-g.floor <= base.standoff(g.nz)+heldSlack})
 			}
 		}
-		cells[k] = c
 	}
 
 	var pieces []piece
@@ -553,70 +551,87 @@ func build(col column, bounds v3.Box, o FinOptions) []piece {
 		// same and gets no fins there.
 		held := 0
 		for _, k := range p.cells {
-			if cells[k].held {
+			if p.face[k].held {
 				held++
 			}
 		}
 		if float64(held) >= heldShare*float64(len(p.cells)) {
 			continue
 		}
-		if base.smallHole(p, cells, nx, h, xAt, yAt) {
+		if base.smallHole(p, nx, h, xAt, yAt) {
 			continue
 		}
 		served = append(served, p)
 		// A patch under tinyArea is left to the fill pass.
 		if float64(len(p.cells))*h*h >= tinyArea {
-			out, l := base.serve(p, cells, nx, h, xAt, yAt)
+			out, l := base.serve(p, nx, h, xAt, yAt)
 			pieces, built = append(pieces, out...), append(built, l...)
 		}
 	}
 	base.built = &built
 	pieces = append(pieces, base.wedges(columns, nx, ny, h, xAt, yAt, built)...)
-	pieces = append(pieces, base.fill(served, cells, nx, h, xAt, yAt, &built)...)
+	pieces = append(pieces, base.fill(served, nx, h, xAt, yAt, &built)...)
 	pieces = append(pieces, base.ribs(built)...)
 	if o.SwayBraces {
 		pieces = append(pieces, base.sway(columns, nx, h, xAt, yAt, heldOf(built))...)
 	}
 	if o.PadMargin > 0 {
-		pieces = append(pieces, base.pad(cells, nx, h, xAt, yAt)...)
+		pieces = append(pieces, base.pad(columns, nx, h, xAt, yAt)...)
 	}
 	return pieces
 }
 
 // patches groups the overhang cells into faces: neighbours whose heights
 // are close enough to be one surface.
-func patches(cells []cell, nx, ny int, h float64) []patch {
-	seen := make([]bool, len(cells))
+func patches(cells [][]cell, nx, ny int, h float64) []patch {
+	seen := make([][]bool, len(cells))
+	for k := range cells {
+		seen[k] = make([]bool, len(cells[k]))
+	}
 	step := 0.6 + 1.2*h
 	var out []patch
 	var stack []int
-	for start, c := range cells {
-		if !c.need || seen[start] {
-			continue
-		}
-		p := patch{zLo: c.lo, zHi: c.lo}
-		seen[start] = true
-		stack = append(stack[:0], start)
-		for len(stack) > 0 {
-			k := stack[len(stack)-1]
-			stack = stack[:len(stack)-1]
-			p.cells = append(p.cells, k)
-			p.zLo, p.zHi = math.Min(p.zLo, cells[k].lo), math.Max(p.zHi, cells[k].lo)
-			i, j := k%nx, k/nx
-			for _, d := range [4][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
-				ni, nj := i+d[0], j+d[1]
-				if ni < 0 || nj < 0 || ni >= nx || nj >= ny {
-					continue
-				}
-				n := nj*nx + ni
-				if cells[n].need && !seen[n] && math.Abs(cells[n].lo-cells[k].lo) <= step {
-					seen[n] = true
-					stack = append(stack, n)
+	for start := range cells {
+		for first, c := range cells[start] {
+			if seen[start][first] {
+				continue
+			}
+			p := patch{face: map[int]cell{start: c}, zLo: c.lo, zHi: c.lo}
+			seen[start][first] = true
+			stack = append(stack[:0], start)
+			for len(stack) > 0 {
+				k := stack[len(stack)-1]
+				stack = stack[:len(stack)-1]
+				lo := p.face[k].lo
+				p.cells = append(p.cells, k)
+				p.zLo, p.zHi = math.Min(p.zLo, lo), math.Max(p.zHi, lo)
+				i, j := k%nx, k/nx
+				for _, d := range [4][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+					ni, nj := i+d[0], j+d[1]
+					if ni < 0 || nj < 0 || ni >= nx || nj >= ny {
+						continue
+					}
+					n := nj*nx + ni
+					// A face that winds over itself is cut where it would
+					// take a second height on one line.
+					if _, taken := p.face[n]; taken {
+						continue
+					}
+					near := -1
+					for m, q := range cells[n] {
+						if d := math.Abs(q.lo - lo); !seen[n][m] && d <= step && (near < 0 || d < math.Abs(cells[n][near].lo-lo)) {
+							near = m
+						}
+					}
+					if near >= 0 {
+						seen[n][near], p.face[n] = true, cells[n][near]
+						stack = append(stack, n)
+					}
 				}
 			}
+			sort.Ints(p.cells)
+			out = append(out, p)
 		}
-		sort.Ints(p.cells)
-		out = append(out, p)
 	}
 	return out
 }
@@ -642,8 +657,8 @@ type layout struct {
 // shorter fin, and the bridge between fins runs the long way); as spokes
 // under a dome or a cone; and along the long axis of any other face whose
 // slope points every way at once.
-func plan(p patch, cells []cell, nx int, h float64, xAt, yAt func(int) float64) layout {
-	gx, gy := slopes(p, cells, nx, h)
+func plan(p patch, nx int, h float64, xAt, yAt func(int) float64) layout {
+	gx, gy := slopes(p, nx, h)
 	n := float64(len(p.cells))
 	var sx, sy, total, mx, my float64
 	i0, i1, j0, j1 := math.MaxInt, -1, math.MaxInt, -1
@@ -658,23 +673,20 @@ func plan(p patch, cells []cell, nx int, h float64, xAt, yAt func(int) float64) 
 
 // slopes returns the rise of a patch's underside along X and along Y at each
 // of its cells, read from its neighbours in the patch.
-func slopes(p patch, cells []cell, nx int, h float64) (gx, gy []float64) {
-	in := make(map[int]bool, len(p.cells))
-	for _, k := range p.cells {
-		in[k] = true
-	}
+func slopes(p patch, nx int, h float64) (gx, gy []float64) {
 	slope := func(k, step int) float64 {
-		a, b := in[k-step], in[k+step]
+		before, a := p.face[k-step]
+		after, b := p.face[k+step]
 		if step == 1 { // do not wrap across the raster's rows
 			a, b = a && (k-1)/nx == k/nx, b && (k+1)/nx == k/nx
 		}
 		switch {
 		case a && b:
-			return (cells[k+step].lo - cells[k-step].lo) / (2 * h)
+			return (after.lo - before.lo) / (2 * h)
 		case b:
-			return (cells[k+step].lo - cells[k].lo) / h
+			return (after.lo - p.face[k].lo) / h
 		case a:
-			return (cells[k].lo - cells[k-step].lo) / h
+			return (p.face[k].lo - before.lo) / h
 		}
 		return 0
 	}
@@ -778,23 +790,23 @@ func (l layout) lines(p patch, nx int, h, spacing, turn float64, xAt, yAt func(i
 // not left with nothing. (That last step is ours: without it the low ring
 // under a ball on the plate, whose spokes come out just under 4 mm, would
 // print into air.)
-func (base *finder) serve(p patch, cells []cell, nx int, h float64, xAt, yAt func(int) float64) ([]piece, []laid) {
+func (base *finder) serve(p patch, nx int, h float64, xAt, yAt func(int) float64) ([]piece, []laid) {
 	var bandOut []piece
 	var bandLaid []laid
 	bandShare := 0.0
 	if mid, past := band(p, nx, h, xAt, yAt); mid != nil {
 		bandOut, bandLaid = base.lay(p, bandLines(mid, past), minPiece, 0, h)
-		if bandShare = share(p, cells, nx, xAt, yAt, heldOf(bandLaid)); bandShare >= bandHeld {
+		if bandShare = share(p, nx, xAt, yAt, heldOf(bandLaid)); bandShare >= bandHeld {
 			return bandOut, bandLaid
 		}
 	}
-	l := plan(p, cells, nx, h, xAt, yAt)
+	l := plan(p, nx, h, xAt, yAt)
 	for _, try := range []struct{ turn, min float64 }{{0, minPiece}, {math.Pi / 2, minPiece}, {0, shortPiece}, {math.Pi / 2, shortPiece}, {0, minPieceOnPart}, {math.Pi / 2, minPieceOnPart}} {
 		out, built := base.lay(p, l.lines(p, nx, h, base.o.Spacing, try.turn, xAt, yAt), try.min, overrun, h)
 		if len(out) == 0 {
 			continue
 		}
-		got := share(p, cells, nx, xAt, yAt, heldOf(built))
+		got := share(p, nx, xAt, yAt, heldOf(built))
 		if base.o.OnPlateOnly {
 			// From the plate only, which way the fins run decides whether
 			// they can get in at all. The first way that holds its share
@@ -1363,10 +1375,10 @@ func (f *finder) tine(r finRun, u float64) []piece {
 // the plate over too little area to stay stuck, as a tilted part does. It
 // is an ellipse over the contact, kept padClear off the part's first layer
 // and never under any of the part, so it holds like a brim and peels off.
-func (f *finder) pad(cells []cell, nx int, h float64, xAt, yAt func(int) float64) []piece {
+func (f *finder) pad(columns [][]span, nx int, h float64, xAt, yAt func(int) float64) []piece {
 	var xs, ys []float64
-	for k, c := range cells {
-		if c.first <= f.bed+bedContact {
+	for k, spans := range columns {
+		if len(spans) > 0 && spans[0].lo <= f.bed+bedContact {
 			xs, ys = append(xs, xAt(k%nx)), append(ys, yAt(k/nx))
 		}
 	}
@@ -1479,13 +1491,13 @@ const (
 
 // smallHole reports whether a patch is the ceiling of a small level bore:
 // narrow, walled evenly on both sides, running straight, with a floor.
-func (f *finder) smallHole(p patch, cells []cell, nx int, h float64, xAt, yAt func(int) float64) bool {
+func (f *finder) smallHole(p patch, nx int, h float64, xAt, yAt func(int) float64) bool {
 	n := float64(len(p.cells))
 	var mx, my float64
 	roof := false
 	for _, k := range p.cells {
 		mx, my = mx+xAt(k%nx)/n, my+yAt(k/nx)/n
-		roof = roof || cells[k].nz < -holeRoof
+		roof = roof || p.face[k].nz < -holeRoof
 	}
 	z := p.zHi - holeProbe
 	if !roof || f.inside(mx, my, z) {
@@ -1497,7 +1509,7 @@ func (f *finder) smallHole(p patch, cells []cell, nx int, h float64, xAt, yAt fu
 		cxx, cxy, cyy = cxx+dx*dx, cxy+dx*dy, cyy+dy*dy
 	}
 	major := 0.5 * math.Atan2(2*cxy, cxx-cyy)
-	gx, gy := slopes(p, cells, nx, h)
+	gx, gy := slopes(p, nx, h)
 	narrow := func(ang float64) bool {
 		ax, ay := math.Cos(ang), math.Sin(ang)
 		lo, hi := math.Inf(1), math.Inf(-1)

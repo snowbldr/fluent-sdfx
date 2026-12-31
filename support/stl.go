@@ -2,9 +2,8 @@ package support
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 
+	"github.com/snowbldr/fluent-sdfx/internal/atomicfile"
 	"github.com/snowbldr/fluent-sdfx/mesh"
 	flrender "github.com/snowbldr/fluent-sdfx/render"
 	"github.com/snowbldr/fluent-sdfx/solid"
@@ -106,21 +105,12 @@ func STLFile(in, out string, o FinOptions) error {
 	return writeSTL(out, append(tris, trisOf(meshFins(tris, o))...))
 }
 
-// writeSTL writes to a temporary file beside path and renames it into
-// place, so a run that dies leaves the old file whole.
+// writeSTL puts the file at path in one step, so a run that dies leaves the
+// old file whole.
 func writeSTL(path string, tris []*sdf.Triangle3) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".stl-tmp-*")
+	err := atomicfile.Replace(path, ".stl-tmp-", func(tmp string) error { return render.SaveSTL(tmp, tris) })
 	if err != nil {
-		return fmt.Errorf("support: %w", err)
-	}
-	tmp.Close()
-	if err := render.SaveSTL(tmp.Name(), tris); err != nil {
-		os.Remove(tmp.Name())
 		return fmt.Errorf("support: write %s: %w", path, err)
-	}
-	if err := os.Rename(tmp.Name(), path); err != nil {
-		os.Remove(tmp.Name())
-		return fmt.Errorf("support: %w", err)
 	}
 	return nil
 }

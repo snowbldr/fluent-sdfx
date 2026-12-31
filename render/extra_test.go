@@ -18,8 +18,7 @@ import (
 //
 // ToSTL panics on filesystem errors (per package convention). The atomic
 // writer first creates a temp file in the *destination directory*, so a
-// path whose parent doesn't exist will trigger the panic in
-// os.CreateTemp.
+// path whose parent doesn't exist will trigger the panic there.
 
 func TestToSTLPanicsOnBadPath(t *testing.T) {
 	defer func() {
@@ -314,5 +313,34 @@ func TestRendererConstructorsNonNil(t *testing.T) {
 	}
 	if r := render.NewDualContouring2D(16); r == nil {
 		t.Error("NewDualContouring2D returned nil")
+	}
+}
+
+// A new file gets the permissions any new file gets here, and rewriting one
+// keeps the permissions it had.
+func TestToSTLKeepsOrdinaryPermissions(t *testing.T) {
+	dir := t.TempDir()
+	plain := filepath.Join(dir, "plain")
+	if err := os.WriteFile(plain, nil, 0o666); err != nil {
+		t.Fatal(err)
+	}
+	mode := func(path string) os.FileMode {
+		st, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return st.Mode().Perm()
+	}
+	cube, path := solid.Box(v3.XYZ(2, 2, 2), 0), filepath.Join(dir, "cube.stl")
+	render.ToSTL(cube, path, render.NewMarchingCubesOctreeParallel(16))
+	if got, want := mode(path), mode(plain); got != want {
+		t.Errorf("new file has mode %o, want %o", got, want)
+	}
+	if err := os.Chmod(path, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	render.ToSTL(cube, path, render.NewMarchingCubesOctreeParallel(16))
+	if got := mode(path); got != 0o640 {
+		t.Errorf("rewriting changed the mode from 640 to %o", got)
 	}
 }
