@@ -91,7 +91,7 @@ func main() {
 
 ## Capsules
 
-`solid.Capsule(height, radius)`: a cylinder with hemispherical caps. The `height` is the distance between cap centres; total length is `height + 2*radius`.
+`solid.Capsule(height, radius)`: a cylinder with hemispherical caps. The `height` is the overall length, end to end; the straight part between the caps is `height - 2*radius`.
 
 <!-- src: tutorial/07-solids-3d/05-capsule/main.go -->
 ```go
@@ -107,8 +107,8 @@ func main() {
 ```
 
 <figure>
-  <img src="../images/07-solids-3d-05-capsule.png" alt="A 6mm-radius capsule with 20mm body length.">
-  <figcaption>A 6mm-radius capsule with 20mm body length.</figcaption>
+  <img src="../images/07-solids-3d-05-capsule.png" alt="A 6mm-radius capsule, 20mm long end to end.">
+  <figcaption>A 6mm-radius capsule, 20mm long end to end.</figcaption>
 </figure>
 
 ## Tori
@@ -137,10 +137,10 @@ func main() {
 
 | Constructor | Description |
 |---|---|
-| `Gyroid(scale)` | Infinite gyroid surface. Useful for generative-looking infill or shells (intersect with another solid to bound it). |
+| `Gyroid(scale)` | Infinite gyroid surface; `scale` is a `v3.Vec`, the period along each axis. It has no bounding box of its own, so give it one before you combine it: `box.Intersect(solid.Gyroid(scale).WithBounds(box.Bounds()))`. |
 | `Mesh(triangles)` | Build a solid from an explicit triangle mesh. |
-| `MeshSlow(triangles)` | Same, slower but doesn't require a watertight mesh. |
-| `obj.ImportSTL(path)` | Load an STL file as a solid. |
+| `MeshSlow(triangles)` | The same by brute force; a reference for tests. |
+| `obj.ImportSTL(path, 20, 3, 5)` | Load an STL file as a solid. The numbers are the neighbours checked per query and the least and most children per node of its search tree. |
 
 ## From 2D profiles
 

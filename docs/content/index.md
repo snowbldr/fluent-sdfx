@@ -20,7 +20,7 @@ func main() {
 	solid.Cylinder(20, 10, 1).
 		Cut(solid.Cylinder(25, 2, 0).Multi(layout.Polar(5, 4)...)).
 		ScaleUniform(shrink).
-		// 0.5 keeps half the triangles after meshoptimizer decimation.
+		// Any value between 0 and 1 turns decimation on.
 		STL("out.stl", 3.0, 0.5)
 }
 ```
@@ -43,7 +43,9 @@ That's the part you'll build by the end of the [quickstart](/quickstart/): a rou
 - **`vec/{v2,v3,p2}`**: vector types with named constructors so you can skip `Vec{X: ..., Y: ...}` boilerplate.
 - **`render`**: output helpers and lower-level renderer constructors.
 - **`validate`**: mesh validation for `_test.go`: watertight check, volume regression guards, FDM overhang detection. See [Testing & validation](/testing-validation/).
+- **`support`**: print supports. Fins under the overhangs, tied to the part by one-layer tines so they snap off. See [Print supports](/supports/).
 - **`strength`**: will it hold. A snap clip calculator and a stress and flex solver, with printed material figures. See [Testing & validation](/testing-validation/).
+- **`sculpt`**, **`anchor`**, **`history`** (experimental): [sculpting](/sculpt/), [points on a surface](/anchors/) and [parts as data](/history/).
 
 ## Where to next
 

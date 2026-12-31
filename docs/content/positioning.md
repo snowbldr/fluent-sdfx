@@ -383,10 +383,10 @@ Available functions:
 | 3D | 2D | Use |
 |---|---|---|
 | `layout.Polar(r, n)` | `layout.Polar2(r, n)` | n positions evenly spaced on a circle |
-| `layout.PolarArc(r, n, startDeg, sweepDeg)` | n/a | arc instead of full circle |
+| `layout.PolarArc(r, n, startDeg, sweepDeg)` | `layout.PolarArc2(...)` | arc instead of full circle |
 | `layout.Grid(stepX, stepY, nx, ny)` | `layout.Grid2(...)` | XY grid centered on origin |
-| `layout.Line(p0, p1, n)` | n/a | n equally spaced from p0 to p1 |
-| `layout.RectCorners(w, d)` | n/a | the 4 XY corners of a rectangle |
+| `layout.Line(p0, p1, n)` | `layout.Line2(p0, p1, n)` | n equally spaced from p0 to p1 |
+| `layout.RectCorners(w, d)` | `layout.RectCorners2(w, d)` | the 4 XY corners of a rectangle |
 | `layout.BoxCorners(size)` | n/a | the 8 corners of a box |
 
 ## 2D shapes
@@ -395,7 +395,7 @@ Everything above mirrors to `*Shape` with the 2D anchor set: `Top`, `Bottom`, `L
 
 ```go
 label.OnTopOf(panel.Top()).Union()
-plate.Cut(hole.Inside(plate).Solid())
+plate.Cut(hole.Inside(plate).Shape())
 ```
 
 ## When to reach for what

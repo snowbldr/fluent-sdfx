@@ -2,7 +2,7 @@
 
 Install fluent-sdfx, the f3d viewer, and the optional stldev dev-loop tool.
 
-fluent-sdfx is a Go library. You'll want three things on your machine before you build anything:
+fluent-sdfx is a Go library. Two things are needed, and two more make the work pleasant before you build anything:
 
 1. **Go 1.25 or newer**: to compile the library and your designs (see `go.mod`).
 2. **fluent-sdfx itself**: added with `go get`.
@@ -39,7 +39,7 @@ Inside any Go module:
 go get github.com/snowbldr/fluent-sdfx
 ```
 
-The library is pure Go and has no system dependencies (one transitively-pulled package, [meshoptimizer](https://github.com/zeux/meshoptimizer), uses CGo for STL decimation: only relevant if you pass a decimation factor to `STL`).
+There are no libraries to install, but you need a C++ compiler: STL decimation goes through [meshoptimizer](https://github.com/zeux/meshoptimizer), whose source ships with the package and is built through CGo. On macOS that is the Xcode command line tools, on Debian or Ubuntu `build-essential`.
 
 ## 3. Install f3d
 

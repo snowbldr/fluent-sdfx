@@ -1,10 +1,10 @@
-// Package start: the two mould-ring plates that meet at a seam, before the
+// Package start: the two plates that meet at a seam, before the
 // labyrinth seal is added. Plate A is the lower half (its mating face is its
 // TOP face, at z = 0); plate B is the upper half (its mating face is its
 // BOTTOM face, also at z = 0).
 //
 // They are laid out side by side, B shifted +40 in X, so both halves are in
-// one solid and can be scored together in a shared frame — the same way they
+// one solid and can be scored together in a shared frame, the same way they
 // sit on a build plate, not assembled.
 package start
 

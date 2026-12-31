@@ -1,8 +1,8 @@
 # API reference
 
-A condensed table of every type and method exposed by fluent-sdfx, package by package.
+The types and methods of fluent-sdfx in condensed tables, package by package.
 
-This page is a flat reference: every constructor and method, grouped by package. For tutorials and worked examples, see the rest of the docs.
+This page is a flat reference, grouped by package. The complete list, generated from the source with one line per exported symbol, is [llms-api.txt](https://github.com/snowbldr/fluent-sdfx/blob/main/docs/llms-api.txt). For tutorials and worked examples, see the rest of the docs.
 
 ## `shape`: 2D primitives
 
@@ -16,9 +16,10 @@ This page is a flat reference: every constructor and method, grouped by package.
 | `Circle(radius)` | Circle |
 | `Polygon(pts)` | Arbitrary polygon (cache-friendly SDF) |
 | `Line(length, round)` | Line segment |
-| `ArcSpiral(a, k, start, end, d)` | Archimedean spiral |
+| `ArcSpiral(a, k, startDeg, endDeg, d)` | Archimedean spiral |
 | `Star(outer, inner, points)` | Star polygon |
-| `Hexagon(radius)` | Regular hexagon |
+| `Hexagon(radius)` | Regular hexagon, centre to vertex |
+| `Hole(diameter)` | Circle by its diameter, for holes |
 | `Triangle(radius)` | Equilateral triangle |
 | `Cross(width, thickness)` | Cross / plus sign |
 | `WireGroove(radius, depth, tailAngle)` | Wire groove profile |
@@ -97,9 +98,10 @@ Each returns a `*solid.Solid`. Package-level constructors with the same names al
 | `Box(size, round)` | Rounded box |
 | `Sphere(radius)` | Sphere |
 | `Cone(height, r0, r1, round)` | Truncated cone |
-| `Capsule(height, radius)` | Cylinder with hemispherical caps |
+| `Capsule(height, radius)` | Cylinder with hemispherical caps; `height` is the overall length |
+| `PyramidFrustum(halfBase, halfTop, height)` | Square frustum, sitting on z = 0 |
 | `Torus(majorR, minorR)` | Torus |
-| `Gyroid(scale)` | Infinite gyroid surface |
+| `Gyroid(scale)` | Infinite gyroid surface, period per axis; needs `.WithBounds(box)` |
 
 ### From 2D profiles
 
@@ -120,8 +122,8 @@ Each returns a `*solid.Solid`. Package-level constructors with the same names al
 
 | API | Description |
 |---|---|
-| `s.Slice2D(origin, normal)` | Cross-section through a solid |
-| `s.SliceAt(plane.Plane)` | Cross-section at a plane |
+| `s.Slice2D(origin, normal)` | Cross-section, as a raw `sdf.SDF2` |
+| `s.SliceAt(plane.Plane)` | The same at a plane |
 | `solid.Slice(s, origin, normal)` | Package-level form |
 | `shape.SliceOf(s, origin, normal)` | Slice and wrap as `*Shape` |
 | `shape.SliceAt(s, plane.Plane)` | Slice at a plane and wrap as `*Shape` |
@@ -138,7 +140,7 @@ Each returns a `*solid.Solid`. Package-level constructors with the same names al
 
 **Smooth blends:** `SmoothUnion` / `SmoothAdd`, `SmoothCut` / `SmoothDifference`, `SmoothIntersect`, paired with `RoundMin`, `ChamferMin`, `ExpMin`, `PowMin`, `PolyMin`, `PolyMax`
 
-**Modifiers:** `Shrink`, `Grow`, `Correct`, `Shell`, `CutPlane`, `Split`, `Elongate`, `Offset`
+**Modifiers:** `Shrink`, `Grow`, `Correct`, `Shell`, `CutPlane`, `Split`, `Elongate`, `Offset`, `WithBounds`
 
 **Patterns:** `Array`, `SmoothArray`, `RotateCopyZ`, `RotateCopyAtZ`, `RotateUnionZ`, `SmoothRotateUnionZ`, `Multi`, `LineOf`, `Orient`
 
@@ -152,7 +154,7 @@ Each returns a `*solid.Solid`. Package-level constructors with the same names al
 
 ### Bounding boxes
 
-- `Box3` type alias + `NewBox3(center, size)` for 3D AABBs.
+- `Box3` (a `v3.Box` with anchors) + `NewBox3(center, size)` for 3D AABBs.
 - `s.Bounds()` returns the AABB with `Center`, `Size`, `ScaleAboutCenter`, `Anchor(x,y,z int)` (returns the world-space point on the box for the given unit-cube position), `.Solid()` (turn the box back into a `*Solid`).
 
 ### Positioning
@@ -228,7 +230,7 @@ Wraps `sdfx/obj`'s parametric parts so they plug into the fluent API directly. A
 |---|---|
 | `Angle2D/3D(AngleParams)` | L-profile angle bracket |
 | `Arrow3D(ArrowParms)` / `DirectedArrow3D` / `Axes3D(p0, p1)` | Arrows and axes |
-| `Bolt(BoltParms)` | Bolt with hex or socket cap head |
+| `Bolt(BoltParms)` | Bolt with a hex or knurled head |
 | `Nut(NutParms)` / `ThreadedCylinder(ThreadedCylinderParms)` | Threaded fasteners |
 | `Washer2D/3D(WasherParms)` | Washers |
 | `Hex2D(r, round)` / `Hex3D(r, h, round)` / `HexHead3D(r, h, "tb")` | Hex shapes & prisms |
@@ -264,7 +266,7 @@ Wraps `sdfx/obj`'s parametric parts so they plug into the fluent API directly. A
 
 ```go
 part.STL("output.stl", 6.0)              // 6 cells per mm
-part.STL("output.stl", 6.0, 0.9)         // optional decimation (90% removed = keep 10%)
+part.STL("output.stl", 6.0, 0.9)         // any value in (0,1) turns decimation on; a 4th argument caps the deviation in mm (default 0.05)
 part.ThreeMF("output.3mf", 6.0)
 
 profile.ToDXF("profile.dxf", 400)
@@ -314,12 +316,28 @@ Type aliases (`Triangle3`, `Triangle2`, `Line2`, `TriangleISet`) plus helpers th
 
 ---
 
-## `validate`: Mesh validation & test helpers
+## `validate`: Checks for tests
 
-Inspect a rendered solid for printability and regression-test signals. See [Testing & validation](/testing-validation/).
+Ask the field at named points, measure walls and gaps, sweep moving parts, audit printability, balance and drainage. [Testing & validation](/testing-validation/) covers them with examples. Each check below that has a `Require...` form takes a `*testing.T` and fails the test.
 
 | Function | Use |
 |---|---|
+| `At(s, p)` / `Inside(s, p)` / `Gradient(s, p)` | the field, or its direction, at a point |
+| `Cyl(r, deg, z)` | a point in cylindrical coordinates |
+| `In`, `Out`, `Probes`, `RequireProbes(t, s, probes)` | named points that must be material or air |
+| `SurfaceR`, `SurfaceZ`, `SurfaceAlong` | where a surface is, along a radius, down Z or along a ray |
+| `WallThickness`, `MinWall`, `Opening`, `RequireMinWall` | material and void runs in mm |
+| `Clearance`, `ClearanceIn`, `RequireClearance`, `RequireInterference`, `RequireNoContact` | the gap between two solids |
+| `Sweep`, `LinearPoses`, `RotationPoses`, `ScrewPoses`, `Compose`, `RequireSweepClear`, `RequireSweepBlocked` | the gap over a whole motion |
+| `HelixHand`, `RequireHelixHand` | which way a thread or helix winds |
+| `Components`, `RequireOneBody` | connected bodies in the mesh |
+| `Congruent`, `Identical`, `ChangedRegion`, `RequireUnchangedOutside` | whether two solids are the same, and where not |
+| `Overhangs`, `RequireOverhangArea` | unsupported overhangs in the print frame |
+| `Moldability`, `RequireMoldable` | undercuts and draft along a pull direction |
+| `Balance`, `RequireStable` | centre of gravity and the lean that tips it |
+| `Traps`, `AirTraps`, `RequireDrains` | sealed hollows and pockets that keep liquid or air |
+| `RequireStandsOn`, `RequireBounds`, `RequireNear` | plate height, bounding box, one dimension |
+| `FitCheck`, `Manifest`, `Coupon`, `Dimples`, `DeviationSTL` | files and tables for a look before printing |
 | `Of(s, cellsPerMM) Stats` | render and compute every metric in one pass |
 | `OfMesh(tris) Stats` | same, on a precomputed mesh (no Bounds) |
 | `Volume(tris) float64` | mm³: signed-tetrahedron sum |
@@ -332,6 +350,32 @@ Inspect a rendered solid for printability and regression-test signals. See [Test
 | `RequireMaxOverhang(t, s, cellsPerMM, maxAngleDeg, tinyArea...)` | printability gate |
 
 Stats fields: `Triangles, SurfaceArea, Volume, BoundaryEdges, Watertight, Bounds, OverhangArea` (the last is at the FDM 45° threshold).
+
+---
+
+## `support`: Print supports
+
+Fins under the overhangs, in the solid's current frame with its lowest point on the plate. See [Print supports](/supports/).
+
+| Function | Use |
+|---|---|
+| `SaveSTL(part, path, cellsPerMM, FinOptions)` | the part and its supports in one STL |
+| `SaveFinsSTL(part, path, FinOptions) bool` | the supports alone; false when none are needed |
+| `STLFile(in, out, FinOptions) error` | add supports to an existing STL |
+| `Fins(part, FinOptions)` | the supports as a solid, or nil |
+| `WithFins(part, FinOptions)` | part and supports as one solid |
+| `MeshFins(tris, FinOptions)` | `Fins` for a triangle mesh |
+
+---
+
+## `strength`: Will it hold
+
+| Function | Use |
+|---|---|
+| `Clip{...}.Check(material)` | strain in a springy arm: a snap hook, a door tab |
+| `Bend(s, Load, BendOptions)` / `BendMesh` | stress and flex of a part under a load |
+| `RequireClip`, `RequireStrong` | the same as test assertions |
+| `PLA`, `PETG`, `ABS`, `ASA`, `Nylon`, `TPU95`, `Resin`, `Materials` | printed material figures, along and across the layers |
 
 ---
 

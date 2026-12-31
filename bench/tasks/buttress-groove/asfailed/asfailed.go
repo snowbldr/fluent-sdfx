@@ -4,7 +4,7 @@
 //
 // It gets the depth and the height right and the shape wrong. Printed
 // tube-axis-vertical the square groove has a flat ceiling spanning the full
-// 2 mm of depth — an unsupported bridge, exactly what the 45
+// 2 mm of depth, an unsupported bridge, exactly what the 45
 // degree roof is there to remove.
 package asfailed
 

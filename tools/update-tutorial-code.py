@@ -14,7 +14,8 @@ CONTENT = REPO / "docs" / "content"
 
 # Match: <!-- src: PATH -->\n```go\n...body...\n```
 PATTERN = re.compile(
-    r"(<!-- src: ([^\s]+) -->\n```go\n)(?:.*?)(\n```)",
+    # The body may be empty: a new block must not run on to the next fence.
+    r"(<!-- src: ([^\s]+) -->\n```go)(?:\n.*?)??(\n```)",
     re.DOTALL,
 )
 
@@ -32,7 +33,7 @@ def update(md_path):
             missing.append(src_rel)
             return match.group(0)
         body = src_abs.read_text().rstrip()
-        new = prefix + body + suffix
+        new = prefix + "\n" + body + suffix
         if new != match.group(0):
             changed = True
         return new

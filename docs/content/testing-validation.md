@@ -6,13 +6,13 @@ This is the thing a programming language gives you that a modelling package cann
 
 ## Why it exists
 
-The package was assembled from a real project: a device, its slip-casting moulds and its extraction tooling, modelled over two months with an AI writing the fluent-sdfx code. Sixteen of its eighteen test files re-implemented the same loop by hand: evaluate the field at a named point, fail if the sign is wrong. A dozen re-wrote the same bisection to find a surface. The one printability auditor lived inside a `package main` test file, so most of the project had no printability check at all. Every technique here was hand-rolled there first, saved a print or a day, and is now a call.
+Tests for parts tend to re-implement the same few loops by hand: evaluate the field at a named point and fail if the sign is wrong, bisect along a ray to find a surface, walk a mesh for faces that overhang. Written per project they are slow to write, easy to get wrong and rarely shared between parts. Each one here is a call.
 
-Two rules from that record are worth stating up front.
+Two rules are worth stating up front.
 
 **Probes verify what you thought to check; renders catch what you did not.** Use both. Render from several directions (`tools/inspect`), section through the feature under discussion, and then write probes for what you saw.
 
-**Measure; do not derive.** Every multi-round failure in the record was a model reasoning about a mirror, a hand, an angle or a threshold instead of reading it off the geometry. The helpers below are the reading-off.
+**Measure; do not derive.** The failures that take several rounds to fix come from reasoning about a mirror, a hand, an angle or a threshold instead of reading it off the geometry. The helpers below are the reading-off.
 
 ## Asking the field
 
@@ -48,7 +48,7 @@ func TestBossShortened(t *testing.T) {
 
 `Margin` asks for at least that much field on the expected side, which is how you guard "this wall is at least 1 mm thick here". For an assembly, `NamedProbe` adds a `Solid` key and `RequireProbesIn` takes a map of parts, so one table checks several bodies. `Probes` and `ProbesIn` are the non-test forms; they return results you can print from a throwaway `main`.
 
-Every incident in the source project became a probe that stayed. That growing table is what made one-turn fixes possible: a bug cannot come back silently.
+Turn every bug you find into a probe that stays. The table grows, and a bug that has a probe cannot come back silently.
 
 ## Finding surfaces and measuring through material
 
@@ -61,7 +61,7 @@ g, _ := validate.Opening(part, v3.XYZ(0, 0, 7), v3.Z(1), 20)      // clear span 
 validate.RequireNear(t, "bore radius", r, 8.0, 0.05)
 ```
 
-These march until the sign changes and then bisect, so they are exact regardless of how loose the field's magnitude is. `MinWall` scans a region on a grid and reports the thinnest material run it finds along any axis: the screening check for an accidental 0.1 mm skin, which in the record was found by a slicer after the part was printed.
+These march until the sign changes and then bisect, so they are exact regardless of how loose the field's magnitude is. `MinWall` scans a region on a grid and reports the thinnest material run it finds along any axis: the screening check for an accidental 0.1 mm skin, which is otherwise found by the slicer, or after the print.
 
 ## Two parts: clearance, contact, congruence
 
@@ -99,7 +99,7 @@ all := validate.Compose(validate.LinearPoses(v3.X(1), -0.3, 0.3, 0.3), poses)
 
 ## Handedness
 
-A render will not reliably tell you which way a thread winds, and a mirrored mould stayed mirrored for weeks in the record. `HelixHand` decides by screw invariance: the field of a true helix is unchanged when you advance along the axis and rotate by the matching angle.
+A render will not reliably tell you which way a thread winds, and a mirrored part can go unnoticed for a long time. `HelixHand` decides by screw invariance: the field of a true helix is unchanged when you advance along the axis and rotate by the matching angle.
 
 ```go
 validate.RequireHelixHand(t, thread, 1.25, 12, validate.RightHand)
@@ -116,7 +116,7 @@ validate.RequireOverhangArea(t, pf, 8, validate.OverhangOptions{MaxDeg: 45}, 2.0
 validate.RequireStandsOn(t, pf, 0, 0.01)
 ```
 
-The audit is the one from the source project, exactly: a downward face fails when its angle from vertical exceeds the threshold, unless it is within `BedTol` of the plate or there is material (or the plate) within `SupportDepth` below its centroid or below four lateral offsets. The result is an *area* in mm², so a few sliver triangles along a chamfer edge do not fail a part while a cantilevered spoke does. `Threshold` takes a function of height so one band (a helical flank that prints at 60 degrees by construction) can be exempted while the rest is held at 45. Set the threshold to what your slicer paints, not to what you remember; in the record, an audit at 50 degrees against a slicer at 30 cost four rounds of "nothing changed".
+A downward face fails when its angle from vertical exceeds the threshold, unless it is within `BedTol` of the plate or there is material (or the plate) within `SupportDepth` below its centroid or below four lateral offsets. The result is an *area* in mm², so a few sliver triangles along a chamfer edge do not fail a part while a cantilevered spoke does. `Threshold` takes a function of height so one band (a helical flank that prints at 60 degrees by construction) can be exempted while the rest is held at 45. Set the threshold to what your slicer paints, not to what you remember: an audit at 50 degrees tells you nothing about a slicer set to 30. To hold up what the audit finds, see [Print supports](/supports/).
 
 `RequireMaxOverhang` and `OverhangArea` remain for the simple mesh-level version.
 
@@ -192,7 +192,7 @@ validate.FitCheck("out", "assembly", parts, origin, v3.X(-1), 8)  // assembly.st
 fmt.Println(validate.Manifest(parts, 4))                          // name, bbox, size, volume, bodies
 ```
 
-A coupon is a small piece cut from production geometry, oriented as printed, one variable per piece, labelled with dimples because text does not print at 4 mm. In the record they turned a two-hour print into a fifteen-minute one and answered one question each. Cutting a coupon through a hole yields two loose pieces, which is why `Coupon` checks the body count.
+A coupon is a small piece cut from production geometry, oriented as printed, one variable per piece, labelled with dimples because text does not print at 4 mm. A coupon turns a long print into a short one and answers one question. Cutting a coupon through a hole yields two loose pieces, which is why `Coupon` checks the body count.
 
 ## Looking at it
 

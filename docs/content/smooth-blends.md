@@ -14,14 +14,14 @@ The min/max function determines the *shape* of the blend. fluent-sdfx ships seve
 
 | Constructor | Blend shape |
 |---|---|
-| `solid.RoundMin(k)` | A circular fillet of radius ~`k`. The most common choice. |
+| `solid.RoundMin(k)` | A circular fillet of radius `k`. The most common choice. |
 | `solid.ChamferMin(k)` | A 45° chamfer of width ~`k`. |
 | `solid.ExpMin(k)` | An exponential blend: gentle far away, smooth near the seam. |
 | `solid.PowMin(k)` | A power-law blend. |
 | `solid.PolyMin(k)` | A polynomial smooth blend. |
 | `solid.PolyMax(k)` | The smooth-max counterpart for `SmoothCut` / `SmoothIntersect`. |
 
-The same constructors exist on the `shape` package for 2D blends.
+The same functions work for 2D blends: pass `solid.RoundMin(k)` and friends to the smooth methods of `*shape.Shape`.
 
 ## SmoothUnion with RoundMin
 
@@ -142,7 +142,7 @@ func main() {
 Three rules of thumb:
 
 1. **Use `RoundMin(k)` by default.** It produces predictable, intuitive fillets and matches what most people mean by "smooth blend."
-2. **`k` is roughly the fillet radius**, not exactly. The smooth-min functions are approximations; the actual surface curvature varies slightly with the underlying SDFs being blended. Iterate visually.
+2. **For `RoundMin`, `k` is the fillet radius** where two exact fields meet at a right angle. For the other functions, and on fields that are not exact distances (a twist, a difference), it is only a guide: look at the result.
 3. **Smaller `k` = sharper transition; larger `k` = softer.** For a clean hand-look, try `k` between 5–15% of the part's overall size.
 
 > [!WARNING]

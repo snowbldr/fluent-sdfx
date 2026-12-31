@@ -12,6 +12,6 @@ func main() {
 	solid.Cylinder(20, 10, 1).
 		Cut(solid.Cylinder(25, 2, 0).Multi(layout.Polar(5, 4)...)).
 		ScaleUniform(shrink).
-		// 0.5 keeps half the triangles after meshoptimizer decimation.
+		// Any value between 0 and 1 turns decimation on.
 		STL("out.stl", 3.0, 0.5)
 }

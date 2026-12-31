@@ -5,26 +5,25 @@
 // Index by category:
 //
 // Fasteners
-//   - Bolt, Nut, Washer3D: hex/socket/cap-head bolts, matching nuts, washers
-//   - HexHead3D, KnurledHead3D, SocketHead3D: bare bolt heads
+//   - Bolt, Nut, Washer3D: hex-head or knurled bolts, matching nuts, washers
+//   - HexHead3D, KnurledHead3D: bare bolt heads
 //   - CounterBoredHole3D, CounterSunkHole3D: drilled holes with relief
 //
 // Threads
-//   - Thread profiles: ANSIThread, AcmeThread, BSPThread, BuckleThread,
-//     ISOThread, KnuckleThread, NPTThread, PlasticThread, etc.
+//   - ThreadedCylinder: a threaded rod by thread name. The profiles
+//     (ISOThread, AcmeThread, ...) are in package shape.
 //
 // Enclosures and panels
 //   - Panel2D, Panel3D: flat panels with corner radii and hole patterns
-//   - PanelBox: box assembled from 6 panels with finger joints
+//   - PanelBox3D: box in three pieces, an end panel and two halves joined by tabs
 //   - Standoff3D: PCB-mounting pillars with hole + chamfer
 //   - EuroRackPanel3D: Eurorack synth module panels (HP × U)
 //   - PanelHole3D: generic panel cutout with optional indent
 //
 // Mechanical
 //   - Angle3D: angle bracket with chamfered root
-//   - InvoluteGear, BevelGear: gear profiles (2D, then Extrude)
-//   - Pipe3D, ChamferedPipe3D: through-bore tubing
-//   - PCBHole3D: PCB through-holes with annular ring
+//   - InvoluteGear: gear profile (2D, then Extrude)
+//   - Pipe3D, StdPipe3D: through-bore tubing
 //   - DrainCover: drain covers with optional cross-bar
 //
 // Storage
@@ -32,8 +31,7 @@
 //
 // Miscellaneous
 //   - Arrow3D, BoltCircle3D: utility shapes
-//   - Servo (HitecHs225, etc.): servo body models
-//   - Text3D: extruded text from a font
+//   - Servo3D, ServoHorn: servo bodies and horns by name (see ServoLookup)
 //
 // See the API reference (https://snowbldr.github.io/fluent-sdfx/api-reference/)
 // for the full list and per-helper Parms struct documentation.

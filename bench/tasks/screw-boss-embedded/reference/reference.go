@@ -3,7 +3,7 @@
 // The boss is a Ø4.4 cylinder lying horizontally along Y, its axis at
 // x = 8.5 (inside the 8..10 wall band) and z = +12. Because the wall is
 // curved and the boss is straight, the raw boss pushes out through the
-// tube's outer surface as |y| grows — at the ends it reaches r = 12.3, more
+// tube's outer surface as |y| grows, at the ends it reaches r = 12.3, more
 // than 2 mm proud. So the boss is INTERSECTED with the tube's outer cylinder
 // before it is unioned on: every bit of it that would stand proud is sliced
 // off by the parent cylinder. What is left adds material only on the inside, thickening the

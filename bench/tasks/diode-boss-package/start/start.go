@@ -1,14 +1,14 @@
 // Package start: a plain vertical cylinder before the
-// thermistor boss is added.
+// diode boss is added.
 package start
 
 import "github.com/snowbldr/fluent-sdfx/solid"
 
 const (
-	coreH = 30.0
-	coreR = 10.0
+	postH = 30.0
+	postR = 10.0
 )
 
 func Build() *solid.Solid {
-	return solid.Cylinder(coreH, coreR, 0)
+	return solid.Cylinder(postH, postR, 0)
 }

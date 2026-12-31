@@ -1,5 +1,5 @@
 // Package asfailed: the model got the handedness backwards and produced a
-// LEFT-hand rib — the same core, the same pitch, the same 2 turns, the same
+// LEFT-hand rib, the same core, the same pitch, the same 2 turns, the same
 // starting phase at z = 0, but the rib winds the other way.
 //
 // Mirroring about the XZ plane (flipping Y) is exactly what a model does
@@ -26,7 +26,7 @@ const (
 func Build() *solid.Solid {
 	core := solid.Cylinder(coreH, coreR, 0)
 
-	// WRONG: mirrored about XZ, so the angle RETREATS as z rises — a
+	// WRONG: mirrored about XZ, so the angle RETREATS as z rises, a
 	// left-hand thread.
 	rib := shape.Circle(ribProfileR).SweepHelix(coreR, ribTurns, ribHeight, false).MirrorXZ()
 

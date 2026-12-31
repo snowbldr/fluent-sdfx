@@ -1,8 +1,7 @@
 // Modifiers: Offset moves every surface along its outward normal by the
 // given distance. Positive offset grows the solid, negative shrinks.
 //
-// Offset is similar to Shrink/Grow but uses the SDF's normal-aligned
-// offset (more accurate around curved features).
+// Shrink and Grow are the same operation with the sign built in.
 package main
 
 import (

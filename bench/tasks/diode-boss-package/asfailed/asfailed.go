@@ -8,9 +8,9 @@ import (
 )
 
 func Build() *solid.Solid {
-	core := solid.Cylinder(30, 10, 0)
+	post := solid.Cylinder(30, 10, 0)
 	boss := solid.Cylinder(8, 4, 0).Translate(v3.X(10))
 	hole := solid.Cylinder(8, 0.4, 0).RotateY(90).Translate(v3.X(10))
 	holes := hole.Translate(v3.Y(0.65)).Union(hole.Translate(v3.Y(-0.65)))
-	return core.Union(boss).Cut(holes)
+	return post.Union(boss).Cut(holes)
 }

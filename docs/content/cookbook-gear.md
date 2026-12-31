@@ -48,7 +48,7 @@ The other parameters:
 - `PressureAngleDeg` is in **degrees** (like the rest of the angle-bearing API). 20° is the modern default; older hobbyist gears use 14.5°.
 - `Backlash` adds a per-tooth gap between mating gears. ~0.05–0.1 prints cleanly.
 - `Clearance` adds extra root depth so the mating gear's tip doesn't bottom out.
-- `RingWidth` is how much "meat" is left between the gear's root circle and its centre. Set it to 0 to get a pure tooth ring; non-zero values fill in toward the centre.
+- `RingWidth` is how much "meat" is left between the gear's root circle and its centre. Set it to 0 for a solid gear; otherwise the gear is a ring that wide, with a hole in the middle.
 - `Facets` controls how many segments approximate each involute flank. 12–24 looks smooth; below 8 the teeth get visibly polygonal.
 
 ## Step 2: Extrude with a centre hub
@@ -87,11 +87,11 @@ func main() {
 ```
 
 <figure>
-  <img src="../images/20-cookbook-gear-02-with-hub.png" alt="The gear extruded 4mm thick with an 8mm-diameter centre hub.">
-  <figcaption>The gear extruded 4mm thick with an 8mm-diameter centre hub.</figcaption>
+  <img src="../images/20-cookbook-gear-02-with-hub.png" alt="The gear extruded 4mm thick with a 16mm-diameter centre hub.">
+  <figcaption>The gear extruded 4mm thick with a 16mm-diameter centre hub.</figcaption>
 </figure>
 
-The hub is just `solid.Cylinder(8, 8, 0.5)` translated up so its centre aligns with the gear's centre. We use `solid.Cylinder` instead of another `obj` helper because the hub geometry is simple enough not to need parametrising.
+The hub is just `solid.Cylinder(8, 8, 0.5)` (8mm tall, 8mm radius) with its bottom face put on the gear's bottom face, so it stands 4mm proud on top. We use `solid.Cylinder` instead of another `obj` helper because the hub geometry is simple enough not to need parametrising.
 
 ## Step 3: The shaft bore
 
@@ -134,9 +134,9 @@ The shaft cylinder is taller than the gear itself (`height: 20`) so the cut goes
 
 The polish pass adds three things:
 
-1. **`ExtrudeRounded` instead of `Extrude`** for a soft 0.4mm fillet on the top and bottom edges.
-2. **A radial set-screw hole** through the hub: `solid.Cylinder(...).RotateY(90)` to point along X, translated to the hub's mid-height.
-3. **Print-shrinkage compensation** via `ScaleUniform(1/0.999)` and **mesh decimation** at `0.5` to halve the file size.
+1. **`ExtrudeRounded` instead of `Extrude`** for a soft 0.4mm fillet on the top and bottom edges. It also grows the profile by 0.4mm on every side: fine for a display piece, but use `Extrude` for gears that have to mesh.
+2. **A radial set-screw hole** through the hub: `solid.Cylinder(...).RotateY(90)` to point along X, raised to the part of the hub that stands above the gear.
+3. **Print-shrinkage compensation** via `ScaleUniform(1/0.999)` and **mesh decimation** (the `0.5` turns it on) for a smaller file.
 
 <!-- src: tutorial/20-cookbook-gear/04-final/main.go -->
 ```go
@@ -191,12 +191,12 @@ const (
 a := obj.InvoluteGear(obj.InvoluteGearParms{
     NumberTeeth: 24, Module: module, PressureAngleDeg: paDeg,
     Backlash: 0.05, Clearance: 0.2, RingWidth: 6, Facets: 16,
-}).ExtrudeRounded(4, 0.4)
+}).Extrude(4)
 
 b := obj.InvoluteGear(obj.InvoluteGearParms{
     NumberTeeth: 16, Module: module, PressureAngleDeg: paDeg,
     Backlash: 0.05, Clearance: 0.2, RingWidth: 5, Facets: 16,
-}).ExtrudeRounded(4, 0.4)
+}).Extrude(4)
 
 centerDistance := float64(24 + 16) * module / 2
 assembly := a.Union(b.TranslateX(centerDistance))
@@ -204,7 +204,7 @@ assembly := a.Union(b.TranslateX(centerDistance))
 
 ## Beyond the basics
 
-- For **internal (ring) gears**, set `RingWidth` to a value larger than the pitch radius and cut out the centre: the result is a ring with internal teeth.
+- For **internal (ring) gears**, cut a gear profile out of a disc: `shape.Circle(r).Cut(gear)` with `RingWidth: 0`. Offset the cut gear by your clearance, since its teeth become the spaces.
 - For **bevel gears, helical gears, or worm gears**, fluent-sdfx doesn't ship dedicated helpers. Build them by chaining `InvoluteGear` profiles with `LoftTo`, `TwistExtrude`, or `SweepHelix`.
 - For **gear racks**, use `shape.GearRack(GearRackParms{...})`: a separate helper in the `shape` package.
 

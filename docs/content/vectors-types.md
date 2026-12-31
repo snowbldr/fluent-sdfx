@@ -13,7 +13,7 @@ fluent-sdfx exposes two top-level types and a small pile of vector packages. You
 
 Both types are *immutable*: every method returns a new value, leaving the original untouched. That's what makes the chainable API safe: `body.TranslateX(5).RotateZ(30)` produces a new solid without disturbing `body`.
 
-The two types interconvert in one direction at a time. A 2D `*Shape` becomes a 3D `*Solid` via `.Extrude(h)`, `.Revolve()`, `.Loft(...)`, `.SweepHelix(...)`, etc. A 3D `*Solid` becomes a 2D `*Shape` via `.SliceAt(plane)` (cross-section through the solid).
+The two types interconvert in one direction at a time. A 2D `*Shape` becomes a 3D `*Solid` via `.Extrude(h)`, `.Revolve()`, `.LoftTo(...)`, `.SweepHelix(...)`, etc. A 3D `*Solid` becomes a 2D `*Shape` via `shape.SliceAt(solid, plane)` (cross-section through the solid).
 
 ## The vec packages
 
@@ -98,12 +98,12 @@ Three idioms worth noticing:
 
 ## Vector arithmetic
 
-Each vec type carries a small toolbox: `.Add(b)`, `.Sub(b)`, `.Scale(k)`, `.Length()`, `.Normalize()`, `.Dot(b)`, `.Cross(b)`, etc. Useful for mid-build calculations:
+Each vec type carries a small toolbox: `.Add(b)`, `.Sub(b)`, `.MulScalar(k)`, `.Length()`, `.Normalize()`, `.Dot(b)`, `.Cross(b)`, etc. Useful for mid-build calculations:
 
 ```go
 forward := v3.X(1)
 side := v3.Y(1)
-diagonal := forward.Add(side).Normalize().Scale(10)
+diagonal := forward.Add(side).Normalize().MulScalar(10)
 ```
 
 For cross-type conversions, see the per-type method names: `v2.Vec.ToV3(z)`, `v3.Vec.XY()`, `v2.FromP2(...)` and so on. The unit-aware constants (`units.Pi`, `units.MillimetresPerInch`) and helpers (`units.DtoR`, `units.RtoD`) live in the `units` package.

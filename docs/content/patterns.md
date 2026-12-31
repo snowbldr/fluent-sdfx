@@ -71,7 +71,7 @@ func main() {
 Position the source solid where you want a single copy to sit; `RotateCopyZ(n)` orbits the rest around the Z axis evenly. The wrapper auto-recenters: it infers the source's angle from its bounding-box center (XY projection) and rotates to the canonical sector before folding, so a pre-rotated source like `tooth.RotateZ(-150).RotateCopyZ(3)` still produces three intact copies. For an explicit "first copy at angle X" form, use `RotateCopyAtZ(n, atDeg)`: the source is assumed to already be in canonical position (centered at angle 0 about Z).
 
 > [!IMPORTANT]
-> `RotateCopyZ` works by folding every query into a single 360°/n sector: fast, but the source's angular extent (XY bounding-box corners as seen from the Z axis) must fit inside that sector. Wider sources alias onto themselves; the wrapper panics with a message recommending `RotateUnionZ`, which composes N rotated copies explicitly without folding (slower per evaluation, no extent constraint). The same constraint applies to the 2D `RotateCopy` / `RotateCopyAt` and `RotateUnion`.
+> `RotateCopyZ` works by folding every query into a single 360°/n sector: fast, but the source's angular extent (XY bounding-box corners as seen from the Z axis) must fit inside that sector. Wider sources alias onto themselves; the wrapper panics with a message recommending `RotateUnionZ`, which composes N rotated copies explicitly without folding (slower per evaluation, no extent constraint). The same constraint applies to the 2D `RotateCopy` / `RotateCopyAt`.
 
 ## LineOf: with per-slot enable
 
@@ -180,4 +180,4 @@ func main() {
 
 ## Smooth pattern variants
 
-`SmoothArray` and `SmoothRotateUnion` work the same as their plain counterparts, but smooth-union each copy to its neighbours instead of doing a hard union. See [Smooth blends](/smooth-blends/) for the example.
+`SmoothArray` and `SmoothRotateUnionZ` (`SmoothRotateUnion` in 2D) work the same as their plain counterparts, but smooth-union each copy to its neighbours instead of doing a hard union. See [Smooth blends](/smooth-blends/) for the example.

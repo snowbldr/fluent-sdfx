@@ -63,9 +63,10 @@ For multi-part assemblies, fluent-sdfx is meant to be written as **ingredients a
 - [**Dev loop with stldev**](https://snowbldr.github.io/fluent-sdfx/dev-loop/): watch-rebuild-preview iteration cycle.
 - [**Quickstart**](https://snowbldr.github.io/fluent-sdfx/quickstart/): five steps to a non-trivial part.
 - **Foundations**: vectors, 2D shapes, 3D solids, booleans, transforms, [positioning](https://snowbldr.github.io/fluent-sdfx/positioning/).
-- **Operations**: extrude/revolve/loft/sweep, smooth blends, modifiers, patterns, cross-sections, text, output resolution, parametric helpers, [testing & validation](https://snowbldr.github.io/fluent-sdfx/testing-validation/).
-- **Cookbook**: bolt assembly, enclosure, gear.
-- [**API reference**](https://snowbldr.github.io/fluent-sdfx/api-reference/): every type and method, package by package.
+- **Operations**: extrude/revolve/loft/sweep, smooth blends, modifiers, patterns, cross-sections, text, output resolution, parametric helpers, [testing & validation](https://snowbldr.github.io/fluent-sdfx/testing-validation/), [print supports](https://snowbldr.github.io/fluent-sdfx/supports/).
+- **Experimental**: [sculpting](https://snowbldr.github.io/fluent-sdfx/sculpt/), [surface and feature anchors](https://snowbldr.github.io/fluent-sdfx/anchors/), [parts as data](https://snowbldr.github.io/fluent-sdfx/history/).
+- **Cookbook**: bolt assembly, enclosure, gear, lantern.
+- [**API reference**](https://snowbldr.github.io/fluent-sdfx/api-reference/): the types and methods, package by package.
 
 ## Repo layout
 
@@ -79,10 +80,14 @@ fluent-sdfx/
 ├── mesh/       Triangle-mesh utilities
 ├── validate/   Mesh validation: watertight, volume, overhang, *testing.T helpers
 ├── strength/   Will it hold: snap clips, stress and flex
+├── support/    Print supports: fins that snap off, for a solid or an existing STL
+├── sculpt/     Sculpting verbs on a sampled field (experimental)
+├── anchor/     Points on a surface, and the geometry a constructor knows (experimental)
+├── history/    A part as YAML steps, run by reflection (experimental)
 ├── plane/      Plane helpers for cross-sections
 ├── units/      Constants and unit conversions
 ├── vec/        Vector types (v2, v3, v2i, v3i, p2)
-├── examples/   77 example projects
+├── examples/   78 example projects
 ├── tutorial/   Runnable code paired with the docs site
 └── docs/       The fntags-based documentation site
 ```

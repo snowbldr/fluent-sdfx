@@ -43,7 +43,7 @@ All rotations are in **degrees**: internally converted to radians, but you never
 | `RotateX(deg)` | Around the X axis |
 | `RotateY(deg)` | Around the Y axis |
 | `RotateZ(deg)` | Around the Z axis |
-| `RotateAxis(axis v3.Vec, deg)` | Around an arbitrary unit vector |
+| `RotateAxis(axis v3.Vec, deg)` | Around an arbitrary axis (need not be a unit vector) |
 | `RotateToVector(from, to v3.Vec)` | Rotate so `from` aligns with `to` |
 
 <!-- src: tutorial/09-transforms/02-rotate/main.go -->
@@ -75,7 +75,7 @@ func main() {
 
 ## Scale
 
-`Scale(v v3.Vec)` scales each axis independently. `ScaleUniform(k)` is a single-factor shortcut.
+`Scale(v v3.Vec)` scales each axis independently. `ScaleUniform(k)` is a single-factor shortcut. Both scale about the world origin, so a part that is not at the origin moves as well as resizes: scale first, then position.
 
 <!-- src: tutorial/09-transforms/03-scale/main.go -->
 ```go

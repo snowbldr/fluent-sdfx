@@ -8,7 +8,7 @@ Three boolean operations cover almost every CAD modelling task:
 |---|---|---|
 | `Union(others...)` (also `Add`) | A ∪ B | The combined volume of both solids. |
 | `Cut(tools...)` (also `Difference`) | A − B | A with B removed. |
-| `Intersect(others...)` | A ∩ B | The volume present in both. |
+| `Intersect(other)` | A ∩ B | The volume present in both. |
 
 All three are methods on both `*shape.Shape` (2D) and `*solid.Solid` (3D), all are variadic, all return a new value without modifying the receiver. The smooth-blend variants (`SmoothUnion`, `SmoothCut`, `SmoothIntersect`) produce filleted joins instead of sharp creases, covered on the [Smooth blends](/smooth-blends/) page.
 
@@ -94,7 +94,10 @@ func main() {
   <figcaption>The intersection of a box and a slightly oversized sphere, a box with rounded faces.</figcaption>
 </figure>
 
-`Intersect` is occasionally the cleanest way to round corners, clip a part to a bounding box, or trim a generative shape (like `Gyroid`) to fit inside a real volume.
+> [!WARNING]
+> `a.Intersect(b, c)` is `a ∩ (b ∪ c)`: like the other two, it unions its arguments first. For what all three have in common, chain it: `a.Intersect(b).Intersect(c)`.
+
+`Intersect` is occasionally the cleanest way to round corners, clip a part to a bounding box, or trim a generative shape (like `Gyroid`, once `WithBounds` has given it a bounding box) to fit inside a real volume.
 
 ## Multi-cut: drilling many holes
 
@@ -131,7 +134,7 @@ func main() {
 ## Tips & gotchas
 
 > [!TIP]
-> Always make cutting tools longer or larger than the body they're removing from. fluent-sdfx is exact: a hole that's exactly as tall as the body will leave a single layer of mesh that may or may not survive the marching-cubes step depending on resolution. A 1–2× margin avoids the issue entirely.
+> Always make cutting tools longer or larger than the body they're removing from. fluent-sdfx is exact: a hole that's exactly as tall as the body will leave a single layer of mesh that may or may not survive the marching-cubes step depending on resolution. A millimetre or two of overshoot at each end avoids the issue entirely, or let `Shape.Through` size the tool from the body.
 
 > [!WARNING]
 > The boolean `Cut(many)` is faster than chaining `.Cut(one).Cut(another)`, but the result is *always* the union of the tools subtracted from the body: there's no way to express "subtract A, then add C, then subtract B" in a single chain. For that pattern, do them in sequence: `body.Cut(A).Union(C).Cut(B)`.

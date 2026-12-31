@@ -5,7 +5,7 @@
 //
 // This is wrong twice over. The spoke underside is still a flat 10 mm
 // cantilever at z = spokeZ0 with nothing under it, so it still needs
-// supports — the whole point of the request. And it destroys the spoke's
+// supports, the whole point of the request. And it destroys the spoke's
 // square top corners, which the user never asked to change.
 package asfailed
 

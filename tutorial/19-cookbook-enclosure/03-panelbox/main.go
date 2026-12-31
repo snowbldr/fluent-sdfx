@@ -1,9 +1,9 @@
 // Enclosure cookbook step 3: switch to obj.PanelBox3D for a full
 // panel-and-shell assembly.
 //
-// PanelBox3D returns a slice of 4 solids: [front-panel, body-shell,
-// back-panel, ...screws]. We lay them out side-by-side for an exploded
-// preview.
+// PanelBox3D returns three solids: the end panel (print two of it), the
+// top half of the shell and the bottom half. We lay them out side by side
+// for an exploded preview.
 package main
 
 import (

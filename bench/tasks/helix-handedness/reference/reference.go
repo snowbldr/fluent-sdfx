@@ -4,7 +4,7 @@
 // Handedness, checked by probing and not assumed: shape.SweepHelix produces
 // a RIGHT-hand helix as built. Sweeping a circle at radius 8 for 2 turns
 // over 24 mm puts rib material at angle 0 deg at z = 0, +90 deg at z = +3,
-// 180 deg at z = +6, 270 deg at z = +9 — the angle ADVANCES
+// 180 deg at z = +6, 270 deg at z = +9, the angle ADVANCES
 // counter-clockwise (seen from +Z) as z rises, which is the right-hand
 // screw rule, i.e. clockwise as the thread runs away from you downwards.
 //

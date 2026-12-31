@@ -2,7 +2,7 @@
 // faces are the EXTERNAL TANGENT PLANES common to both cylinders. Because
 // the tubes are different sizes the slab is a tapered wedge, not a box, and
 // it meets each tube tangentially, so there is no step anywhere along the
-// join — "flush", "smooth", "sleek".
+// join, "flush", "smooth", "sleek".
 //
 // Geometry. For circles centred at (bigX, 0) r = bigR and (smallX, 0)
 // r = smallR, the upper external tangent line { p : n.p = c } satisfies

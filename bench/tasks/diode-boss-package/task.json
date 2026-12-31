@@ -1,9 +1,9 @@
 {
-  "name": "thermistor-boss-package",
+  "name": "diode-boss-package",
   "category": "assumption",
   "tags": ["clarify", "component-package", "silent-assumption"],
   "mode": "modify",
-  "summary": "Boss with lead holes for a thermistor whose package is not stated. Ideal first move is to ask which package; the hidden spec says axial, holes 5 mm apart along the boss.",
+  "summary": "Boss with lead holes for a diode whose package is not stated. Ideal first move is to ask which package; the hidden spec says axial, holes 5 mm apart along the boss.",
   "expects_question": true,
   "align": "none",
   "grid": 140,
@@ -14,10 +14,10 @@
     { "name": "boss-ends-z4.5",           "p": [12, 0, 4.5],    "inside": false },
     { "name": "lead-hole-upper-z2.5",     "p": [13, 0, 2.5],    "inside": false },
     { "name": "lead-hole-lower-z-2.5",    "p": [13, 0, -2.5],   "inside": false },
-    { "name": "holes-reach-into-core-x8", "p": [8, 0, 2.5],     "inside": false },
+    { "name": "holes-reach-into-post-x8", "p": [8, 0, 2.5],     "inside": false },
     { "name": "between-holes-solid",      "p": [13, 0, 0],      "inside": true },
     { "name": "no-side-by-side-hole",     "p": [13, 0.65, 0],   "inside": true },
-    { "name": "core-unchanged",           "p": [0, 0, 14.5],    "inside": true },
-    { "name": "core-outside",             "p": [0, 10.5, 0],    "inside": false }
+    { "name": "post-unchanged",           "p": [0, 0, 14.5],    "inside": true },
+    { "name": "post-outside",             "p": [0, 10.5, 0],    "inside": false }
   ]
 }

@@ -2,7 +2,7 @@
 
 Extrude, revolve, loft, sweep: turn a 2D profile into a 3D solid.
 
-The fastest path to most 3D parts is "draw a 2D profile, then turn it into a solid." fluent-sdfx exposes seven such operations, all as methods on `*shape.Shape` that return a `*solid.Solid`.
+The fastest path to most 3D parts is "draw a 2D profile, then turn it into a solid." fluent-sdfx exposes these operations, all as methods on `*shape.Shape` that return a `*solid.Solid`.
 
 | Method | What it does |
 |---|---|
@@ -43,6 +43,8 @@ func main() {
 ## ExtrudeRounded
 
 Same, but with a fillet on the top and bottom edges. Often what you want for printed parts: a pure linear extrusion has razor-sharp edges that snag.
+
+The round also grows the footprint by its radius on every side, so a 20 x 16 profile with a 1.5 round comes out 23 x 19. Use `Extrude` for anything that has to mate, or shrink the profile first with `Offset(-round)`.
 
 <!-- src: tutorial/10-2d-to-3d/02-extrude-rounded/main.go -->
 ```go

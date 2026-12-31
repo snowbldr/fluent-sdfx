@@ -1,18 +1,18 @@
 // Package asfailed is the failed construction: the two slips that ride
 // along with "compensate for 4% shrinkage".
 //
-//  1. The compensation was applied as "4% bigger" — a factor of 1.04 — when
+//  1. The compensation was applied as "4% bigger" (a factor of 1.04) when
 //     the factor that undoes a 4% shrink is 1/0.96 = 1.0416666... The cavity
 //     wall lands at r = 10.400 instead of 10.416667 and the cavity floor at
-//     z = 5.680 instead of 5.666667. Every fired puck comes out 0.16% small:
+//     z = 5.680 instead of 5.666667. Every cured cap comes out 0.16% small:
 //     0.033 mm on the diameter.
 //  2. The 1 mm chamfer was written into the cavity at its nominal 1 mm
-//     instead of being grown with the rest of the puck, because it was
+//     instead of being grown with the rest of the cap, because it was
 //     thought of as a finishing feature rather than as part geometry. The
 //     chamfer is a face of the part like any other; it shrinks with the part,
 //     so it has to grow with the cavity.
 //
-// Both errors are a few hundredths of a millimetre — under the scorer's grid
+// Both errors are a few hundredths of a millimetre, under the scorer's grid
 // cell, invisible to IoU and to max_dev. Only the intent probes, which
 // evaluate the exact SDF at a point, separate this from the reference.
 package asfailed

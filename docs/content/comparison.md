@@ -58,14 +58,14 @@ The B-rep crowd. CadQuery and Build123d work with parametric histories of NURBS 
 
 **You'll like fluent-sdfx for:**
 - Smooth blends, fillets, and unions that *just work*, no failed boolean operations from degenerate surfaces.
-- Implicit infinity (`solid.Cylinder` is conceptually infinite at the SDF level, clipped at render time): composing booleans never hits "non-manifold" errors.
+- Booleans on fields, not on surfaces: composing them never hits "non-manifold" errors.
 - A simpler mental model: every shape is a function `f(point) → distance`. No edges, no faces, no half-edges.
 - Go's tooling: types, refactoring, no Python venv.
 
 **You'll miss:**
 - Exact NURBS surfaces. fluent-sdfx output is meshed, so curves are tessellated.
 - True chamfers/fillets along arbitrary edges. SDF-based smooth blends apply globally to the join between two solids: they're not edge-selectors.
-- Parametric assembly history. There's no "go back two steps and redo with a different radius."
+- An interactive feature tree. In Go you change a number and run it again; the experimental [history](/history/) package keeps a part as a list of steps that a program can edit.
 - Thin-feature accuracy. Marching cubes at low density misses sub-cell features.
 
 ```python
@@ -88,7 +88,7 @@ The CadQuery-style face-selector + pushPoints workflow is replaced by anchor pla
 
 ## Coming from sdfx (the underlying library)
 
-fluent-sdfx is a thin chainable wrapper on top of [sdfx](https://github.com/snowbldr/sdfx). The SDF kernel, marching cubes, mesh decimation, threads, gears, everything compute-heavy, is sdfx. fluent-sdfx adds the chainable types, anchor positioning, layout helpers, and the validate package on top.
+fluent-sdfx is a thin chainable wrapper on top of [sdfx](https://github.com/snowbldr/sdfx). The SDF kernel, marching cubes, threads, gears, everything compute-heavy, is sdfx. fluent-sdfx adds the chainable types, anchor positioning, layout helpers, and the validate package on top.
 
 You can drop down to raw sdfx at any time: `s.SDF3` exposes the wrapped `sdf.SDF3` value. Conversely, any `sdf.SDF3` can be lifted into a `*solid.Solid` via `solid.Wrap(...)` (or `shape.Wrap2D(...)` for 2D).
 

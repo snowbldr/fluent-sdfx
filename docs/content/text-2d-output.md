@@ -2,7 +2,7 @@
 
 Render TrueType text into a 2D shape, then output to DXF, SVG, PNG, or extrude into 3D.
 
-`shape.Text(font, text, height)` rasterises a string into a 2D `*Shape`: perfect for engraving, embossing, signage, and labelling. Once you have a `*Shape`, the usual 2D output methods (DXF, SVG, PNG) and the 2D-to-3D operations (Extrude, ExtrudeRounded, Revolve) all apply.
+`shape.Text(font, text, height)` turns a string into a 2D `*Shape`: perfect for engraving, embossing, signage, and labelling. Once you have a `*Shape`, the usual 2D output methods (DXF, SVG, PNG) and the 2D-to-3D operations (Extrude, ExtrudeRounded, Revolve) all apply.
 
 ## Loading a font
 

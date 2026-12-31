@@ -2,7 +2,7 @@
 //
 // Tongue on plate A (the lower half): 2 wide, 3 tall, the full 30 run of the
 // seam, on the centre line. Groove in plate B (the upper half): the SAME
-// tongue grown by the clearance — 0.15 per side and 0.15 at the bottom, so
+// tongue grown by the clearance, 0.15 per side and 0.15 at the bottom, so
 // 2 + 2*0.15 = 2.3 wide and 3 + 0.15 = 3.15 deep. Without that clearance the
 // two halves are an interference fit and never close on the seam, which is
 // the whole point of the seal.

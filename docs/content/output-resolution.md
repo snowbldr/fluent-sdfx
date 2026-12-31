@@ -8,7 +8,8 @@ Once you have a `*solid.Solid`, you write it to disk with `STL` or `ThreeMF`. Bo
 
 ```go
 part.STL("output.stl", 5.0)            // 5 cells per mm
-part.STL("output.stl", 5.0, 0.5)       // optional: decimate to 50% triangles
+part.STL("output.stl", 5.0, 0.5)       // optional: decimate, moving nothing more than 0.05 mm
+part.STL("output.stl", 5.0, 0.9, 0.02) // the same, with a limit of 0.02 mm
 ```
 
 STL is ASCII or binary; fluent-sdfx writes binary by default: smaller and faster to parse. Slicers, viewers, and most CAM tools read both interchangeably.
@@ -117,14 +118,15 @@ Tiny parts hit `solid.MinCells` (default 32): a one-millimetre sphere at `cellsP
 
 ## Decimation
 
-The optional second-after-density argument to `STL` is a triangle-keep fraction passed through [meshoptimizer](https://github.com/zeux/meshoptimizer):
+Any value between 0 and 1 after the density turns on decimation through [meshoptimizer](https://github.com/zeux/meshoptimizer):
 
 <!-- src: tutorial/17-output-resolution/03-decimated/main.go -->
 ```go
-// Output: high-res render decimated to 25% triangle count. Visually
+// Output: high-res render, decimated. Visually
 // similar to the full mesh but a fraction of the file size.
 //
-// The trailing argument is the keep-fraction passed through meshoptimizer.
+// Any trailing argument between 0 and 1 turns decimation on. How far the
+// surface may move (0.05 mm by default) decides how many triangles go.
 package main
 
 import (
@@ -135,19 +137,19 @@ import (
 func main() {
 	solid.Box(v3.XYZ(20, 20, 20), 4).
 		Cut(solid.Sphere(11)).
-		STL("out.stl", 8.0, 0.25)
+		STL("out.stl", 8.0, 0.75)
 }
 ```
 
 <figure>
-  <img src="../images/17-output-resolution-03-decimated.png" alt="The same high-res mesh decimated to 25% triangles: visually nearly identical, much smaller file.">
-  <figcaption>The same high-res mesh decimated to 25% triangles: visually nearly identical, much smaller file.</figcaption>
+  <img src="../images/17-output-resolution-03-decimated.png" alt="The same high-res mesh, decimated: visually nearly identical, much smaller file.">
+  <figcaption>The same high-res mesh, decimated: visually nearly identical, much smaller file.</figcaption>
 </figure>
 
-A `keep` of `0.5` cuts the file roughly in half; `0.1` keeps 10% of triangles. Visually the difference is negligible at typical print resolutions; the savings are large for 3D-printer slicers and for anything you'll send over a network.
+The value itself does not set how many triangles go. The fourth argument does: the furthest the surface may move, in millimetres (default 0.05). Triangles are merged until the next merge would break that limit, so flat faces shrink to a few large triangles and tight curves keep theirs. Raise it for a smaller file, lower it for a closer match. The render log prints how many triangles were kept.
 
 > [!NOTE]
-> Decimation requires CGo (the `meshoptimizer` C library is statically linked in). If your build target rules out CGo, omit the decimation argument and rely on a lower `cellsPerMM` instead.
+> Decimation goes through CGo (the `meshoptimizer` source is compiled in), so building a program that uses fluent-sdfx needs a C++ compiler whether or not it decimates.
 
 ## Iterating on a part
 

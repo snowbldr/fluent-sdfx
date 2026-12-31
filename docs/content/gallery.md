@@ -8,7 +8,7 @@ Eight parts built with fluent-sdfx, ordered roughly by complexity. Click through
   <img src="../images/04-quickstart-05-polished-final.png" alt="A rounded cylinder with four through-holes." loading="lazy">
   <div class="gallery-caption">
     <strong>Quickstart final</strong>
-    <span>Cylinder with four polar holes, chamfered, decimated for print.</span>
+    <span>Cylinder with four polar holes, rounded edges, decimated for print.</span>
   </div>
 </a>
 

@@ -17,7 +17,9 @@ func gyroidCube() *solid.Solid {
 
 	gyroid := solid.Gyroid(v3.XYZ(k, k, k))
 	box := solid.Box(v3.XYZ(l, l, l), 0)
-	return box.Intersect(gyroid)
+	// A gyroid has no bounding box of its own, and an intersection's box is
+	// what its two sides share, so without WithBounds this renders empty.
+	return box.Intersect(gyroid.WithBounds(box.Bounds()))
 }
 
 func gyroidSurface() *solid.Solid {
@@ -26,7 +28,7 @@ func gyroidSurface() *solid.Solid {
 
 	s := solid.Gyroid(v3.XYZ(k, k, k)).Shell(k * 0.025)
 	box := solid.Box(v3.XYZ(l, l, l), 0)
-	s = box.Intersect(s)
+	s = box.Intersect(s.WithBounds(box.Bounds()))
 
 	sphere := solid.Sphere(k * 0.15)
 	d := l * 0.5
@@ -51,7 +53,7 @@ func gyroidTeapot(cyclesPerSide int) (*solid.Solid, error) {
 	kZ := (max.Z - min.Z) / float64(cyclesPerSide)
 
 	gyroid := solid.Gyroid(v3.XYZ(kX, kY, kZ))
-	return teapot.Intersect(gyroid), nil
+	return teapot.Intersect(gyroid.WithBounds(teapot.Bounds())), nil
 }
 
 func main() {

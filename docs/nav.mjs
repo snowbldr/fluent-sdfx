@@ -39,7 +39,16 @@ export const sections = [
       { slug: 'text-2d-output', title: 'Text & 2D output' },
       { slug: 'obj-overview', title: 'Parametric helpers' },
       { slug: 'output-resolution', title: 'Output & resolution' },
-      { slug: 'testing-validation', title: 'Testing & validation' }
+      { slug: 'testing-validation', title: 'Testing & validation' },
+      { slug: 'supports', title: 'Print supports' }
+    ]
+  },
+  {
+    title: 'Experimental',
+    pages: [
+      { slug: 'sculpt', title: 'Sculpting' },
+      { slug: 'anchors', title: 'Surface & feature anchors' },
+      { slug: 'history', title: 'Parts as data' }
     ]
   },
   {

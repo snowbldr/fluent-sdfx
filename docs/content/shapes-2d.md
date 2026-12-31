@@ -82,11 +82,11 @@ func main() {
 
 ## Regular hexagons
 
-For the very common case of a regular hexagon:
+For the very common case of a regular hexagon. The radius is centre to vertex, so the distance across the flats is `radius * sqrt(3)`:
 
 <!-- src: tutorial/06-shapes-2d/04-hexagon/main.go -->
 ```go
-// 2D shapes: a regular hexagon by inscribed radius.
+// 2D shapes: a regular hexagon by its circumradius (centre to vertex).
 package main
 
 import "github.com/snowbldr/fluent-sdfx/shape"
@@ -97,8 +97,8 @@ func main() {
 ```
 
 <figure>
-  <img src="../images/06-shapes-2d-04-hexagon.png" alt="A regular hexagon, 12mm inscribed radius.">
-  <figcaption>A regular hexagon, 12mm inscribed radius.</figcaption>
+  <img src="../images/06-shapes-2d-04-hexagon.png" alt="A regular hexagon, 12mm from centre to vertex.">
+  <figcaption>A regular hexagon, 12mm from centre to vertex.</figcaption>
 </figure>
 
 ## Stars
@@ -130,7 +130,7 @@ Hand-rolling vertex lists gets tedious for shapes with rounded corners. `shape.N
 - `.Chamfer(size)`: 45° chamfer.
 - `.Arc(radius, facets)`: replace the prior edge with a circular arc.
 - `.Rel()`: interpret this vertex as relative to the previous.
-- `.Polar()`: interpret as polar (radius, angle).
+- `.Polar()`: interpret as polar (radius, angle), with the angle in radians.
 
 <!-- src: tutorial/06-shapes-2d/06-polybuilder-with-arcs/main.go -->
 ```go
@@ -200,7 +200,7 @@ Beyond the ones above, the `shape` package ships:
 
 | Constructor | Description |
 |---|---|
-| `Triangle(radius)` | Equilateral triangle inscribed in `radius`. |
+| `Triangle(radius)` | Equilateral triangle inscribed in a circle of `radius`, apex up. |
 | `Cross(width, thickness)` | A plus sign / cross. |
 | `Line(length, round)` | A capsule-like line segment. |
 | `WireGroove(radius, depth, tailAngle)` | Wire groove cross-section. |

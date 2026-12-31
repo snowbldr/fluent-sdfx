@@ -89,16 +89,16 @@ func main() {
 
 ## Step 3: Or use obj.PanelBox3D
 
-`obj.PanelBox3D` does the whole "panel-front, body-shell, panel-back, optional snap-tabs" assembly in one call. It returns `[]*solid.Solid`, typically four parts: front panel, body, back panel, and a tab structure.
+`obj.PanelBox3D` makes the whole box in one call. It returns `[]*solid.Solid` with three parts: the end panel (print two, front and back are the same), the top half of the shell and the bottom half.
 
 <!-- src: tutorial/19-cookbook-enclosure/03-panelbox/main.go -->
 ```go
 // Enclosure cookbook step 3: switch to obj.PanelBox3D for a full
 // panel-and-shell assembly.
 //
-// PanelBox3D returns a slice of 4 solids: [front-panel, body-shell,
-// back-panel, ...screws]. We lay them out side-by-side for an exploded
-// preview.
+// PanelBox3D returns three solids: the end panel (print two of it), the
+// top half of the shell and the bottom half. We lay them out side by side
+// for an exploded preview.
 package main
 
 import (
@@ -130,11 +130,11 @@ func main() {
 ```
 
 <figure>
-  <img src="../images/19-cookbook-enclosure-03-panelbox.png" alt="The four output pieces from PanelBox3D, exploded along Y.">
-  <figcaption>The four output pieces from PanelBox3D, exploded along Y.</figcaption>
+  <img src="../images/19-cookbook-enclosure-03-panelbox.png" alt="The three pieces PanelBox3D returns, exploded along Y.">
+  <figcaption>The three pieces PanelBox3D returns, exploded along Y.</figcaption>
 </figure>
 
-`SideTabs` is a 3-character string controlling per-side mounting tabs: `'T'`/`'t'` for top, `'B'`/`'b'` for bottom, `'.'` for none. Empty tabs work, but if you set `Hole` you must include at least one tab character so the screws have something to bite.
+`SideTabs` lays tabs along the two long seams, one character per slot from front to back: `t` puts a plain tab on the top half, `b` on the bottom half, `T` and `B` the same with a screw hole, and `.` leaves the slot empty. If you set `Hole`, use at least one `T` or `B`: without one `PanelBox3D` panics.
 
 ## Step 4: Body with internal mounts
 

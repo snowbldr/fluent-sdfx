@@ -82,7 +82,7 @@ Frame:
 Frozen: <what must be identical to the starting geometry, or "nothing">
 
 Features:
-  1. <name> — <standard form> — <every number, each with the datum it is
+  1. <name>, <standard form>, <every number, each with the datum it is
      measured from, and the feature's own axis names where they are not the
      model axes>
   2. ...

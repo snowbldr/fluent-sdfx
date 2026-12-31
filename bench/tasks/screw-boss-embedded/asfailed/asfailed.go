@@ -3,7 +3,7 @@
 // with no intersection against the parent cylinder.
 //
 // Result: a bump standing up to 2.2 mm proud of the tube at mid length and
-// 4.5 mm proud at its ends, and no added material on the inside at all — the
+// 4.5 mm proud at its ends, and no added material on the inside at all, the
 // screw bore is drilled through fresh air outside the wall rather than
 // through a thickened wall.
 package asfailed

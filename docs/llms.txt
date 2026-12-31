@@ -21,7 +21,7 @@ If you take away one thing: **a fluent-sdfx program is one expression that descr
 These are the facts a person leaves implicit and a model gets wrong. Each was verified by evaluating the field.
 
 - **Primitives are centred on the origin**: `Box`, `Cylinder`, `Sphere`, `Cone`, `Capsule`, `Torus`, `Rect`, `Circle`, and every extrusion (`Extrude(h)` spans z = -h/2 .. +h/2). The one that is not: `PyramidFrustum` sits on z = 0. Use `.ZeroZ()` to put a part on the build plate and `.BottomAt(z)` to put its bottom at a height.
-- **Anchor names are axis directions.** Front = -Y, Back = +Y, Left = -X, Right = +X, Bottom = -Z, Top = +Z. So `FrontAt(y)` pins the **minimum-Y** face at y and `BackAt(y)` the maximum-Y face. This trap bit three separate agents in one project; if you are unsure, probe with `validate.At`.
+- **Anchor names are axis directions.** Front = -Y, Back = +Y, Left = -X, Right = +X, Bottom = -Z, Top = +Z. So `FrontAt(y)` pins the **minimum-Y** face at y and `BackAt(y)` the maximum-Y face. This is the easiest one to get wrong; if you are unsure, probe with `validate.At`.
 - **Rotations follow the right-hand rule about the world axis, in degrees.** `RotateX(90)` sends +Y to +Z and +Z to -Y. `RotateY(90)` sends +Z to +X and +X to -Z. `RotateZ(90)` sends +X to +Y and +Y to -X. `RotateAxis` normalises its axis for you.
 - **Scale is about the world origin, not the part.** `Scale` and `ScaleUniform` move a part that is not at the origin as well as resize it (a box centred at x = 10 scaled ×2 lands at x = 20). Scale in the part's own frame first, then position, or accept the move.
 - **Mirror naming differs between 2D and 3D.** 3D names the plane: `MirrorXY` flips Z, `MirrorXZ` flips Y, `MirrorYZ` flips X. 2D names the line: `Shape.MirrorX` reflects across the X axis and therefore **flips Y**; `Shape.MirrorY` flips X.
@@ -40,7 +40,7 @@ solid.Cone(18, 10, 4, 0.5)            // height, bottom radius, top radius, roun
 solid.Capsule(20, 6)                  // OVERALL length end to end (the cylinder body is 20 - 2*6 = 8), radius
 solid.Torus(12, 3)                    // major (ring centre) radius, minor radius
 solid.PyramidFrustum(8, 5, 12)        // half-base, half-top, height; SITS ON z=0; either end may be the wider one
-solid.Gyroid(...).WithBounds(box)     // Gyroid has a zero bounding box; WithBounds is the only way to render it
+box.Intersect(solid.Gyroid(scale).WithBounds(box.Bounds()))   // Gyroid has a zero bounding box: without WithBounds it renders empty, and so does anything intersected with it
 
 // 2D primitives: centred on the origin
 shape.Rect(v2.XY(30, 20), 3)          // size, corner round
@@ -297,13 +297,13 @@ What it lays, by default:
 Options, off by default:
 
 - `SwayBraces: true` stands tall ribs on the plate against the upright sides of a part 30 mm or taller, tined to it every 6 mm, on up to four sides facing 60 degrees or more apart. For a slender part that waves about as it grows.
-- `OnPlateOnly: true` is "support on build plate only": no support stands on the part. An overhang with part under it (the ceiling of a pocket in a wall) gets fins that stand on the plate beside the part and lean in over it, underside no flatter than `MaxDeg`; under a wide overhang one such fin forks, carrying the fin lines beside it on branches that tilt sideways off it, so three lines share one stand on the plate; what they cannot reach stays bare. Off by default, when such an overhang gets a fin standing on the part below.
+- `OnPlateOnly: true` is "support on build plate only": no support stands on the part. An overhang with part under it (the ceiling of a pocket in a wall) gets fins that stand on the plate beside the part and lean in over it, underside no flatter than `MaxDeg`; under a wide overhang one such fin forks, carrying the fin lines beside it on branches that tilt sideways off it, so three lines share one stand on the plate; what they cannot reach stays bare. Leaning fins and forks have not been printed yet: try a small one first. Off by default, when such an overhang gets a fin standing on the part below.
 
 Left out on purpose: a fin on the plate shorter than 6 mm (4 or 3 as a last resort), any overhang under 10 mm2, and the flat ceiling of a level hole up to 6 mm across with a floor under it: those bridge. Not carried over from support-fins: its second way of laying fins (arcs, rim walls, walls round a recess or down a curve), gussets hung off an upright side (its one recorded print of them fused to the part), ties between fins, wavy fins, cutouts, interface materials, scaling to the nozzle, the drawing tools, and its slicer plugins.
 
 ## Traps, ranked by what they have cost
 
-Each of these has produced a wrong part in the record this file comes from.
+Each of these has produced a wrong part.
 
 1. **Assuming what the person left out.** Print orientation, nozzle size, which surfaces are visible, what a bought part's package looks like, which face is "the bottom". These cost more revisions than every API trap combined. If a fact changes the geometry and the description does not settle it, ask before building.
 2. **Size words on a curved feature.** "Long" on a boss that follows an arc means along the arc, not along Z. "4 wide" on a lug can be a chord or an arc. Name the feature's own axes before you pick numbers.
@@ -313,7 +313,7 @@ Each of these has produced a wrong part in the record this file comes from.
 6. **`ExtrudeRounded` grows the footprint** by the round, so a gear profile extruded with round 0.4 is 0.8 mm oversize and will not mesh at the computed centre distance. Use `Extrude` for anything that mates.
 7. **`Shell` straddles the surface**; the part grows by half the thickness.
 8. **`Shrink`, `Grow` and smooth blends on twisted or scaled fields** overshoot or close gaps. Work on the 2D profile before the sweep.
-9. **`Intersect(a, b)` is a ∩ (a ∪ b)**. Chain for a true multi-intersection.
+9. **`x.Intersect(a, b)` is x ∩ (a ∪ b)**. Chain for a true multi-intersection.
 10. **`RotateCopyAtZ` on a pre-rotated source is empty**, silently.
 11. **Coincident faces.** A union across a shared face is safe. A subtraction whose face lies exactly on the body's face leaves a zero-thickness skin; make cutting tools 1 to 2 mm longer than the body, always, or let `Shape.Through` size the tool from the target for you.
 12. **A flat face welded into a curved one** meets it only at the midline; the edges float. Extend the flat part past the chord into the curved body.
@@ -323,7 +323,7 @@ Each of these has produced a wrong part in the record this file comes from.
 
 ## Verify before you claim
 
-Every failure in the record that a model caught itself, it caught by measuring, not by looking harder at the code. The `validate` package makes each measurement one line, in a test or in a throwaway `main`. The pattern that worked, every time: build, probe the points that encode what the person asked for, sweep anything that moves, audit printability in the print frame, and turn every bug you find into a probe that stays.
+Failures are caught by measuring, not by looking harder at the code. The `validate` package makes each measurement one line, in a test or in a throwaway `main`. The pattern that works: build, probe the points that encode what the person asked for, sweep anything that moves, audit printability in the print frame, and turn every bug you find into a probe that stays.
 
 ```go
 import "github.com/snowbldr/fluent-sdfx/validate"
@@ -406,7 +406,7 @@ The two moldability verdicts are different repairs and are reported separately. 
 
 To look at a part, render it from the standard views: `go run github.com/snowbldr/fluent-sdfx/tools/inspect part.stl` writes six PNGs (four isometric, top, bottom) with f3d, opaque and unlabelled, so a person or a model can read them. For a section, cut the solid with `CutPlane` and inspect that STL.
 
-A rule from the record worth keeping: probes verify what you thought to check, renders catch what you did not think of. Use both. And a self-check by the same agent that wrote the code is weak evidence; a probe is not.
+A rule worth keeping: probes verify what you thought to check, renders catch what you did not think of. Use both. And a self-check by the same agent that wrote the code is weak evidence; a probe is not.
 
 ## Parametric helpers (`obj` package)
 

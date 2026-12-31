@@ -116,7 +116,7 @@ func main() {
 Two more changes for a print-ready file:
 
 - **Shrinkage compensation.** Most plastics shrink slightly as they cool. PLA shrinks about 0.1%, so we scale up by `1 / 0.999` before exporting.
-- **Mesh decimation.** The final argument to `STL` is an optional decimation factor: `0.5` keeps half the triangles. The visible quality is nearly identical at typical print resolutions, but the file is half the size.
+- **Mesh decimation.** Any final argument to `STL` between 0 and 1 turns it on; it removes triangles as long as nothing moves more than 0.05 mm. The visible quality is nearly identical at typical print resolutions, but the file is half the size.
 
 <!-- src: tutorial/04-quickstart/05-polished-final/main.go -->
 ```go
@@ -134,7 +134,7 @@ func main() {
 	solid.Cylinder(20, 10, 1).
 		Cut(solid.Cylinder(25, 2, 0).Multi(layout.Polar(5, 4)...)).
 		ScaleUniform(shrink).
-		// 0.5 keeps half the triangles after meshoptimizer decimation.
+		// Any value between 0 and 1 turns decimation on.
 		STL("out.stl", 3.0, 0.5)
 }
 ```

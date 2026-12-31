@@ -1,4 +1,4 @@
-// 2D shapes: a regular hexagon by inscribed radius.
+// 2D shapes: a regular hexagon by its circumradius (centre to vertex).
 package main
 
 import "github.com/snowbldr/fluent-sdfx/shape"

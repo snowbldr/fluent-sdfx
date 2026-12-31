@@ -171,8 +171,8 @@ The most useful pattern for real projects is to *combine* obj helpers with your 
 
 ```go
 parts := obj.PanelBox3D(obj.PanelBoxParms{...})
-shell := parts[0] // shell, panels and tabs come back as separate solids
-mounted := shell.Union(
+bottom := parts[2] // the end panel, the top half and the bottom half, in that order
+mounted := bottom.Union(
     obj.Standoff3D(obj.StandoffParms{...}).Translate(...),
     obj.Standoff3D(obj.StandoffParms{...}).Translate(...),
 )
