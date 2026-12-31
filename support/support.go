@@ -164,9 +164,12 @@ type FinOptions struct {
 	// OnPlateOnly keeps every support off the part: "support on build plate
 	// only". An overhang with part under it (the ceiling of a pocket in a
 	// wall) then gets a fin that stands on the plate beside the part and
-	// leans in over it, its underside no flatter than MaxDeg, and whatever
-	// no such fin reaches is left bare. Off by default: a fin stands on the
-	// part below where that is what is under the overhang.
+	// leans in over it, its underside no flatter than MaxDeg. Under a wide
+	// overhang one such fin forks: it carries the fin lines beside it on
+	// branches that tilt sideways off it, no flatter than MaxDeg, so three
+	// lines share one stand on the plate. Whatever no fin or branch reaches
+	// is left bare. Off by default: a fin stands on the part below where
+	// that is what is under the overhang.
 	OnPlateOnly bool
 	// Resolution is the step at which the part is sampled, across the plate
 	// and along each fin (default 0.5). An overhang smaller than this can be
@@ -222,6 +225,7 @@ type finder struct {
 	path       [][2]float64 // a bent fin's line; nil for a straight one
 	at         []float64    // the distance along it at each of its points
 	dirs       [][2]float64 // the way each of its segments runs
+	asFound    bool         // runsAlong leaves on the part the fins that stand there: lay brings them to the plate
 }
 
 func (f *finder) xy(u, v float64) (float64, float64) {
@@ -871,6 +875,10 @@ func (f *finder) runsAlong(us []float64, v, h float64) []finRun {
 			if e, ok := f.edge(last.u, last.u+h, v, last); ok {
 				r.ribs = append(r.ribs, e)
 			}
+		}
+		if f.asFound {
+			done = append(done, r)
+			return
 		}
 		runs := []finRun{r}
 		if f.o.OnPlateOnly && !f.wedge {

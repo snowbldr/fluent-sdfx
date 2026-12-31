@@ -320,8 +320,10 @@ func bandLines(pts [][2]float64, past float64) []line {
 func (base *finder) lay(p patch, lines []line, least, past, h float64) ([]piece, []laid) {
 	var out []piece
 	var built []laid
+	var found []row
 	for _, ln := range lines {
-		f := *base
+		f := new(finder)
+		*f = *base
 		f.built = &built
 		f.ang, f.cos, f.sin = ln.ang, math.Cos(ln.ang), math.Sin(ln.ang)
 		if ln.path != nil {
@@ -329,14 +331,23 @@ func (base *finder) lay(p patch, lines []line, least, past, h float64) ([]piece,
 		}
 		f.zLo, f.zHi = p.zLo-levelJump, p.zHi+levelJump
 		f.minOnPlate = least
+		// From the plate only, straight fins are brought to the plate
+		// together, so one that stands there can carry its neighbours.
+		f.asFound = base.o.OnPlateOnly && !base.wedge && ln.path == nil
 		var along []float64
 		for u := ln.ua - past + h/2; u < ln.ub+past; u += h {
 			along = append(along, u)
 		}
-		for _, r := range f.runsAlong(along, ln.v, h) {
+		runs := f.runsAlong(along, ln.v, h)
+		if f.asFound {
+			found = append(found, row{f, ln.v, runs})
+			continue
+		}
+		for _, r := range runs {
 			out = append(out, f.pieces(r)...)
 		}
 	}
+	out = append(out, toPlate(found, &built, h)...)
 	return out, built
 }
 

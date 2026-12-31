@@ -33,6 +33,10 @@ type piece struct {
 	half   float64 // upright: half the thickness across
 	z0, z1 float64 // flat: the vertical extent
 	bend   []frame // a piece along a bent line: where each section stands, in place of o and ang
+	// An upright piece that tilts: it moves across by tilt for every mm of
+	// height, from none at height tiltAt. Each level cut of it is as thick as
+	// an untilted one's, so it prints with the same bead.
+	tilt, tiltAt float64
 }
 
 // frame places one section of a bent piece: the point of the piece's middle
@@ -66,6 +70,7 @@ func (p piece) world(a, b, e float64) v3.Vec {
 	if p.flat {
 		return v3.XYZ(p.o.X+a*c-b*s, p.o.Y+a*s+b*c, e)
 	}
+	e += p.tilt * (b - p.tiltAt)
 	return v3.XYZ(p.o.X+a*c-e*s, p.o.Y+a*s+e*c, b)
 }
 
@@ -136,12 +141,33 @@ func (p piece) solid() *solid.Solid {
 		pts = pts[:n-1]
 	}
 	e0, e1 := p.depth()
+	if !p.flat && p.tilt != 0 {
+		return p.tiltedSolid(pts)
+	}
 	s := shape.Polygon(pts).Extrude(e1 - e0)
 	if p.flat {
 		s = s.Translate(v3.Z((e0 + e1) / 2))
 	} else {
 		s = s.RotateX(90)
 	}
+	return s.RotateZ(p.ang * 180 / math.Pi).Translate(v3.XYZ(p.o.X, p.o.Y, 0))
+}
+
+// tiltedSolid is a tilted upright piece as a field: its outline pushed
+// through far enough across to hold the whole tilt, cut to the slab between
+// the piece's two faces.
+func (p piece) tiltedSolid(outline []v2.Vec) *solid.Solid {
+	a0, a1, b0, b1 := math.Inf(1), math.Inf(-1), math.Inf(1), math.Inf(-1)
+	for _, q := range outline {
+		a0, a1, b0, b1 = math.Min(a0, q.X), math.Max(a1, q.X), math.Min(b0, q.Y), math.Max(b1, q.Y)
+	}
+	reach := math.Abs(p.tilt)*math.Max(math.Abs(b0-p.tiltAt), math.Abs(b1-p.tiltAt)) + p.half + 1
+	th := math.Atan(p.tilt)
+	bc := (b0 + b1) / 2
+	slab := solid.Box(v3.XYZ(a1-a0+2, 2*p.half*math.Cos(th), 2*(b1-b0+reach)), 0).
+		RotateX(-th * 180 / math.Pi).
+		Translate(v3.XYZ((a0+a1)/2, p.tilt*(bc-p.tiltAt), bc))
+	s := shape.Polygon(outline).Extrude(2 * reach).RotateX(90).Intersect(slab)
 	return s.RotateZ(p.ang * 180 / math.Pi).Translate(v3.XYZ(p.o.X, p.o.Y, 0))
 }
 

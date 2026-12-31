@@ -1102,19 +1102,25 @@ func TestOnPlateOnlyLeansAFinIntoAPocket(t *testing.T) {
 	if fins == nil {
 		t.Fatal("no fins under the pocket's ceiling")
 	}
+	// 20 wide: three fin lines, 1 inside each side and one between, at
+	// y = -9, 0 and 9. The middle one stands on the plate; the two beside it
+	// are its branches (TestOnPlateOnlyForksOneFinUnderAWidePocket).
 	ws, _ := walls(pieces)
+	stand := 0
 	for _, w := range ws {
 		low := math.Inf(1)
 		for _, s := range w.secs {
 			low = math.Min(low, s.bl)
 		}
-		if math.Abs(low) > 1e-6 {
-			t.Errorf("a fin starts at z=%.2f, want every fin on the plate", low)
+		switch {
+		case w.tilt == 0 && math.Abs(low) > 1e-6:
+			t.Errorf("an upright fin starts at z=%.2f, want it on the plate", low)
+		case w.tilt == 0:
+			stand++
 		}
 	}
-	// 20 wide: fins 1 inside each side and one between.
-	if len(ws) != 3 {
-		t.Errorf("%d fins, want 3", len(ws))
+	if stand != 1 {
+		t.Errorf("%d fins stand on the plate, want 1", stand)
 	}
 	for _, c := range []struct {
 		at   v3.Vec
@@ -1129,6 +1135,143 @@ func TestOnPlateOnlyLeansAFinIntoAPocket(t *testing.T) {
 		{v3.XYZ(2, 0, 18.8), true, "just above the leaning underside (18.49)"},
 		{v3.XYZ(2, 0, 18.2), false, "just below the leaning underside (18.49)"},
 		{v3.XYZ(2, 0, 15.5), false, "on the pocket's floor"},
+	} {
+		if got := validate.Inside(fins, c.at); got != c.want {
+			t.Errorf("fin at %v (%s): %v, want %v", c.at, c.what, got, c.want)
+		}
+	}
+	if d, at := closest(part, fins, 0.1); d < 0.2-0.02 {
+		t.Errorf("fins come within %.3f mm of the part at %v, want at least the 0.2 gap", d, at)
+	}
+}
+
+func TestTiltedPieceIsTheSameAsAMeshAndAsAField(t *testing.T) {
+	// A sheet 10 long, from z = 2 to z = 8, 0.6 thick, that moves 1 mm
+	// across (+Y) for every mm of height from none at z = 2. Tilting does not
+	// change a level cut, so its volume is 10 x 6 x 0.6 = 36.
+	p := piece{secs: []section{{0, 2, 0, 8}, {10, 2, 10, 8}}, half: 0.3, tilt: 1, tiltAt: 2}
+	tris := p.tris()
+	edges := map[[2][3]float64]int{}
+	vol := 0.0
+	for _, tr := range tris {
+		vol += tr[0].Dot(tr[1].Cross(tr[2])) / 6
+		for k := 0; k < 3; k++ {
+			a, b := tr[k], tr[(k+1)%3]
+			edges[[2][3]float64{{a.X, a.Y, a.Z}, {b.X, b.Y, b.Z}}]++
+			edges[[2][3]float64{{b.X, b.Y, b.Z}, {a.X, a.Y, a.Z}}]--
+		}
+	}
+	for e, n := range edges {
+		if n != 0 {
+			t.Fatalf("the shell is open at edge %v", e)
+		}
+	}
+	if math.Abs(vol-36) > 1e-6 {
+		t.Errorf("mesh volume %.4f, want 36", vol)
+	}
+	field := p.solid()
+	for _, c := range []struct {
+		at   v3.Vec
+		want bool
+		what string
+	}{
+		{v3.XYZ(5, 0, 2.2), true, "at the foot of the tilt"},
+		{v3.XYZ(5, 3, 5), true, "half way up, 3 across"},
+		{v3.XYZ(5, 5.8, 7.8), true, "near the top, 5.8 across"},
+		{v3.XYZ(5, 0, 5), false, "half way up, where an upright sheet would be"},
+		{v3.XYZ(5, 3.45, 5), false, "0.45 off the sheet's middle"},
+		{v3.XYZ(5, 2.55, 5), false, "0.45 off the sheet's middle, the other side"},
+		{v3.XYZ(5, 3.2, 5), true, "0.2 off the sheet's middle"},
+		{v3.XYZ(5, -3, 5), false, "tilted the other way"},
+		{v3.XYZ(5, 6.2, 8.2), false, "above the top"},
+		{v3.XYZ(-0.2, 3, 5), false, "past the end"},
+	} {
+		if got := validate.Inside(field, c.at); got != c.want {
+			t.Errorf("field at %v (%s): %v, want %v", c.at, c.what, got, c.want)
+		}
+	}
+}
+
+func TestOnPlateOnlyForksOneFinUnderAWidePocket(t *testing.T) {
+	// The pocket of the test above: mouth at x = 5, 20 wide, floor at 15,
+	// ceiling at 25, fin lines at y = -9, 0 and 9. One fin stands on the
+	// plate, at y = 0. A branch leaves it each side at 45 degrees and has its
+	// top edge under the ceiling (24.8) on the line beside: so it crosses the
+	// trunk at 24.8 - 9 = 15.8 and is at z = 15.8 + |y| between.
+	part := pocketed(10, 6, 10)
+	pieces := partFins(part, FinOptions{PadMargin: -1, OnPlateOnly: true})
+	fins := solidOf(pieces)
+	if fins == nil {
+		t.Fatal("no fins under the pocket's ceiling")
+	}
+	for _, c := range []struct {
+		at   v3.Vec
+		want bool
+		what string
+	}{
+		{v3.XYZ(7, 0, 1), true, "the trunk on the plate"},
+		{v3.XYZ(7, 9, 1), false, "the plate under the +Y line"},
+		{v3.XYZ(7, -9, 1), false, "the plate under the -Y line"},
+		{v3.XYZ(5.5, 9, 10), false, "beside the wall under the +Y line"},
+		{v3.XYZ(3, 9, 24.6), true, "under the ceiling on the +Y line"},
+		{v3.XYZ(3, -9, 24.6), true, "under the ceiling on the -Y line"},
+		{v3.XYZ(0.5, 9, 24.6), true, "under the ceiling on the +Y line, 4.5 in"},
+		{v3.XYZ(4.5, 4.5, 20.3), true, "the +Y branch half way out"},
+		{v3.XYZ(4.5, -4.5, 20.3), true, "the -Y branch half way out"},
+		{v3.XYZ(4.5, 4.5, 21.2), false, "above the +Y branch half way out"},
+		{v3.XYZ(4.5, 4.5, 19.4), false, "below the +Y branch half way out"},
+		{v3.XYZ(4.5, 4.5, 24.6), false, "under the ceiling between the lines"},
+		{v3.XYZ(3, 9, 15.5), false, "on the pocket's floor"},
+		{v3.XYZ(6, 2, 17.8), true, "the branch's root on the trunk, in front of the wall"},
+	} {
+		if got := validate.Inside(fins, c.at); got != c.want {
+			t.Errorf("fin at %v (%s): %v, want %v", c.at, c.what, got, c.want)
+		}
+	}
+	// No sheet tilts flatter than 45 degrees, and each starts on the trunk.
+	n := 0
+	for _, p := range pieces {
+		if p.tilt == 0 {
+			continue
+		}
+		n++
+		if math.Abs(math.Abs(p.tilt)-1) > 1e-9 {
+			t.Errorf("a branch moves %.3f mm across per mm of height, want 1", p.tilt)
+		}
+		if math.Abs(p.tiltAt-15.8) > 0.01 {
+			t.Errorf("a branch leaves the trunk at z=%.2f, want 15.8", p.tiltAt)
+		}
+	}
+	if n < 2 {
+		t.Errorf("%d branch sheets, want one each side at least", n)
+	}
+	if d, at := closest(part, fins, 0.1); d < 0.2-0.02 {
+		t.Errorf("fins come within %.3f mm of the part at %v, want at least the 0.2 gap", d, at)
+	}
+}
+
+func TestOnPlateOnlyForksToALineWithNoPlateOfItsOwn(t *testing.T) {
+	// The same pocket, with a bar 3 tall on the plate from the wall 30 out
+	// in front of the middle fin line. That line's own fin has nowhere to
+	// stand: it is carried from a fin beside it, over the bar.
+	bar := solid.Box(v3.XYZ(30, 6, 3), 0).Translate(v3.XYZ(20, 0, 1.5))
+	part := pocketed(10, 6, 10).Union(bar)
+	fins := Fins(part, FinOptions{PadMargin: -1, OnPlateOnly: true})
+	if fins == nil {
+		t.Fatal("no fins under the pocket's ceiling")
+	}
+	for _, c := range []struct {
+		at   v3.Vec
+		want bool
+		what string
+	}{
+		{v3.XYZ(3, 0, 24.6), true, "under the ceiling on the middle line"},
+		{v3.XYZ(3, 9, 24.6), true, "under the ceiling on the +Y line"},
+		{v3.XYZ(3, -9, 24.6), true, "under the ceiling on the -Y line"},
+		{v3.XYZ(7, 9, 1), true, "the +Y fin on the plate"},
+		{v3.XYZ(7, 0, 3.5), false, "on the bar"},
+		{v3.XYZ(7, 0, 10), false, "over the bar, where the middle fin would stand"},
+		{v3.XYZ(3, 0, 15.5), false, "on the pocket's floor"},
 	} {
 		if got := validate.Inside(fins, c.at); got != c.want {
 			t.Errorf("fin at %v (%s): %v, want %v", c.at, c.what, got, c.want)
