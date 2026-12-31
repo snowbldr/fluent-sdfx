@@ -379,10 +379,12 @@ func TestReadmeListsFeatures(t *testing.T) {
 // from is not a body as well. Taking only a point from it leaves it be.
 func TestPlacedSolidIsNotAlsoABody(t *testing.T) {
 	for name, c := range map[string]struct{ step, want string }{
-		"box anchor":   {`{name: on, op: On, on: ball.Bottom, args: [plate.Top], then: [{op: Solid}]}`, "on"},
-		"feature":      {`{name: on, op: On, on: ball.CenterPoint, args: [plate.TopFace], then: [{op: Solid}]}`, "on"},
-		"at a point":   {`{name: on, op: At, on: ball.Bottom, args: [[0, 0, 2]]}`, "plate on"},
-		"only a point": {`{name: on, op: solid.Sphere, args: [1], then: [{op: Translate, args: [ball.Top]}]}`, "plate ball on"},
+		"box anchor":                      {`{name: on, op: On, on: ball.Bottom, args: [plate.Top], then: [{op: Solid}]}`, "on"},
+		"feature":                         {`{name: on, op: On, on: ball.CenterPoint, args: [plate.TopFace], then: [{op: Solid}]}`, "on"},
+		"at a point":                      {`{name: on, op: At, on: ball.Bottom, args: [[0, 0, 2]]}`, "plate on"},
+		"only a point":                    {`{name: on, op: solid.Sphere, args: [1], then: [{op: Translate, args: [ball.Top]}]}`, "plate ball on"},
+		"a function of a point":           {`{name: on, op: obj.Axes3D, on: ball.Top, args: [[0, 0, 30]]}`, "plate ball on"},
+		"a function of a feature's point": {`{name: on, op: obj.Axes3D, on: ball.CenterPoint, args: [[9, 9, 30]]}`, "plate ball on"},
 	} {
 		r := evalYAML(t, `
 steps:

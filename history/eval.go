@@ -494,8 +494,9 @@ func (sc *scope) run(i int) (e *entry) {
 		if err != nil {
 			return fail(err)
 		}
-		// on: ball.Top hands the step ball itself, held at that point.
-		if base, member, _ := strings.Cut(s.On, "."); member != "" && carriesSolid(in.Type()) && carriesSolid(val.Type()) {
+		// on: ball.Top hands the step ball itself, held at that point, unless
+		// its op is a function that asks for the point alone.
+		if base, member, _ := strings.Cut(s.On, "."); member != "" && carriesSolid(takes(s.Op, in.Type())) && carriesSolid(val.Type()) {
 			sc.consumed[base] = true
 		}
 	}
@@ -807,6 +808,16 @@ func isForm(v reflect.Value) bool {
 		return true
 	}
 	return false
+}
+
+// takes is the type op gets its input as: a method the input itself, a
+// function what its first parameter asks for, which may be only the point of
+// an anchor.
+func takes(op string, in reflect.Type) reflect.Type {
+	if c, ok := lookupFunc(op); ok && strings.Contains(op, ".") && c.fn.Type().NumIn() > 0 {
+		return c.fn.Type().In(0)
+	}
+	return in
 }
 
 // carriesSolid says a value of this type has the step's solid in it, and is
