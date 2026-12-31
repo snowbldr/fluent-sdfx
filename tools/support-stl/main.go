@@ -39,6 +39,7 @@ func main() {
 	noFoot := flag.Bool("no-foot", false, "leave the fins without a foot")
 	noPad := flag.Bool("no-pad", false, "leave out the bed pad")
 	flag.BoolVar(&o.SwayBraces, "sway-braces", false, "stand tined ribs against the upright sides of a part 30 mm or taller")
+	flag.BoolVar(&o.OnPlateOnly, "on-plate-only", false, "support on build plate only: fins lean in from the plate, none stands on the part")
 	flag.Parse()
 	if flag.NArg() != 1 {
 		fmt.Fprintln(os.Stderr, "usage: support-stl [flags] part.stl")

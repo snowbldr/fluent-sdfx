@@ -161,6 +161,13 @@ type FinOptions struct {
 	// degrees apart. Off by default: nothing overhangs, so they are plastic
 	// spent on finish.
 	SwayBraces bool
+	// OnPlateOnly keeps every support off the part: "support on build plate
+	// only". An overhang with part under it (the ceiling of a pocket in a
+	// wall) then gets a fin that stands on the plate beside the part and
+	// leans in over it, its underside no flatter than MaxDeg, and whatever
+	// no such fin reaches is left bare. Off by default: a fin stands on the
+	// part below where that is what is under the overhang.
+	OnPlateOnly bool
 	// Resolution is the step at which the part is sampled, across the plate
 	// and along each fin (default 0.5). An overhang smaller than this can be
 	// missed.
@@ -783,7 +790,21 @@ func (base *finder) serve(p patch, cells []cell, nx int, h float64, xAt, yAt fun
 		if len(out) == 0 {
 			continue
 		}
-		if len(bandOut) > 0 && share(p, cells, nx, xAt, yAt, heldOf(built)) <= bandShare {
+		got := share(p, cells, nx, xAt, yAt, heldOf(built))
+		if base.o.OnPlateOnly {
+			// From the plate only, which way the fins run decides whether
+			// they can get in at all. The first way that holds its share
+			// is taken, as without the option; failing that every way is
+			// tried and the one that holds the most kept.
+			if got >= bandHeld {
+				return out, built
+			}
+			if got > bandShare {
+				bandOut, bandLaid, bandShare = out, built, got
+			}
+			continue
+		}
+		if len(bandOut) > 0 && got <= bandShare {
 			break
 		}
 		return out, built
@@ -842,21 +863,23 @@ func (f *finder) runsAlong(us []float64, v, h float64) []finRun {
 		}
 		whole := a == 0 && b == len(r.ribs)-1
 		r.ribs = r.ribs[a : b+1 : b+1]
-		if !whole {
-			if f.worth(r) {
+		if whole {
+			first, last := r.ribs[0], r.ribs[len(r.ribs)-1]
+			if e, ok := f.edge(first.u, first.u-h, v, first); ok {
+				r.ribs = append([]rib{e}, r.ribs...)
+			}
+			if e, ok := f.edge(last.u, last.u+h, v, last); ok {
+				r.ribs = append(r.ribs, e)
+			}
+		}
+		runs := []finRun{r}
+		if f.o.OnPlateOnly && !f.wedge {
+			runs = f.fromPlate(r, h)
+		}
+		for _, r := range runs {
+			if whole && f.wedge || f.worth(r) {
 				done = append(done, r)
 			}
-			return
-		}
-		first, last := r.ribs[0], r.ribs[len(r.ribs)-1]
-		if e, ok := f.edge(first.u, first.u-h, v, first); ok {
-			r.ribs = append([]rib{e}, r.ribs...)
-		}
-		if e, ok := f.edge(last.u, last.u+h, v, last); ok {
-			r.ribs = append(r.ribs, e)
-		}
-		if f.wedge || f.worth(r) {
-			done = append(done, r)
 		}
 	}
 	for _, u := range us {

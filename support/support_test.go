@@ -1072,3 +1072,111 @@ func TestHighArmOutOfAnUprightGetsFinsFromThePlate(t *testing.T) {
 		}
 	}
 }
+
+// pocketed is a wall thick x 40 x 40 with a pocket 20 wide and tall high cut
+// deep into its +X face, floor at z = 15.
+func pocketed(thick, deep, tall float64) *solid.Solid {
+	wall := solid.Box(v3.XYZ(thick, 40, 40), 0).ZeroZ()
+	return wall.Cut(solid.Box(v3.XYZ(deep+1, 20, tall), 0).Translate(v3.XYZ(thick/2-deep/2+0.5, 0, 15+tall/2)))
+}
+
+func TestPocketCeilingGetsAFinOnThePocketFloor(t *testing.T) {
+	// Without the option the ceiling's fin stands on the pocket's floor.
+	fins := Fins(pocketed(10, 6, 10), FinOptions{PadMargin: -1})
+	if fins == nil {
+		t.Fatal("no fins under the pocket's ceiling")
+	}
+	if z := fins.Bounds().Min.Z; math.Abs(z-15.2) > 0.01 {
+		t.Errorf("the fins start at z=%.2f, want a gap above the pocket's floor at 15", z)
+	}
+}
+
+func TestOnPlateOnlyLeansAFinIntoAPocket(t *testing.T) {
+	// The pocket is 6 deep and 10 tall: its mouth is at x = 5, its floor at
+	// z = 15, its ceiling at z = 25. The fins stand on the plate in front of
+	// the wall, 0.35 off its face, and lean in at 45 degrees, 0.35 clear of
+	// the floor's front edge: underside at z = 15 + 0.35 sqrt 2 + (5 - x).
+	part := pocketed(10, 6, 10)
+	pieces := partFins(part, FinOptions{PadMargin: -1, OnPlateOnly: true})
+	fins := solidOf(pieces)
+	if fins == nil {
+		t.Fatal("no fins under the pocket's ceiling")
+	}
+	ws, _ := walls(pieces)
+	for _, w := range ws {
+		low := math.Inf(1)
+		for _, s := range w.secs {
+			low = math.Min(low, s.bl)
+		}
+		if math.Abs(low) > 1e-6 {
+			t.Errorf("a fin starts at z=%.2f, want every fin on the plate", low)
+		}
+	}
+	// 20 wide: fins 1 inside each side and one between.
+	if len(ws) != 3 {
+		t.Errorf("%d fins, want 3", len(ws))
+	}
+	for _, c := range []struct {
+		at   v3.Vec
+		want bool
+		what string
+	}{
+		{v3.XYZ(7, 0, 1), true, "on the plate in front of the wall"},
+		{v3.XYZ(5.5, 0, 20), true, "beside the wall's face"},
+		{v3.XYZ(5.2, 0, 10), false, "within 0.35 of the wall's face"},
+		{v3.XYZ(2, 0, 24.5), true, "under the ceiling"},
+		{v3.XYZ(-0.5, 0, 24.5), true, "under the back of the ceiling"},
+		{v3.XYZ(2, 0, 18.8), true, "just above the leaning underside (18.49)"},
+		{v3.XYZ(2, 0, 18.2), false, "just below the leaning underside (18.49)"},
+		{v3.XYZ(2, 0, 15.5), false, "on the pocket's floor"},
+	} {
+		if got := validate.Inside(fins, c.at); got != c.want {
+			t.Errorf("fin at %v (%s): %v, want %v", c.at, c.what, got, c.want)
+		}
+	}
+	if d, at := closest(part, fins, 0.1); d < 0.2-0.02 {
+		t.Errorf("fins come within %.3f mm of the part at %v, want at least the 0.2 gap", d, at)
+	}
+}
+
+func TestOnPlateOnlyLeavesBareWhatItCannotReach(t *testing.T) {
+	// A pocket 20 deep and 5 tall: from 0.35 in front of the mouth at
+	// x = 12.5 the underside starts at 15.49 - 0.35 and climbs 1 per mm, and
+	// the fin stops where less than 0.6 of wall is left under its top at
+	// 24.8 - 5 = 19.8: 4.06 in from where it starts, about x = 8.8. Past
+	// that the ceiling is bare, and nothing stands on the floor.
+	part := pocketed(25, 20, 5)
+	fins := Fins(part, FinOptions{PadMargin: -1, OnPlateOnly: true})
+	if fins == nil {
+		t.Fatal("no fins at the pocket's mouth")
+	}
+	for _, c := range []struct {
+		at   v3.Vec
+		want bool
+		what string
+	}{
+		{v3.XYZ(11.5, 0, 19.5), true, "under the ceiling near the mouth"},
+		{v3.XYZ(7, 0, 19.5), false, "under the ceiling past the fin's reach"},
+		{v3.XYZ(0, 0, 19.5), false, "under the ceiling deep in the pocket"},
+		{v3.XYZ(0, 0, 15.5), false, "on the pocket's floor"},
+	} {
+		if got := validate.Inside(fins, c.at); got != c.want {
+			t.Errorf("fin at %v (%s): %v, want %v", c.at, c.what, got, c.want)
+		}
+	}
+	// A pocket with no way out to the plate gets nothing at all.
+	closed := solid.Box(v3.XYZ(30, 40, 40), 0).ZeroZ().Cut(solid.Box(v3.XYZ(10, 20, 10), 0).Translate(v3.Z(20)))
+	if got := Fins(closed, FinOptions{PadMargin: -1, OnPlateOnly: true}); got != nil {
+		t.Errorf("a closed pocket got supports with OnPlateOnly")
+	}
+}
+
+func TestOnPlateOnlyChangesNothingWhereFinsAlreadyStandOnThePlate(t *testing.T) {
+	for name, part := range map[string]*solid.Solid{"shelf": shelf(), "slab": slab(), "tee": tee()} {
+		a := trisOf(partFins(part, FinOptions{}))
+		b := trisOf(partFins(part, FinOptions{OnPlateOnly: true}))
+		if len(a) != len(b) {
+			t.Errorf("%s: %d triangles with OnPlateOnly, %d without", name, len(b), len(a))
+		}
+	}
+}

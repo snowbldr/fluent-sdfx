@@ -297,6 +297,7 @@ What it lays, by default:
 Options, off by default:
 
 - `SwayBraces: true` stands tall ribs on the plate against the upright sides of a part 30 mm or taller, tined to it every 6 mm, on up to four sides facing 60 degrees or more apart. For a slender part that waves about as it grows.
+- `OnPlateOnly: true` is "support on build plate only": no support stands on the part. An overhang with part under it (the ceiling of a pocket in a wall) gets fins that stand on the plate beside the part and lean in over it, underside no flatter than `MaxDeg`; what they cannot reach stays bare. Off by default, when such an overhang gets a fin standing on the part below.
 
 Left out on purpose: a fin on the plate shorter than 6 mm (4 or 3 as a last resort), any overhang under 10 mm2, and the flat ceiling of a level hole up to 6 mm across with a floor under it: those bridge. Not carried over from support-fins: its second way of laying fins (arcs, rim walls, walls round a recess or down a curve), gussets hung off an upright side (its one recorded print of them fused to the part), ties between fins, wavy fins, cutouts, interface materials, scaling to the nozzle, the drawing tools, and its slicer plugins.
 
