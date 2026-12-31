@@ -13,7 +13,11 @@
 //
 // A step names its op (solid.Sphere, sculpt.Pull, or a method such as
 // Translate on its input), its args by parameter name or by position, and
-// optionally a name other steps refer to it by. Nothing else: no
+// optionally a name other steps refer to it by. A name also reaches the
+// geometry the step made: the anchors of its box (plate.Top) and the
+// features its constructor knows (boss.Axis, plate.TopFace; package
+// anchor/feature), which follow the solid through every transform and move
+// when a param changes. Nothing else: no
 // arithmetic, no control flow. Anything procedural is a Go function
 // registered with Register, which a history then calls like any other op.
 //

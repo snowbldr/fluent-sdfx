@@ -447,8 +447,16 @@ and where it differs from the sections above:
   they get provenance, ordering, red-node errors and the edit operations
   for free. Inline anchors (`at: {anchor: {...}}`) default their surface to
   the step's input.
-- Feature anchors (2.3) are not built; box anchors and surface anchors
-  covered every case so far.
+- Feature anchors (2.3), built 2026-12-30: `boss.Axis`, `plate.TopFace`.
+  Package `anchor/feature` has a twin of every constructor with known
+  geometry (`feature.Cylinder(20, 4, 0)`) returning a `Set`: the solid and
+  its named features, with Solid's transform methods. The evaluator
+  follows a step's calls with it, on demand, and the Go export writes the
+  same calls. Transforms, mirrors, scales and placements carry features;
+  booleans, blends, copies, shells, sculpting and grids lose them with an
+  error that names the call and the alternatives. The rules and the table
+  are in `history/features.go`; a test fails when a new solid-returning op
+  is in none of its lists, and every face is checked against the field.
 - `history/` (3.1 to 3.6): schema as in 3.1 with the anchor change, plus
   provenance (`by`, `from`), `off`, positional args, and an omitted `on`
   meaning the previous step for a method or a function whose first
@@ -482,7 +490,7 @@ Where to pick it up:
 
 1. thingbuildr builds its history panel and MCP on `history.Palette`,
    the edit operations and `StepResult` JSON.
-2. Feature anchors (2.3), grid persistence (1.3), and Phase 4 materials.
+2. Grid persistence (1.3) and Phase 4 materials.
 3. UI controls: the drag gesture and the edit form are first drafts. A
    gizmo with handles at `at` and `at+by` is the next try, and a pull
    could store a ray anchor instead of the hit point.

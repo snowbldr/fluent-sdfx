@@ -37,6 +37,7 @@ type StepResult struct {
 	Millis float64       `json:"millis"`           // time to evaluate, when not cached
 
 	value reflect.Value
+	feats *feats
 }
 
 // Body is a solid the history makes: a step whose solid no later step
@@ -143,7 +144,7 @@ func (r *Result) bodies(sc *scope) {
 		}
 	}
 	for i := range r.Steps {
-		r.Steps[i].value = sc.slots[i].val
+		r.Steps[i].value, r.Steps[i].feats = sc.slots[i].val, sc.slots[i].feats
 		if used[i] || sc.h.Steps[i].Off {
 			continue
 		}
@@ -188,12 +189,19 @@ func tryRay(s *solid.Solid, from, dir v3.Vec) (p anchor.Point, ok bool) {
 	return anchor.Ray(s, from, dir), true
 }
 
-// AnchorInfo is a point a step can refer to by name.
+// AnchorInfo is a point a step can refer to by name: a surface anchor, a
+// body anchor or a feature.
 type AnchorInfo struct {
 	Ref    string  `json:"ref"` // as written in a step: NoseTip, head.Top
 	Step   int     `json:"step"`
 	Pos    v3.Vec  `json:"pos"`
 	Normal *v3.Vec `json:"normal,omitempty"` // surface anchors only
+	// Feature is what kind of feature this is (point, face, axis, ring),
+	// and empty for the other anchors. Dir is its direction, a face's
+	// outward normal or an axis's line, and Radius a ring's radius.
+	Feature string  `json:"feature,omitempty"`
+	Dir     *v3.Vec `json:"dir,omitempty"`
+	Radius  float64 `json:"radius,omitempty"`
 }
 
 // bodyAnchors are the bounding-box anchors listed for every named solid.
@@ -206,7 +214,8 @@ var bodyAnchors = []string{
 }
 
 // Anchors lists every anchor a new step could use: the anchor steps, with
-// their normals, and the bounding-box anchors of every named solid.
+// their normals, and for every named solid its bounding-box anchors and
+// the features its constructor knows.
 func (r *Result) Anchors() []AnchorInfo {
 	var out []AnchorInfo
 	for _, s := range r.Steps {
@@ -226,6 +235,7 @@ func (r *Result) Anchors() []AnchorInfo {
 			v := reflect.ValueOf(sol).MethodByName(a).Call(nil)[0].Interface().(solid.AnchoredSolid)
 			out = append(out, AnchorInfo{Ref: s.Name + "." + a, Step: s.Index, Pos: v.Point})
 		}
+		out = append(out, featureAnchors(s.Name, s.Index, s.feats)...)
 	}
 	return out
 }

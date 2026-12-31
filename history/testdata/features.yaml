@@ -1,0 +1,78 @@
+# Feature anchors: every way a later step can refer to the geometry a
+# constructor knows, on a chain that turns, mirrors, scales and places it.
+params:
+  bossH: 20
+  plateT: 4
+steps:
+  - name: plate
+    op: solid.Box
+    args: {size: [60, 40, $plateT], round: 0.5}
+  - name: boss
+    op: solid.Cylinder
+    args: {height: $bossH, radius: 5, round: 0}
+    then:
+      - {op: RotateY, args: [30]}
+      - {op: Translate, args: [plate.TopFace]}
+  - name: bore
+    op: solid.Cylinder
+    args: {height: 40, radius: 1.5, round: 0}
+    then:
+      - {op: RotateToVector, args: {from: [0, 0, 1], to: boss.Axis}}
+      - {op: Translate, args: {v: boss.TopFace}}
+  - name: post
+    op: solid.Cylinder
+    args: [10, 3, 0]
+    then:
+      - {op: OnTopOf, args: [plate.TopFace]}
+      - {op: Solid}
+      - {op: TranslateX, args: [-20]}
+      - {op: MirrorYZ}
+  - name: ball
+    op: solid.Sphere
+    args: [4]
+  - name: perched
+    op: On
+    on: ball.CenterPoint
+    args: [post.TopFace]
+    then:
+      - {op: Solid}
+  - name: ring
+    op: solid.Torus
+    args: [9, 1]
+    then:
+      - {op: ScaleUniform, args: [1.5]}
+      - {op: TranslateZ, args: [-12]}
+  - name: rim
+    op: solid.Cylinder
+    args: {height: 3, radius: ring.Ring.Radius, round: 0}
+    then:
+      - {op: Translate, args: [ring.Ring]}
+      - {op: Translate, args: [boss.Axis.Dir]}
+  - name: tube
+    op: shape.Circle
+    args: [2]
+  - name: drill
+    op: Through
+    on: tube
+    args: {target: plate, dir: boss.Axis, pad: 1}
+  - name: leg
+    op: Extrude
+    on: tube
+    args: [10]
+    then:
+      - {op: Bottom}
+      - {op: At, args: [drill.TopFace]}
+  - name: tip
+    op: solid.Sphere
+    args: [2.5]
+    then:
+      - {op: Translate, args: [leg.TopFace]}
+  - name: probe
+    anchor:
+      on: plate
+      ray: {from: boss.TopFace, dir: plate.BottomFace}
+  - name: bump
+    op: solid.Sphere
+    args: [1]
+    then:
+      - {op: Translate, args: [probe]}

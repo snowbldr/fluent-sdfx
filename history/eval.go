@@ -65,6 +65,7 @@ type entry struct {
 	// are not bodies of their own; inputConsumed is its implicit input.
 	consumes      []string
 	inputConsumed bool
+	feats         *feats // the features its constructor knows, followed to here
 }
 
 // NewRuntime returns a runtime with empty caches.
@@ -132,7 +133,7 @@ func (rt *Runtime) Eval(h *History) *Result {
 		if s.Off {
 			sr.Status = Off
 			if in := info.input; in >= 0 && sc.slots[in].val.IsValid() {
-				sc.slots[i] = slot{val: sc.slots[in].val, status: Off, depth: sc.slots[in].depth}
+				sc.slots[i] = slot{val: sc.slots[in].val, status: Off, depth: sc.slots[in].depth, feats: sc.slots[in].feats}
 				sc.hashes[i] = sc.hashes[in]
 			} else {
 				sc.slots[i] = slot{status: Off}
@@ -149,7 +150,7 @@ func (rt *Runtime) Eval(h *History) *Result {
 			rt.cache[sc.hashes[i]] = e
 		}
 		e.lastGen = rt.gen
-		sc.slots[i] = slot{val: e.val, status: e.status, depth: e.depth, e: e}
+		sc.slots[i] = slot{val: e.val, status: e.status, depth: e.depth, e: e, feats: e.feats}
 		sr.Status, sr.Error, sr.Baked, sr.Millis, sr.Cached = e.status, e.msg, e.baked, e.millis, hit
 		sr.Kind = kindOf(e.val)
 		if e.status == OK {
@@ -171,6 +172,7 @@ type slot struct {
 	status Status
 	depth  int    // warps since the last grid, for BakeEvery
 	e      *entry // the evaluation, for what it consumed
+	feats  *feats
 }
 
 type scope struct {
@@ -184,6 +186,8 @@ type scope struct {
 
 	input    reflect.Value // the current step's input, for inline anchors
 	consumed map[string]bool
+	inFeats  *feats // the input's features
+	wantDir  bool   // the vector being converted is a direction
 }
 
 // prev is the nearest earlier step that is not an anchor, or -1.
@@ -389,15 +393,17 @@ func (sc *scope) run(i int) (e *entry) {
 
 	info := sc.infos[i]
 	var in reflect.Value
+	sc.inFeats, sc.wantDir = nil, false
 	if s.Anchor == nil && (s.On != "" || info.input >= 0) {
 		var err error
 		if s.On != "" {
-			in, err = sc.ref(s.On)
+			in, sc.inFeats, err = sc.refFeats(s.On)
 			if !strings.Contains(s.On, ".") {
 				sc.consumed[s.On] = true
 			}
 		} else {
 			in, err = sc.slotValue(info.input)
+			sc.inFeats = sc.slots[info.input].feats
 			e.inputConsumed = true
 		}
 		if err != nil {
@@ -428,7 +434,7 @@ func (sc *scope) run(i int) (e *entry) {
 		}
 		val = reflect.ValueOf(p)
 	} else {
-		val, err = sc.apply(s, in)
+		val, e.feats, err = sc.apply(s, in)
 		if err != nil {
 			return fail(err)
 		}
@@ -457,22 +463,26 @@ func (sc *scope) run(i int) (e *entry) {
 	return e
 }
 
-// apply runs an op step: the op, its mirror, then its `then` chain.
-func (sc *scope) apply(s Step, in reflect.Value) (reflect.Value, error) {
+// apply runs an op step: the op, its mirror, then its `then` chain. It
+// returns the features of the result too.
+func (sc *scope) apply(s Step, in reflect.Value) (reflect.Value, *feats, error) {
 	var c *callable
 	method := !strings.Contains(s.Op, ".")
 	if method {
 		if !in.IsValid() {
-			return reflect.Value{}, fmt.Errorf("%s is a method and needs an input: give on", s.Op)
+			return reflect.Value{}, nil, fmt.Errorf("%s is a method and needs an input: give on", s.Op)
+		}
+		if in.Type() == featType { // a feature is an anchor on its solid: plate.TopFace, On
+			in = reflect.ValueOf(in.Interface().(featRef).anchored())
 		}
 		var err error
 		if c, err = lookupMethod(in, s.Op); err != nil {
-			return reflect.Value{}, err
+			return reflect.Value{}, nil, err
 		}
 	} else {
 		var ok bool
 		if c, ok = lookupFunc(s.Op); !ok {
-			return reflect.Value{}, fmt.Errorf("no op %s%s", s.Op, suggest(s.Op, funcNames()))
+			return reflect.Value{}, nil, fmt.Errorf("no op %s%s", s.Op, suggest(s.Op, funcNames()))
 		}
 	}
 	var first *reflect.Value
@@ -481,12 +491,17 @@ func (sc *scope) apply(s Step, in reflect.Value) (reflect.Value, error) {
 	}
 	out, args, err := sc.call(c, first, s.Args, "args")
 	if err != nil {
-		return reflect.Value{}, err
+		return reflect.Value{}, nil, err
 	}
+	feats, recv := sc.inFeats, in
+	if first != nil {
+		recv, _ = assign(in, c.fn.Type().In(0)) // call did this already, without error
+	}
+	feats = feats.next(c.key, recv, args, out)
 
 	if s.Mirror != "" {
 		if !in.IsValid() {
-			return reflect.Value{}, fmt.Errorf("mirror applies a step twice to its input, and %s has none", s.Op)
+			return reflect.Value{}, nil, fmt.Errorf("mirror applies a step twice to its input, and %s has none", s.Op)
 		}
 		axis := strings.Index("xyz", s.Mirror)
 		mirrored := make([]reflect.Value, len(args))
@@ -494,35 +509,41 @@ func (sc *scope) apply(s Step, in reflect.Value) (reflect.Value, error) {
 			mirrored[k] = mirrorVal(a, axis)
 		}
 		if method {
+			prev := out
 			c2, err := lookupMethod(out, s.Op)
 			if err != nil {
-				return reflect.Value{}, err
+				return reflect.Value{}, nil, err
 			}
 			out, err = invoke(c2, mirrored)
 			if err != nil {
-				return reflect.Value{}, fmt.Errorf("mirror: %w", err)
+				return reflect.Value{}, nil, fmt.Errorf("mirror: %w", err)
 			}
+			feats = feats.next(c2.key, prev, mirrored, out)
 		} else {
 			first, err := assign(out, c.fn.Type().In(0))
 			if err != nil {
-				return reflect.Value{}, fmt.Errorf("mirror: %w", err)
+				return reflect.Value{}, nil, fmt.Errorf("mirror: %w", err)
 			}
 			if out, err = invoke(c, append([]reflect.Value{first}, mirrored...)); err != nil {
-				return reflect.Value{}, fmt.Errorf("mirror: %w", err)
+				return reflect.Value{}, nil, fmt.Errorf("mirror: %w", err)
 			}
+			feats = feats.next(c.key, first, mirrored, out)
 		}
 	}
 
 	for k, t := range s.Then {
 		mc, err := lookupMethod(out, t.Op)
 		if err != nil {
-			return reflect.Value{}, fmt.Errorf("then[%d]: %w", k, err)
+			return reflect.Value{}, nil, fmt.Errorf("then[%d]: %w", k, err)
 		}
-		if out, _, err = sc.call(mc, nil, t.Args, fmt.Sprintf("then[%d].args", k)); err != nil {
-			return reflect.Value{}, fmt.Errorf("then[%d] %s: %w", k, t.Op, err)
+		prev := out
+		var args []reflect.Value
+		if out, args, err = sc.call(mc, nil, t.Args, fmt.Sprintf("then[%d].args", k)); err != nil {
+			return reflect.Value{}, nil, fmt.Errorf("then[%d] %s: %w", k, t.Op, err)
 		}
+		feats = feats.next(mc.key, prev, args, out)
 	}
-	return out, nil
+	return out, feats, nil
 }
 
 // call converts args to c's parameters and calls it. first, when given,
@@ -543,6 +564,12 @@ func (sc *scope) call(c *callable, first *reflect.Value, raw any, where string) 
 		}
 		in = append(in, v)
 		start = 1
+	}
+	saved := sc.wantDir
+	defer func() { sc.wantDir = saved }()
+	convert := func(x any, k int, pt reflect.Type, at string) (reflect.Value, error) {
+		sc.wantDir = k < len(c.params) && isDirection(c.key, c.params[k])
+		return sc.convert(x, pt, at)
 	}
 	var args []reflect.Value
 	add := func(v reflect.Value) {
@@ -566,7 +593,7 @@ func (sc *scope) call(c *callable, first *reflect.Value, raw any, where string) 
 		// struct's fields, as in obj.Bolt or a registered func(p Params).
 		if n-start == 1 && !t.IsVariadic() && isParamStruct(t.In(start)) {
 			if _, named := lookupArg(m, c.params[start]); !named {
-				v, err := sc.convert(m, t.In(start), where)
+				v, err := convert(m, start, t.In(start), where)
 				if err != nil {
 					return reflect.Value{}, nil, err
 				}
@@ -599,7 +626,7 @@ func (sc *scope) call(c *callable, first *reflect.Value, raw any, where string) 
 					list = []any{m[key]}
 				}
 				for j, x := range list {
-					v, err := sc.convert(x, t.In(k).Elem(), fmt.Sprintf("%s.%s[%d]", where, name, j))
+					v, err := convert(x, k, t.In(k).Elem(), fmt.Sprintf("%s.%s[%d]", where, name, j))
 					if err != nil {
 						return reflect.Value{}, nil, err
 					}
@@ -610,7 +637,7 @@ func (sc *scope) call(c *callable, first *reflect.Value, raw any, where string) 
 			if !ok {
 				return reflect.Value{}, nil, fmt.Errorf("%s needs %s (%s)%s", c.key, name, typeName(t.In(k)), paramList(c, t, start))
 			}
-			v, err := sc.convert(m[key], t.In(k), where+"."+name)
+			v, err := convert(m[key], k, t.In(k), where+"."+name)
 			if err != nil {
 				return reflect.Value{}, nil, err
 			}
@@ -628,7 +655,7 @@ func (sc *scope) call(c *callable, first *reflect.Value, raw any, where string) 
 			} else {
 				pt = t.In(k)
 			}
-			v, err := sc.convert(x, pt, fmt.Sprintf("%s[%d]", where, j))
+			v, err := convert(x, k, pt, fmt.Sprintf("%s[%d]", where, j))
 			if err != nil {
 				return reflect.Value{}, nil, err
 			}
@@ -746,26 +773,70 @@ func (sc *scope) label(j int) string {
 }
 
 // ref resolves a reference: a step name, then any members, each a method
-// with no arguments or a field: head, head.Top, NoseTip.Normal.
+// with no arguments or a field: head, head.Top, NoseTip.Normal. What is no
+// member is a feature: boss.Axis, boss.Axis.Dir.
 func (sc *scope) ref(r string) (reflect.Value, error) {
+	v, _, err := sc.refFeats(r)
+	return v, err
+}
+
+// refFeats is ref, with the features of the value.
+func (sc *scope) refFeats(r string) (reflect.Value, *feats, error) {
 	parts := strings.Split(r, ".")
 	j, ok := sc.names[parts[0]]
 	if !ok {
-		return reflect.Value{}, blockedErr{fmt.Sprintf("needs step %s, which does not exist", parts[0])}
+		return reflect.Value{}, nil, blockedErr{fmt.Sprintf("needs step %s, which does not exist", parts[0])}
 	}
 	if j >= sc.i {
-		return reflect.Value{}, fmt.Errorf("step %s comes at or after this one; a step can only use earlier steps", parts[0])
+		return reflect.Value{}, nil, fmt.Errorf("step %s comes at or after this one; a step can only use earlier steps", parts[0])
 	}
 	v, err := sc.slotValue(j)
 	if err != nil {
-		return v, err
+		return v, nil, err
 	}
+	feats, at := sc.slots[j].feats, parts[0]
 	for _, m := range parts[1:] {
-		if v, err = member(v, m); err != nil {
-			return v, fmt.Errorf("%s: %w", r, err)
+		if v.Type() == featType {
+			f := v.Interface().(featRef).F
+			if err := featMember(f, m); err != nil {
+				return v, nil, fmt.Errorf("%s: %w", r, err)
+			}
+			v, feats = reflect.ValueOf(f).FieldByName(m), nil
+			continue
 		}
+		out, err := member(v, m)
+		if err != nil {
+			s := v
+			if v.Type() == anchoredT {
+				s = v.FieldByName("Solid")
+			}
+			if s.Type() != solidType && s.Type() != gridType {
+				return v, nil, fmt.Errorf("%s: %w", r, err)
+			}
+			f, err := feats.feature(at, m, err)
+			if err != nil {
+				return v, nil, fmt.Errorf("%s: %w", r, err)
+			}
+			v = reflect.ValueOf(featRef{F: f, Solid: asSolid(s)})
+			continue
+		}
+		feats = feats.next(memberKey(v, m), v, nil, out)
+		v, at = out, at+"."+m
 	}
-	return v, nil
+	return v, feats, nil
+}
+
+// memberKey is the callable key of a member. A placement's Moved is its
+// Solid, by another name.
+func memberKey(v reflect.Value, name string) string {
+	t := v.Type()
+	if t == gridType && !v.MethodByName(name).IsValid() {
+		t = solidType
+	}
+	if key := typeKey(t) + "." + name; key != "solid.Placement.Moved" && key != "solid.AnchoredSolid.Solid" {
+		return key
+	}
+	return "solid.Placement.Solid"
 }
 
 func member(v reflect.Value, name string) (reflect.Value, error) {
@@ -814,6 +885,13 @@ func (sc *scope) convert(raw any, t reflect.Type, where string) (reflect.Value, 
 		v, err := sc.ref(r)
 		if err != nil {
 			return reflect.Value{}, wrap(err)
+		}
+		if v.Type() == featType && t == vec3Type && sc.wantDir {
+			f := v.Interface().(featRef).F
+			if err := featMember(f, "Dir"); err != nil {
+				return reflect.Value{}, wrap(fmt.Errorf("%s: %w, and a direction is wanted here", r, err))
+			}
+			return reflect.ValueOf(f.Dir), nil
 		}
 		out, err := assign(v, t)
 		if err != nil {
@@ -868,6 +946,7 @@ func (sc *scope) convert(raw any, t reflect.Type, where string) (reflect.Value, 
 				if !ok {
 					return reflect.Value{}, wrap(fmt.Errorf("a %s has no field %s%s", typeName(t), k, suggest(k, fieldNames(t))))
 				}
+				sc.wantDir = isDirection(typeName(t), f.Name)
 				v, err := sc.convert(x, f.Type, where+"."+k)
 				if err != nil {
 					return reflect.Value{}, err
@@ -1022,6 +1101,15 @@ func assign(v reflect.Value, t reflect.Type) (reflect.Value, error) {
 		return v, nil
 	}
 	switch {
+	case vt == featType && t != featType:
+		f := v.Interface().(featRef)
+		if t == vec3Type {
+			return reflect.ValueOf(f.F.Pos), nil
+		}
+		if t == anchoredT || t == solidType || t == sdf3Type {
+			return assign(reflect.ValueOf(f.anchored()), t)
+		}
+		return reflect.Value{}, fmt.Errorf("this is a feature, and a %s is wanted; its Pos and Dir are points, a ring's Radius a number", typeName(t))
 	case t == vec3Type && vt == anchoredT:
 		return v.FieldByName("Point"), nil
 	case t == vec3Type && vt == pointType:
@@ -1074,6 +1162,9 @@ func (sc *scope) anchorPoint(d *AnchorDef, surf reflect.Value) (p anchor.Point, 
 		return p, fmt.Errorf("anchor on: %w", err)
 	}
 	s := sv.Interface().(*solid.Solid)
+	saved := sc.wantDir
+	defer func() { sc.wantDir = saved }()
+	sc.wantDir = false
 	vec := func(raw any, where string) (v3.Vec, error) {
 		v, err := sc.convert(raw, vec3Type, where)
 		if err != nil {
@@ -1094,7 +1185,9 @@ func (sc *scope) anchorPoint(d *AnchorDef, surf reflect.Value) (p anchor.Point, 
 		}
 		switch {
 		case d.Ray.Dir != nil && d.Ray.Toward == nil:
+			sc.wantDir = true
 			dir, err := vec(d.Ray.Dir, "anchor.ray.dir")
+			sc.wantDir = false
 			if err != nil {
 				return p, err
 			}
