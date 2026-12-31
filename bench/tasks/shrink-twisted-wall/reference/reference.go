@@ -14,13 +14,6 @@
 // 1.356 mm of real profile-space material, not 1.0 - a 36 percent error -
 // and it insets the TOP cap by the same 1.356 mm, capping the bore the user
 // asked to be open.
-//
-// Incident: mcweed memory note feedback_fluent_api.md, 2026-08-28: "Shrink /
-// Grow on TwistExtrude'd (or otherwise warped) solids are NOT Euclidean
-// offsets ... a nominal 0.37 Shrink removed >1mm of real geometry. Offsets
-// on swept solids must be done in PROFILE space (2D offset before the
-// sweep)." Same root cause as mined2 I-11, where a 0.5 mm chamfer on a
-// twisted pill pinched the whole 1.5 mm section to a peak.
 package reference
 
 import (

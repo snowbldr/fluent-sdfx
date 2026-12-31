@@ -3,7 +3,6 @@
   "category": "multi-ask",
   "tags": ["punch-list", "dropped-item", "three-asks-one-message"],
   "mode": "modify",
-  "source": "mcweed U25 ('seems you also missed the feedback about the ribs in the socket') and the U6 18-item punch list: long multi-item messages lose items, and everything the model DID report on checks out.",
   "summary": "Three separate edits in one message - chamfer, through hole, slot. Doing two of the three and silently dropping the third is the failure.",
   "expects_question": false,
   "align": "none",

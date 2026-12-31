@@ -3,7 +3,6 @@
   "category": "vocabulary",
   "tags": ["blind-hole", "cutter-depth", "floor-thickness"],
   "mode": "modify",
-  "source": "mcweed U23 ('My bug - grooves punched through the 1.25 floor') and the mined4 blind-hole-with-a-floor vocabulary: 'blind' means a closed end, and the depth is measured from the mouth, not the part.",
   "summary": "Drill a blind hole 5.5 deep into a 7.5 boss leaving a 2 mm floor. Padding the cutter at both ends (the through-hole idiom) destroys the floor and breaks into the plate.",
   "expects_question": false,
   "align": "none",

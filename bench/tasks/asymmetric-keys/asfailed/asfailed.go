@@ -3,9 +3,6 @@
 // then symmetric under a 180 degree rotation about Z: the halves mate in
 // either orientation, which is exactly the failure the user was trying to
 // design out, and nothing about the part tells you which half is which.
-//
-// Incident: mcweed U482, "on wrong end + asymmetric" - the model delivered
-// keys that registered the halves but did not POLARISE them.
 package asfailed
 
 import (

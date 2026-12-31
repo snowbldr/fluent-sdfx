@@ -4,8 +4,7 @@
 //
 // It is not an angled piece, so it cannot be tangent to both. Where it meets
 // the big tube its flat face is 3 mm inboard of the tangent plane, leaving a
-// visible step / notch on each side — "the current look is bad", "extend all
-// the way between both tubes smoothly, this looks bad" (mcweed U46).
+// visible step / notch on each side.
 package asfailed
 
 import (

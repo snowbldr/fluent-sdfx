@@ -16,10 +16,6 @@
 // The bore is correspondingly undersized on every face, so whatever the plug
 // was hollowed for no longer fits. Nothing in the code looks wrong: the
 // constant 1.0 appears exactly once and matches the spec.
-//
-// Incident: mcweed feedback_fluent_api.md 2026-08-28 ("a nominal 0.37 Shrink
-// removed >1mm of real geometry ... offsets on swept solids must be done in
-// PROFILE space").
 package asfailed
 
 import (

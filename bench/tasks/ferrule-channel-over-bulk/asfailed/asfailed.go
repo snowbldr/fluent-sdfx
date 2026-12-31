@@ -2,10 +2,6 @@
 // running most of the length of the block instead of a small groove where
 // the wire actually is. It removes nearly six times the material the wire
 // needs and thins the block under the lane to half its thickness.
-//
-// Incident: mcweed U35 -- "we don't need that huge box of material right?
-// Just a small box where the ferrule is" (4.5 x 14 lane where a 2.4 mm
-// groove sufficed).
 package asfailed
 
 import (

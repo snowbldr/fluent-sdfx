@@ -3,7 +3,6 @@
   "category": "orientation",
   "tags": ["print-frame", "use-frame", "tent", "overhang", "supportless"],
   "mode": "modify",
-  "source": "mined1 #7 (mcweed U18): 'you have some funny bits on the housing, angled roofs where it's not appropriate. the two halves of the body will print lying down' - the model carried a standing-print assumption through five revisions and gabled features for the wrong frame. mined3 U343: the model/print/use frame mapping was 'THE critical lesson of this session'.",
   "summary": "Tent the roof of two square pass-throughs for the PRINT frame. The bracket lies on its back to print, so print-up is model +Y; a gable peaking toward model +Z is right for the way the part is used and useless for the way it is made.",
   "expects_question": false,
   "align": "none",

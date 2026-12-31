@@ -7,13 +7,6 @@
 // with no hole through it, sitting 4 mm from a 3 mm hole that now goes
 // through bare plate. It looks right in a top view and is invisible in a
 // bounding-box check.
-//
-// Incident: mcweed I-2 (U209-U225). Five revisions and two wasted prints on
-// one small boss, because each pass changed something other than the thing
-// the user named. mined4: "features the model invented unasked were the ones
-// that failed" -- and the flip side, every untouched feature the model
-// disturbed on the way past. The prompt here says "everything else stays
-// exactly as it is", and the left boss's hole was part of the left boss.
 package asfailed
 
 import (

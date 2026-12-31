@@ -1,12 +1,7 @@
-// Package asfailed is the incident construction: the model read "front" as
+// Package asfailed is the failed construction: the model read "front" as
 // the +Y side (the face pointing "away" in its head) and pinned the cutter
 // with FrontAt at a POSITIVE y, so the slot came out on the back (high-Y)
 // face and the front face was left untouched.
-//
-// Incident: mcweed 2026-07-11, bit twice — the stem wire flats (grooves
-// that never reached the surface) and the housing key block/keyway (pocket
-// floating over the bay). FrontAt(v) pins the LOW-Y face at v; BackAt(v)
-// pins the HIGH-Y face. Intuition inverts this.
 package asfailed
 
 import (

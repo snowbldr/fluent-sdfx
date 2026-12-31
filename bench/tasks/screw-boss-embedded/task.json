@@ -3,7 +3,6 @@
   "category": "vocabulary",
   "tags": ["embedded", "flush", "trim-by-parent", "boolean-construction"],
   "mode": "modify",
-  "source": "mcweed U19/U39/U43/U46: 'what are those bumps on the outsides of the cylinders?... those should be horizontal to the tubes, and embedded in the tubes', 'still popping out of the cylinder in a not nice way... The extra material needs to be sliced off with a cut from a tube or an intersection with a cylinder'. Six turns over four days.",
   "summary": "Add a horizontal M2 screw boss sunk into a curved tube wall and trimmed by the parent cylinder, so nothing stands proud. The wrong build parks it on the outer surface as a knuckle tower.",
   "expects_question": false,
   "align": "none",

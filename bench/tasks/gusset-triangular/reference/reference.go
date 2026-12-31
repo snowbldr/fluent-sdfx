@@ -9,8 +9,7 @@
 // self-supporting when printed hub-axis-vertical and lands the corbel's root
 // on the build plate.
 //
-// Hidden spec: answers.md. Incident: mcweed I-12, U290 "I meant like a solid
-// corner gusset when I said triangular".
+// Hidden spec: answers.md.
 package reference
 
 import (
@@ -32,7 +31,7 @@ const (
 )
 
 // spokeLen runs from the hub AXIS so the box welds to the curved hub wall
-// with no edge gap (mcweed I-12, U304-U308).
+// with no edge gap.
 const spokeLen = hubR + spokeOut
 
 // gussetRun is the horizontal reach of the 45 degree face, from the hub

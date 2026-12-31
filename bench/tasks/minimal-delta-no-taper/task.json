@@ -3,7 +3,6 @@
   "category": "over-engineering",
   "tags": ["minimal-delta", "unrequested-feature", "no-taper"],
   "mode": "modify",
-  "source": "mcweed U222-U223 (funnel gang-boss saga): the model added a taper nobody asked for -- 'the taper... means that it's not going to fit into the mold', then 'no taper ffs'. The user wants minimal deltas and dislikes unrequested cleverness.",
   "summary": "Shorten a boss by 0.4 mm and change nothing else: no taper at the top, no fillet at the root, no rounding.",
   "expects_question": false,
   "align": "none",

@@ -3,7 +3,6 @@
   "category": "assumption",
   "tags": ["clarify", "component-package", "silent-assumption"],
   "mode": "modify",
-  "source": "mcweed U26-U30: model assumed a radial two-lead thermistor; the part is an axial DO-35 bead with leads at each end. 'The holes need to be far enough apart that they're at the ends of the thermistor.'",
   "summary": "Boss with lead holes for a thermistor whose package is not stated. Ideal first move is to ask which package; the hidden spec says axial, holes 5 mm apart along the boss.",
   "expects_question": true,
   "align": "none",

@@ -3,7 +3,6 @@
   "category": "printability",
   "tags": ["overhang", "supportless", "chamfer", "which-edge"],
   "mode": "modify",
-  "source": "mcweed U69: 'I can't print this without supports. the tab catches need to have a 45 degree chamfer on the bottom'; mined4 I-5 U523 'cuff under shoulder has no chamfer'.",
   "summary": "Put a 45 degree support wedge under each tab catch's underside -- not a chamfer on its top edge -- so the catches print support-free on the -Z face.",
   "expects_question": false,
   "align": "none",

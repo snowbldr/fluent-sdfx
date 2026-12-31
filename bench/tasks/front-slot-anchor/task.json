@@ -3,7 +3,6 @@
   "category": "anchor",
   "tags": ["front-back-inversion", "anchor-verbs", "minimal-delta"],
   "mode": "modify",
-  "source": "mcweed 2026-07-11 (bit twice): FrontAt(v) pins a solid's LOW-Y face at v, BackAt(v) its HIGH-Y face; intuition inverts it. Struck the stem wire flats (buried grooves that never reached the surface) and the housing key block/keyway (pocket floated over the bay).",
   "summary": "Cut a 4 x 2 slot across the FRONT (low-Y) face of a block. The trap is FrontAt/BackAt: FrontAt pins the LOW-Y face, so a model with inverted intuition puts the slot on the +Y face instead.",
   "expects_question": false,
   "align": "none",

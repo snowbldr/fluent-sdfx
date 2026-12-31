@@ -3,7 +3,6 @@
   "category": "vocabulary",
   "tags": ["flush", "tangent-plane", "two-radii", "non-box-feature"],
   "mode": "modify",
-  "source": "mcweed U46: 'the rectangular section needs to be flush with the tubes to create a sleek look... we'll need this to be an angled piece since we have two different size tubes... the current look is bad.'",
   "summary": "Join two unequal cylinders with a slab whose side faces are the common external tangent planes, so the join is stepless. A plain box between the centres leaves a step at the big tube.",
   "expects_question": false,
   "align": "none",

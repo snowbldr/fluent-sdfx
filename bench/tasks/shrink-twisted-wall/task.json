@@ -3,7 +3,6 @@
   "category": "api-trap",
   "tags": ["non-euclidean-offset", "twist-extrude", "wall-thickness", "shrink"],
   "mode": "modify",
-  "source": "mcweed memory feedback_fluent_api.md 2026-08-28: 'Shrink/Grow on TwistExtrude'd (or otherwise warped) solids are NOT Euclidean offsets ... a nominal 0.37 Shrink removed >1mm of real geometry. Offsets on swept solids must be done in PROFILE space.' Same root cause as mined2 I-11 (0.5mm chamfer on a twisted pill pinched the whole 1.5mm section).",
   "summary": "Hollow a twisted plug to a true 1.0 mm wall. The offset must be taken on the 2D profile before the twist; Shrink(1.0) on the twisted solid insets 1.356 mm because TwistExtrude3D scales its SDF by 1/sqrt(1+k^2 rMax^2).",
   "expects_question": false,
   "align": "none",

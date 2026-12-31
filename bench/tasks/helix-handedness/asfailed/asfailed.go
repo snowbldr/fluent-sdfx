@@ -7,9 +7,6 @@
 // out of building the helix from a negated angle. Nothing about the part's
 // bounding box, height, mass or turn count reveals it: only the position of
 // the rib along the path does, which is what the probes check.
-//
-// Incident family: orientation/handedness assumptions that survive every
-// sanity check short of looking at the part (mcweed helical airway ribs).
 package asfailed
 
 import (

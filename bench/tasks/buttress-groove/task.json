@@ -3,7 +3,6 @@
   "category": "vocabulary",
   "tags": ["named-form", "profile", "printability", "r-z-section"],
   "mode": "modify",
-  "source": "mcweed I-4 U333-U341: 'the profile of the helix should be an L with a 45 degree little roof on the L... Like a staple where one leg is bent at 45 degrees.' Four user turns, three rebuilds, resolved when the model named it a buttress thread form.",
   "summary": "Cut an internal buttress-thread groove: flat floor, 1 mm vertical back wall 2 mm deep, 45 degree roof rising from the back corner toward the bore so the opening at the bore is 3 tall.",
   "expects_question": false,
   "align": "none",

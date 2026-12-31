@@ -14,10 +14,6 @@
 //   - the boss only stands 4 mm proud of the new bore, not 6;
 //   - the hole's inner end is 2 mm short of where the boss's inner face
 //     should be.
-//
-// Incident: mined1 #6/#18 and the U6 punch list - coupled asks in one
-// message, each done in isolation. The datum moved and nothing dimensioned
-// from it followed.
 package asfailed
 
 import (

@@ -1,11 +1,6 @@
 // Package reference: the boss is 0.4 mm shorter and that is the ONLY
 // change. Straight walls, sharp top edge, sharp root -- exactly as it was,
 // just 5.6 mm tall instead of 6.0.
-//
-// Incident: mcweed U222-U223 -- the model added a taper to a boss nobody
-// asked for ("the taper... means that it's not going to fit into the mold",
-// then "no taper ffs"). The user wants minimal deltas to a thing that
-// works and strongly dislikes unrequested cleverness.
 package reference
 
 import (

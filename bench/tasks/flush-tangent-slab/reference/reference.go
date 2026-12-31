@@ -15,10 +15,6 @@
 // tangent points, so each end is a chord of its own tube: the slab's corners
 // land exactly on the cylinder and the rest of the end face is buried inside
 // it. No sliver, no step, one welded body.
-//
-// Incident: mcweed U46 "the rectangular section needs to be flush with the
-// tubes to create a sleek look... we'll need this to be an angled piece
-// since we have two different size tubes".
 package reference
 
 import (

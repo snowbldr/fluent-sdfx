@@ -9,7 +9,6 @@
     "check-before-you-commit"
   ],
   "mode": "modify",
-  "source": "mcweed U66: 'on the bowl mold board, the holes are a bit too big and are overlapping, also two sections don't have holes' - a hole pattern laid out by its centres, never checked edge-wise against the feature it had to clear or against its neighbours.",
   "summary": "The bolt circle radius is derived, never given: the rule is stated edge-to-face, so it is bossOuterR + gap + holeR = 14 + 2 + 2.2 = 18.2, and the rim check 18.2 + 2.2 + 3 = 23.4 <= 30 has to be run before that radius is committed to. Two plausible misreadings: measuring to the hole's CENTRE gives 16.0 and drives the holes under the boss's footprint (that is the asfailed, caught by IoU, max_dev and eight probes), and using M4's nominal 4 mm instead of the 4.4 clearance diameter gives 18.0, which passes IoU and max_dev and is caught only by the two 0.2 mm edge probes at r = 20.3 and r = 15.9. The clearance diameter is given in the prompt on purpose: a first run had models reach for 4.5 (ISO 273 medium for M4), which is a legitimate table value and is off by 0.05 on the derived radius. The task measures the edge-to-face derivation, not which clearance table you remember.",
   "expects_question": false,
   "align": "none",

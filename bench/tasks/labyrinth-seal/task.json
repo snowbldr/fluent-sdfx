@@ -3,7 +3,6 @@
   "category": "vocabulary",
   "tags": ["named-mechanism", "clearance", "fit", "sub-millimetre"],
   "mode": "modify",
-  "source": "mcweed I-10 U473-U476: 'the ends actually have a bit of a gap... wondered if we could add a nice chonky labyrinth seal there' -> 'tongue 2x3 with chamfer, groove +0.15 clearance'.",
   "summary": "Tongue on one plate, groove in the other, with 0.15 clearance per side and at the bottom. Dropping the clearance makes a nominal-fit seal that cannot close.",
   "expects_question": false,
   "align": "none",

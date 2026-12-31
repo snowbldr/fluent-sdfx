@@ -3,13 +3,6 @@
 // change. Everything else -- the right boss and its hole, the 2 mm chamfer on
 // all four top edges of the plate, the 6 x 20 x 2 pocket, the plate outline
 // and thickness -- is bit-for-bit what it was.
-//
-// Incident: mcweed I-2 (U217-U225) and mined4: the model kept adding things
-// nobody asked for -- a seal collar, a lead-in taper, a boss pad -- until
-// "no taper ffs", and "features the model invented unasked were the ones that
-// failed". The other half of the same failure is collateral damage: a
-// one-number edit done by rebuilding the part, which quietly moves or
-// re-rounds something that was already validated on a printed part.
 package reference
 
 import (

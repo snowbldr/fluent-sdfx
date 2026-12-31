@@ -3,7 +3,6 @@
   "category": "vocabulary",
   "tags": ["named-form", "printability", "build"],
   "mode": "build",
-  "source": "mcweed U347-U348 (pressed pins in blind teardrop holes) and the collar pin holes: 'teardrop' mapped first try once the model knew the form.",
   "summary": "Horizontal through hole with a 45 degree teardrop roof so it prints support-free.",
   "expects_question": false,
   "align": "center",

@@ -3,10 +3,6 @@
 // is its -Y face. The chamfer is a 45 degree wedge filling the corner
 // between the tab's -Y face and the block's +X face, running the tab's full
 // 3 mm height in Z. Nothing else changes.
-//
-// Incident: mcweed U18 -- the model carried a standing-print assumption
-// through five revisions and hung 45 degree gables off the wrong faces;
-// "the two halves of the body will print lying down" ended it in one turn.
 package reference
 
 import (

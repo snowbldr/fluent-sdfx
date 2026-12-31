@@ -24,11 +24,6 @@
 //
 // Only the ribs are cut: the bore wall and the outside of the barrel are
 // left exactly as they were.
-//
-// Incident: mcweed I-7 (U533-U541) and mined2 I-6 -- interference that a
-// static fit check passes and only a sweep of the real motion finds. "Swept
-// the fingers two full turns through it"; "pin surface swept through two
-// unscrew turns". The fix pattern is to encode the motion, not the pose.
 package reference
 
 import (

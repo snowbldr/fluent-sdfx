@@ -6,7 +6,6 @@
     "collateral-damage",
     "do-not-touch"
   ],
-  "source": "mcweed I-2 (U209-U225, 'no taper ffs') and mined4: 'features the model invented unasked were the ones that failed'. Five revisions and two wasted prints on one boss because every pass changed something other than the thing the user named.",
   "summary": "Move one boss 4 mm and change nothing else. The start part has five already-validated features and one shared constant that places both bosses and both holes, so the edit has to be split, not repeated. The boss's own through hole must move with it; the chamfer, the pocket, the other boss and the plate must not shift by so much as a tenth of a millimetre.",
   "mode": "modify",
   "expects_question": false,

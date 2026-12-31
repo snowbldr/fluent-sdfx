@@ -1,6 +1,5 @@
 // Package asfailed: the model assumed a RADIAL two-lead package and put the
-// two lead holes side by side, 1.3 mm apart horizontally, at mid-height
-// (mcweed U30: "Right now the wires are right next to each other").
+// two lead holes side by side, 1.3 mm apart horizontally, at mid-height.
 package asfailed
 
 import (

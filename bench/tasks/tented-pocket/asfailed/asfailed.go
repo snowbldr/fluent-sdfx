@@ -3,10 +3,6 @@
 // that ceiling is a 10 x 12 mm horizontal overhang -- exactly the thing the
 // prompt asked to avoid; it sags or needs supports inside a pocket you
 // cannot reach to clean out.
-//
-// Incident: mined4 I-3 (U561 ff) -- unsupported ceilings survived until the
-// user opened the slicer's overhang view; "printable in the export
-// orientation" is a constraint the user never restates.
 package asfailed
 
 import (

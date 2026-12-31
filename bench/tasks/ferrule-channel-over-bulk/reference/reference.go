@@ -2,10 +2,6 @@
 // ferrule is 2.4 across, so the groove is 2.4 wide and 2.4 deep, cut into
 // the top face along y = 0, running from the hole out to the +X edge. The
 // block keeps its full thickness everywhere else.
-//
-// Incident: mcweed U35 -- "we don't need that huge box of material right?
-// Just a small box where the ferrule is". The model had cut a 4.5 x 14 lane
-// where a 2.4 groove was all that was wanted.
 package reference
 
 import (

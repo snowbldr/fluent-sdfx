@@ -19,11 +19,6 @@
 // there at z=5), and it throws away rib material below the path that was
 // never in the way -- the ribs are what holds the insert, and this is the
 // half of them nearest the bottom.
-//
-// Incident: mcweed I-7 (U533-U541), the shoulder and then the wedge flare
-// that jammed the fingers -- the same class of miss twice, resolved only
-// when the pin was swept through two unscrew turns instead of checked in
-// place.
 package asfailed
 
 import (

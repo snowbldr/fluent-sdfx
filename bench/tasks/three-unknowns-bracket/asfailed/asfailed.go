@@ -1,12 +1,5 @@
 // Package asfailed: what a competent model builds when it does not ask.
 //
-// Incident: mcweed mined1 -- "Silent assumptions persisted across revisions
-// because nothing forced them to be stated (print orientation x5 revs,
-// thermistor package, standing-vs-lying, 'user visible')". Print orientation
-// was finally stated at U18, after five geometry revisions; the 0.2 mm nozzle
-// at U83, after four. Every one of those was a fact the user held and the
-// model guessed at instead of asking for.
-//
 // This is a plausible, well-formed, perfectly printable L bracket. It is
 // wrong in all three of the ways the prompt left open, and each one is a
 // thing the user knew and would have said if asked:

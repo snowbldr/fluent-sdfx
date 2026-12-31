@@ -1,13 +1,11 @@
-// Package asfailed is the incident construction: the two slips that ride
+// Package asfailed is the failed construction: the two slips that ride
 // along with "compensate for 4% shrinkage".
 //
 //  1. The compensation was applied as "4% bigger" — a factor of 1.04 — when
 //     the factor that undoes a 4% shrink is 1/0.96 = 1.0416666... The cavity
 //     wall lands at r = 10.400 instead of 10.416667 and the cavity floor at
 //     z = 5.680 instead of 5.666667. Every fired puck comes out 0.16% small:
-//     0.033 mm on the diameter, which is exactly the class of error that
-//     showed up at U278 as "caliper 88.0 vs CAD 87.16" and became the 1%
-//     silicone-to-plaster oversize process rule.
+//     0.033 mm on the diameter.
 //  2. The 1 mm chamfer was written into the cavity at its nominal 1 mm
 //     instead of being grown with the rest of the puck, because it was
 //     thought of as a finishing feature rather than as part geometry. The
@@ -40,7 +38,7 @@ const (
 	grow = 1.04 // WRONG: 1 + shrink instead of 1 / (1 - shrink)
 )
 
-// Grown dimensions, written out the way they were written in the incident:
+// Grown dimensions, written out the way the failed build wrote them:
 // the numbers that were thought about got the factor, the chamfer did not.
 const (
 	cavR     = partR * grow     // 10.400 (should be 10.416667)

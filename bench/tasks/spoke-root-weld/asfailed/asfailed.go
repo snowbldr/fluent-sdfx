@@ -1,4 +1,4 @@
-// Package asfailed: what the model actually built (mcweed I-12, U304-U308).
+// Package asfailed: what the model actually built.
 //
 // The spoke's root face is placed exactly ON the hub radius, x = 8. That is
 // correct only on the midplane: at y = 0 the hub surface is at x = 8, but at

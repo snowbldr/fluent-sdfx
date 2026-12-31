@@ -1,4 +1,4 @@
-// Package start: a plain ceramic core, a vertical cylinder, before the
+// Package start: a plain vertical cylinder before the
 // thermistor boss is added.
 package start
 

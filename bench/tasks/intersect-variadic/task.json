@@ -3,7 +3,6 @@
   "category": "api-trap",
   "tags": ["variadic-boolean", "union-of-arguments", "silent-extra-material"],
   "mode": "modify",
-  "source": "mcweed 2026-08-26: an agent wrote webs.Intersect(interiors, band) expecting webs ∩ interiors ∩ band. Variadic Intersect unions its arguments first, so it means webs ∩ (interiors ∪ band) and the cavity confinement was silently lost.",
   "summary": "Trim radial webs to the intersection of two regions. webs.Intersect(cavity, band) is webs ∩ (cavity ∪ band), not webs ∩ cavity ∩ band: a true multi-intersect must be chained .Intersect(a).Intersect(b). The wrong form leaves spokes above and below the band and fins sticking out past the tube wall.",
   "expects_question": false,
   "align": "none",

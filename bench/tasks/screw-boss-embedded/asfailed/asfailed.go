@@ -5,10 +5,7 @@
 // Result: a bump standing up to 2.2 mm proud of the tube at mid length and
 // 4.5 mm proud at its ends, and no added material on the inside at all — the
 // screw bore is drilled through fresh air outside the wall rather than
-// through a thickened wall. "what are those bumps on the outsides of the
-// cylinders?... those should be embedded in the tubes", "sticking out in a
-// not nice way so they need to be inset further", "still popping out of the
-// cylinder in a not nice way" (mcweed U19, U43, U46).
+// through a thickened wall.
 package asfailed
 
 import (

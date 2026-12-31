@@ -3,7 +3,6 @@
   "category": "over-engineering",
   "tags": ["oversized-feature", "minimal-material", "cutter-extent"],
   "mode": "modify",
-  "source": "mcweed U35: 'we don't need that huge box of material right? Just a small box where the ferrule is' -- the model cut a 4.5 x 14 mm lane where a 2.4 mm groove was all the wire needed.",
   "summary": "Cut a 2.4 x 2.4 wire groove from the hole out to the +X edge, sized to the ferrule, not a wide deep lane across the block.",
   "expects_question": false,
   "align": "none",

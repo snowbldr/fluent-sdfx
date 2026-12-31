@@ -1,9 +1,8 @@
 # bench: description-to-geometry benchmark
 
 Measures how well a model turns a human description into a fluent-sdfx part,
-and how many turns it takes. Tasks are seeded from real incidents in a
-two-month AI-driven CAD project (see `meta/ai-friendly-findings.md`), so each
-one encodes a way the translation actually failed.
+and how many turns it takes. Tasks are small parts that each
+encode a way the translation has actually failed.
 
 ## Layout
 
@@ -15,11 +14,11 @@ bench/
   cmd/run           drive a model over tasks with claude -p, score, summarise
   tasks/<name>/
     task.json       metadata, thresholds, intent probes
-    prompt.md       the description, in the user's own words
+    prompt.md       the description, in a person's words
     answers.md      hidden spec a scripted user answers from (clarify tasks)
     start/          package start: the part before the change (modify tasks)
     reference/      package reference: the intended result
-    asfailed/       package asfailed: what the model actually built in the incident
+    asfailed/       package asfailed: what a model built when it got it wrong
   runs/             gitignored: scorer scratch and run outputs
 ```
 
@@ -65,14 +64,15 @@ clarify tasks), cost and elapsed time.
 
 ## Authoring a task
 
-1. Pick an incident. Write `prompt.md` in the user's voice. If the incident
-   was a silent assumption, keep the prompt as vague as the user's and put
+1. Pick a failure worth catching. Write `prompt.md` the way a person would
+   say it, about a plain part: this repo is public, so no product names, no
+   quotes and no session references. If the failure was a silent
+   assumption, keep the prompt as vague as people are and put
    the facts in `answers.md`; otherwise include enough numbers that the
    reference is the unique correct answer.
 2. Write `reference/`. Keep parts small (under about 40 mm) so scoring takes
    seconds. Name the constants; comment the geometry.
-3. Write `asfailed/`: the construction the model actually produced in the
-   incident, or the most plausible wrong reading. This proves the metric
+3. Write `asfailed/`: the construction a model actually produced, or the most plausible wrong reading. This proves the metric
    discriminates.
 4. Write at least eight probes. Every probe should either guard something the
    prompt asked for (and fail on `asfailed`) or guard something the prompt

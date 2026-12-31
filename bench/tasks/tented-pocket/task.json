@@ -3,7 +3,6 @@
   "category": "printability",
   "tags": ["tent", "overhang", "supportless", "interior-ceiling"],
   "mode": "modify",
-  "source": "mcweed U189-U192 (tent ceilings) and mined4 I-3: 'tented' pockets, a 45 degree tent/frustum ceiling so an interior prints support-free; the model's flat ceilings survived until the user looked at the slicer's overhang view.",
   "summary": "Cut a pocket into the -Y face with a 45 degree gable ceiling instead of a flat one, so it prints support-free on the -Z face.",
   "expects_question": false,
   "align": "none",

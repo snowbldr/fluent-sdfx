@@ -4,9 +4,6 @@
 // which is the surface the user was pointing at. The part still cannot be
 // printed without supports, and the catch has lost engagement height at its
 // tip into the bargain.
-//
-// Incident: mcweed U69 -- "I can't print this without supports. the tab
-// catches need to have a 45 degree chamfer on the bottom".
 package asfailed
 
 import (

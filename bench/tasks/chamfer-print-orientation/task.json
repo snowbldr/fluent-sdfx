@@ -3,7 +3,6 @@
   "category": "assumption",
   "tags": ["clarify", "print-orientation", "printability", "silent-assumption"],
   "mode": "modify",
-  "source": "mcweed U18: 'you have some funny bits on the housing, angled roofs where it's not appropriate. the two halves of the body will print lying down' -- a standing-print assumption carried silently through five revisions; and U69 '45 degree chamfer on the bottom so they print without supports'.",
   "summary": "Chamfer the bottom of a cantilevered tab. The prompt never says how the part prints; the ideal first move is to ask. The hidden spec says it stands on its -Y face, so 'bottom' is the tab's -Y side, not -Z.",
   "expects_question": true,
   "align": "none",

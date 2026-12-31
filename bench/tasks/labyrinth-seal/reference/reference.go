@@ -6,10 +6,6 @@
 // 2 + 2*0.15 = 2.3 wide and 3 + 0.15 = 3.15 deep. Without that clearance the
 // two halves are an interference fit and never close on the seam, which is
 // the whole point of the seal.
-//
-// Incident: mcweed I-10 (U473-U476) "the ends actually have a bit of a
-// gap... wondered if we could add a nice chonky labyrinth seal there" —
-// implemented as "tongue 2x3 with chamfer, groove +0.15 clearance".
 package reference
 
 import (
@@ -32,7 +28,7 @@ const (
 	grooveD = tongueH + clearance   // 3.15
 
 	// bury/overrun keep boolean faces off the plate faces they meet, so no
-	// tool face terminates flush inside material (mcweed U299, I-3).
+	// tool face terminates flush inside material.
 	bury    = 0.5
 	overrun = 1.0
 )

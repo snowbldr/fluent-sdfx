@@ -1,4 +1,4 @@
-// Package start: one of the housing tubes before the screw boss is added.
+// Package start: the tube before the screw boss is added.
 // A plain vertical tube, outer r 10, inner r 8, 30 tall, centred on the
 // origin.
 package start

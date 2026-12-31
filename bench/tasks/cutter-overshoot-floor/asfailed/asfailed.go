@@ -1,14 +1,8 @@
-// Package asfailed is the incident construction: the groove cutter was made
+// Package asfailed is the failed construction: the groove cutter was made
 // generously tall (twice the disc thickness) and CENTRED on the top face, on
 // the usual "make cutting tools longer than the body" reflex. Centred on
 // z = 4 a cutter 8 mm tall spans z = 0 .. 8, so every groove is punched
 // clean through the disc and the "floor" under it does not exist.
-//
-// Incident: mcweed heating-core tube — "What are these huge holes on the
-// bottom of the heating core tube?" The grooves had been punched through the
-// 1.25 mm floor. Overshoot is only safe in a direction where there is
-// nothing to protect; a cutter that has to leave a floor must be pinned to
-// that floor (BottomAt), not centred on the surface it enters.
 package asfailed
 
 import (

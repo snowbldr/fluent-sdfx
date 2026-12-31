@@ -4,15 +4,9 @@
 // whose root face is placed ON the hub radius only touches the hub on the
 // midplane (y = 0); at the slab edges (y = +/-1.5) the hub surface has
 // already fallen back to x = sqrt(8^2 - 1.5^2) = 7.858, so a wedge-shaped
-// notch is left open at the root corners. The fix used in the incident is to
+// notch is left open at the root corners. The fix is to
 // start the slab INSIDE the hub, past the chord it spans, so the whole root
 // face is buried in hub material and the weld is solid across the full face.
-//
-// Incident: mcweed I-12 / U304-U308 ("the gusset seems like it's still not
-// fully attached to the center pole. I see a little gap"). The model's
-// midplane section "proved" the weld was sound; the user zoomed the model's
-// own render and found the notch at the edges. The fix was
-// rootR = sqrt(hubR^2 - (ws/2)^2) - 0.35.
 package reference
 
 import (

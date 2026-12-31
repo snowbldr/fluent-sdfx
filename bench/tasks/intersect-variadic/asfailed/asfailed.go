@@ -1,14 +1,7 @@
-// Package asfailed is the incident construction: the model wrote the
+// Package asfailed is the failed construction: the model wrote the
 // variadic call webs.Intersect(cavity, band) expecting
 // webs ∩ cavity ∩ band. In fluent-sdfx the variadic arguments are UNIONED
 // first, so it actually means webs ∩ (cavity ∪ band).
-//
-// Incident: mcweed 2026-08-26 — "an agent used webs.Intersect(interiors,
-// band) expecting webs ∩ interiors ∩ band and silently lost the cavity
-// confinement". The damage here is the same two ways:
-//   - web material at r < 8 survives OUTSIDE the band (spokes at |z| > 5);
-//   - web material inside the band survives OUTSIDE the cavity, so fins
-//     stick out past the tube's outer wall at r = 12 .. 14.
 package asfailed
 
 import (

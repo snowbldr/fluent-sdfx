@@ -1,4 +1,4 @@
-// Package start is the collar before the cam groove is cut: a plain tube,
+// Package start is the tube before the groove is cut: a plain tube,
 // outer r 10, inner r 6, 20 tall, centred on the origin.
 package start
 

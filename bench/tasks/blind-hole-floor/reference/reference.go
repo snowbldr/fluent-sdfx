@@ -5,11 +5,6 @@
 // z = 7.5 - 5.5 = 2.0, leaving 2 mm of solid boss under it and the plate
 // below completely untouched. The cutter is padded ABOVE the boss top only;
 // its lower end is exactly the hole floor and must not be padded.
-//
-// Incident vocabulary: mcweed's recurring "blind hole / pocket with a floor"
-// vs "through hole". Cutters padded at both ends (the house style for
-// through features, see llms.txt "always make cutting tools longer than the
-// body") silently punch a blind hole straight through.
 package reference
 
 import (

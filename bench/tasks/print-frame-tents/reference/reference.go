@@ -14,12 +14,6 @@
 // Every ceiling face is then at 45 degrees in the print frame and the hole
 // prints support-free. The 8 mm square clear opening is untouched; the tent
 // sits on top of it.
-//
-// Incident: mined1 #7 (U18) -- "you have some funny bits on the housing,
-// angled roofs where it's not appropriate. the two halves of the body will
-// print lying down"; the model carried a standing-print assumption through
-// five revisions and gabled everything for the wrong frame. mined3: the
-// model/print/use frame mapping was "THE critical lesson of this session".
 package reference
 
 import (

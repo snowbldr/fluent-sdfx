@@ -14,11 +14,6 @@
 //   - the 5 mm radial hole still runs from outside the wall clean through
 //     the wall and the boss, so its inner end follows the boss's new inner
 //     face out to r = 8.
-//
-// Incident: mined1 #6/#18 (mcweed U15/U39) and the U6 18-item punch list -
-// the user sends several asks in one message and they are coupled; the
-// model has to notice that changing the datum (the bore) moves everything
-// dimensioned from it.
 package reference
 
 import (

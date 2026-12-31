@@ -3,7 +3,6 @@
   "category": "vocabulary",
   "tags": ["shape-word", "printability", "corbel", "clarify"],
   "mode": "modify",
-  "source": "mcweed I-12 U290-U313: 'I meant like a solid corner gusset when I said triangular.' The model had given the spokes a gabled cross-section instead. Six user corrections over ~24h for one small PLA part.",
   "summary": "'Triangular' on a cantilevered spoke means a 45 degree corner gusset under it, not a triangular spoke section. Ideal first move is to ask which one; the hidden spec says corbel.",
   "expects_question": true,
   "align": "none",

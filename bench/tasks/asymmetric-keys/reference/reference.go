@@ -11,11 +11,6 @@
 // the square nub lands over the round pocket, which cannot accept it, so the
 // wrong orientation simply does not close. The shape difference is also
 // visible across the room, which is what the user asked for.
-//
-// Incident: mcweed U482 ("the keys are on the wrong side ... the key needs to
-// be asymmetric, visually hard to tell which way is which"). The vocabulary
-// table from that mining run: "'asymmetric' key -> must only assemble one
-// way -> round vs square".
 package reference
 
 import (

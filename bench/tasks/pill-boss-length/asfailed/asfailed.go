@@ -1,6 +1,6 @@
-// Package asfailed is what the model actually built in the source incident:
+// Package asfailed is what the model actually built at first:
 // it read "too long" as the Z height and reduced the boss HEIGHT, leaving
-// the tangential length untouched (mcweed U209-U215, two wasted prints).
+// the tangential length untouched.
 // A flat ring with three stadium-section ("pill") bosses standing on its
 // top face, each boss tangent to the ring (long axis along the ring's
 // circumference, short axis radial).

@@ -3,8 +3,7 @@
 // rectangular section cantilevered off the hub wall.
 //
 // Printed hub-axis-vertical, every spoke is a 10 mm unsupported cantilever
-// with a flat underside at z = 10 — the defect the user is complaining about
-// (mcweed I-12, U290).
+// with a flat underside at z = 10, the defect to fix.
 package start
 
 import (
@@ -26,7 +25,7 @@ const (
 // spokeLen runs from the hub AXIS, not from the hub surface, so the box is
 // buried in the hub and welds to the curved wall with no edge gap. A flat
 // slab root face stopped at x = hubR only touches the cylinder on the mid
-// plane and floats proud at the corners (mcweed I-12, U304-U308).
+// plane and floats proud at the corners.
 const spokeLen = hubR + spokeOut
 
 func Build() *solid.Solid {

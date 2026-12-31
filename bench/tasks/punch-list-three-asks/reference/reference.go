@@ -7,10 +7,6 @@
 //  2. A 3 mm diameter hole straight through, vertical, on the block centre.
 //  3. A 10 (X) x 4 (Z) slot, 1 mm deep, in the FRONT face - the low-Y face
 //     at y = -10 - centred on that face, long axis along X.
-//
-// Incident: mcweed U25 ("seems you also missed the feedback about the ribs
-// in the socket") and the U6 18-item punch list. Long multi-item messages
-// lose items; the last item in the list is the one that goes missing.
 package reference
 
 import (

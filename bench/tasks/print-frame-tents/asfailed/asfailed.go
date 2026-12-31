@@ -11,11 +11,6 @@
 // version leaves flat -- an 8 x 5 mm horizontal overhang inside a hole you
 // cannot reach -- while the gable it did cut is a sideways notch in the
 // wall that spans nothing.
-//
-// Incident: mined1 #7 (U18) -- "you have some funny bits on the housing,
-// angled roofs where it's not appropriate. the two halves of the body will
-// print lying down". The model: "an assumption I carried through five
-// revisions without asking".
 package asfailed
 
 import (

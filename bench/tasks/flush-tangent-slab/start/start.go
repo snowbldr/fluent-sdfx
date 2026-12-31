@@ -1,5 +1,5 @@
-// Package start: the two housing tubes before the connecting section is
-// added. A big battery tube and a smaller airway tube, side by side, with
+// Package start: the two tubes before the connecting section is
+// added. A big tube and a smaller tube, side by side, with
 // nothing between them.
 package start
 

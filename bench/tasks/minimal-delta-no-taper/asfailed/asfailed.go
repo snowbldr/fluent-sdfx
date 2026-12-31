@@ -2,8 +2,6 @@
 // "improved" the part on its own -- a 1 mm 45 degree taper at the top of
 // the boss and a fillet where the boss meets the plate. Neither was
 // asked for; the prompt explicitly said "just that, nothing else".
-//
-// Incident: mcweed U222-U223, "no taper ffs".
 package asfailed
 
 import (

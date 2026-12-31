@@ -34,7 +34,7 @@ type Spec struct {
 	Category string   `json:"category"` // vocabulary, assumption, orientation, anchor, api-trap, printability, verification, over-engineering, multi-ask
 	Tags     []string `json:"tags"`
 	Mode     string   `json:"mode"`   // build | modify | clarify
-	Source   string   `json:"source"` // incident pointer, e.g. "mcweed U209-U225 (gang-boss length)"
+	Source   string   `json:"source"` // optional: where the task came from; keep names and quotes out, this repo is public
 	Summary  string   `json:"summary"`
 
 	// ExpectsQuestion marks a task whose ideal first response is a

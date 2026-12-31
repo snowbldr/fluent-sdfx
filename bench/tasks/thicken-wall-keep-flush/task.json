@@ -3,7 +3,6 @@
   "category": "multi-ask",
   "tags": ["coupled-asks", "datum-moved", "boss", "bore", "one-message"],
   "mode": "modify",
-  "source": "mined1 #1/#18 (mcweed U6's 18-item punch list, U39's three-asks-in-one-turn) and U25 'seems you also missed the feedback about the ribs in the socket'; mined3 section 5: the user leaves the knock-on consequences of a change implicit and expects the model to flag them.",
   "summary": "Three asks in one message that are coupled through the bore: thickening the wall inward moves the bore, so the flush boss and its 6 mm depth move with it. Doing the three edits independently leaves the boss buried in the new wall.",
   "expects_question": false,
   "align": "none",

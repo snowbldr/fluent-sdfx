@@ -2,10 +2,6 @@
 // and silently DROPPED item 3, the slot in the front face. The chamfer and
 // the hole are exactly right, so everything the model reported on checks out
 // - the failure is an omission, not an error.
-//
-// Incident: mcweed U25, "seems you also missed the feedback about the ribs in
-// the socket"; U6's 18-item punch list, where single-clause items went
-// missing. Long multi-item corrections lose items, usually the last one.
 package asfailed
 
 import (

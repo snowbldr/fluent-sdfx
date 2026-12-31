@@ -104,7 +104,7 @@ same coordinates. Three kinds.
 
 Phase 2 lands before Phase 3 starts, not alongside it. A step that stores
 `at: [0, -8, 14]` breaks silently when an earlier dimension changes, and
-an agent changes earlier dimensions all the time (thingbuildr's ask,
+an agent changes earlier dimensions all the time (asked for,
 2026-11-03). So surface anchors (2.2) and user anchors (2.4) are built
 first as Go API, tested by the 2.5 scenario in Go, and the runtime's
 first schema files already use them. Only the storing of user anchors in
@@ -407,15 +407,13 @@ The owner accepted the suggestions on all four open questions.
 4. The sparse grid (Phase 6) starts when a real piece needs detail beyond
    a 256-cell dense grid, not before.
 
-Added 2026-11-03, from thingbuildr (an AI-forward studio built on this
-runtime: a chat per panel, an MCP generated from the palette, the agent's
-questions as forms; its `docs/plan/ai-cad.md`). The owner agreed both.
+Added 2026-11-03, from an application built on this runtime. The owner agreed both.
 
 5. Every step carries provenance, `by` and an opaque `from` (3.1, 3.3,
    3.4, 3.7).
 6. Surface and user anchors are built before the runtime (Phase 2 intro,
    2.4, order). Branching is not an ask: the history stays a line, and
-   thingbuildr branches the file in git.
+   an application branches the file in git.
 
 ## First UI test loop (built 2026-10-29)
 
@@ -432,7 +430,7 @@ three base forms, and it is where the Phase 3 runtime will plug in.
 
 ## Built (2026-11-03): Phase 2 surface and user anchors, Phase 3 runtime
 
-Unparked the same day because thingbuildr was blocked on it. What landed,
+Unparked the same day because an application was blocked on it. What landed,
 and where it differs from the sections above:
 
 - `anchor/` (2.2): `Ray`, `Toward`, `Nearest`, `Point{Pos, Normal}`,
@@ -503,7 +501,7 @@ and where it differs from the sections above:
 
 Where to pick it up:
 
-1. thingbuildr builds its history panel and MCP on `history.Palette`,
+1. An application builds its history panel and MCP on `history.Palette`,
    the edit operations and `StepResult` JSON.
 2. Phase 4 materials.
 3. UI controls: the drag gesture and the edit form are first drafts. A

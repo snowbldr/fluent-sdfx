@@ -3,7 +3,6 @@
   "category": "orientation",
   "tags": ["polarised-keys", "one-way-assembly", "handedness"],
   "mode": "modify",
-  "source": "mcweed U482 ('the keys are on the wrong side of the left mold negative ... the key needs to be asymmetric, visually hard to tell which way is which'); mined4 vocabulary table: 'asymmetric key -> must only assemble one way -> round vs square'.",
   "summary": "Registration nubs and pockets that POLARISE the two halves: one round pair and one square pair, so a 180 degree rotated assembly cannot close. Two identical round pairs register but do not polarise.",
   "expects_question": false,
   "align": "none",

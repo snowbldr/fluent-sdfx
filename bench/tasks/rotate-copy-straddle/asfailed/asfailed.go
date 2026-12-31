@@ -1,10 +1,6 @@
-// Package asfailed is the incident construction, in the form that still
+// Package asfailed is the failed construction, in the form that still
 // bites today: rotate the single port to its start angle FIRST, then ask for
 // the rotational copies at that same angle.
-//
-// Incident: mcweed airway port profile — "rotating to -150 degrees BEFORE
-// RotateCopy(3) put the cap circles across the -180 degree period boundary,
-// dropping a chunk of each port."
 //
 // RotateCopyAtZ documents that the source is assumed to sit already in the
 // canonical sector (centred on 0 degrees); it folds there and rotates the

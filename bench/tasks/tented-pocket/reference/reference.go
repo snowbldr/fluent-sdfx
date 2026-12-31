@@ -5,10 +5,6 @@
 // both side walls, from z=12 at x=+-5 to a ridge 5 mm higher at x=0.
 // Every ceiling face is then at 45 degrees, so the pocket prints
 // support-free on the block's -Z face.
-//
-// Incident: mcweed U189-U192 and mined4 I-3 -- "tented" pockets, a 45
-// degree tent/frustum ceiling for a supportless interior; the fix always
-// came from the user's slicer overhang view, never from the model.
 package reference
 
 import (

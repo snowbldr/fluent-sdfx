@@ -1,4 +1,4 @@
-// Package asfailed is the incident construction: the clearance was measured
+// Package asfailed is the failed construction: the clearance was measured
 // to the hole's CENTRE instead of to the hole's edge, so the bolt circle
 // came out at bossOuterR + gap = 16.0 rather than 18.2.
 //
@@ -8,11 +8,6 @@
 // -0.2 mm, and there is no land left for the boss to stand on. The user's
 // rule named a face and an edge ("from the hole's edge to the boss's outer
 // face"); reading it as a centre distance loses exactly one hole radius.
-//
-// Incident: mcweed U66 "on the bowl mold board, the holes are a bit too big
-// and are overlapping, also two sections don't have holes" - the hole
-// pattern was placed by its centres without checking the hole's edge against
-// the feature it had to clear.
 package asfailed
 
 import (

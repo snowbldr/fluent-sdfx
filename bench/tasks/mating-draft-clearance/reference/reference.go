@@ -17,11 +17,6 @@
 // which at 6 deg and 0.2 mm of clearance is 1.913 mm, nearly ten times the
 // clearance itself. The floor of the pocket must clear the nose by 0.5 mm
 // at THAT pose, so the pocket is 12 + 1.913 + 0.5 = 14.413 deep, not 12.5.
-//
-// Incident: mcweed I-7 (U533-U541), the pin shoulder that jammed the
-// fingers: a fit checked at its nominal pose and never at the pose the
-// parts actually reach. "Motion-interference is only caught by sweeping
-// the actual motion; static fit checks miss it."
 package reference
 
 import (

@@ -3,7 +3,6 @@
   "category": "vocabulary",
   "tags": ["size-word-axis", "non-box-feature", "minimal-delta"],
   "mode": "modify",
-  "source": "mcweed U209-U225 (gang-boss fit saga): 'long' on an arc-oriented pill boss meant along the arc; model shortened Z. Five revisions, two wasted prints.",
   "summary": "Shorten a tangentially oriented stadium boss along its LONG axis, not its height, and change nothing else.",
   "expects_question": false,
   "align": "none",

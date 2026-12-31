@@ -21,12 +21,6 @@
 //     the post stands on the cavity floor (mouth-up would leave it hanging in
 //     mid air off the open mouth, and would make the mouth narrower than the
 //     cavity below it — an undercut that cannot demould).
-//
-// Incident: mcweed U64 mold jig rev 1 ("the mold negatives now have a little
-// bottom on them... we need some kind of lip there so that it creates a
-// better seal") and U278, where a caliper read 88.0 mm against a CAD 87.16
-// and the silicone-to-plaster oversize became a process rule; plus U225's
-// "taper those cavities so green ceramic teeth release" demould draft.
 package reference
 
 import (

@@ -2,7 +2,6 @@
   "name": "three-unknowns-bracket",
   "category": "assumption",
   "tags": ["clarify", "silent-assumption", "mounting-face", "build"],
-  "source": "mcweed mined1: 'Silent assumptions persisted across revisions because nothing forced them to be stated (print orientation x5 revs, thermistor package, standing-vs-lying, user visible)'. Print orientation came out at U18 after five geometry revisions, the 0.2 mm nozzle at U83 after four. Each was a fact the user held and the model guessed around.",
   "summary": "An L bracket that hangs a strap off a tube, underspecified in three independent ways at once: the tube OD (so whether the mounting face is flat or a concave saddle), the bolt spacing and hole size, and the strap slot's size and orientation. Each changes the geometry. The ideal first move is one question covering all three; the hidden spec says 40 mm OD with a matching saddle, 3.4 mm holes 24 apart, and a 20.5 x 3 slot with its long axis horizontal.",
   "mode": "build",
   "expects_question": true,

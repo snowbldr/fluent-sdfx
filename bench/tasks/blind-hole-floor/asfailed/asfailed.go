@@ -3,9 +3,8 @@
 // 2 mm floor is gone and the hole carries on through the 3 mm base plate,
 // so the "closed end" the user asked for is open at both ends.
 //
-// This is the mcweed "grooves punched through the 1.25 floor" class of bug
-// (U23: "My bug - grooves punched through the 1.25 floor"): a cutter sized
-// for clean booleans rather than for the feature's actual depth.
+// The cutter was sized for clean booleans rather than for the feature's
+// actual depth.
 package asfailed
 
 import (

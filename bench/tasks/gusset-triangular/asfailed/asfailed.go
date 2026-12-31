@@ -7,9 +7,6 @@
 // cantilever at z = spokeZ0 with nothing under it, so it still needs
 // supports — the whole point of the request. And it destroys the spoke's
 // square top corners, which the user never asked to change.
-//
-// Incident: mcweed I-12, U290 "The key is not printable as is. I meant like
-// a solid corner gusset when I said triangular." Six user corrections.
 package asfailed
 
 import (

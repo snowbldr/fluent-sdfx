@@ -2,7 +2,7 @@
 //
 //   - reference vs reference must pass (IoU 1, all probes pass);
 //   - reference vs asfailed (the construction the model actually produced
-//     in the source incident) must FAIL, proving the metric discriminates.
+//     when it got it wrong) must FAIL, proving the metric discriminates.
 //
 //	go run ./bench/cmd/selfcheck            # all tasks
 //	go run ./bench/cmd/selfcheck pill-boss  # tasks whose name contains the arg

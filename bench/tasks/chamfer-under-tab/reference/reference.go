@@ -5,10 +5,6 @@
 // at 45 degrees and prints without supports on the block's -Z face. The
 // catches themselves are untouched -- same 3 x 4 x 2 envelope, sharp top
 // edge, full height at the tip.
-//
-// Incident: mcweed U69 -- "I can't print this without supports. the tab
-// catches need to have a 45 degree chamfer on the bottom"; and mined4 I-5
-// U523, "cuff under shoulder has no chamfer -> unprintable".
 package reference
 
 import (

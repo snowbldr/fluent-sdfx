@@ -18,7 +18,7 @@
 //
 // Render it and it looks right: a drafted plug, a drafted pocket, clearance
 // all round, air under the nose. Drop the plug in at the nominal pose and
-// every static check passes. This is mcweed I-7 (U533-U541) again -- a fit
+// every static check passes. The fit was
 // verified at the pose it starts in, not the pose it reaches.
 package asfailed
 

@@ -21,11 +21,6 @@
 // the radius is committed to. It does, with room to spare, so the derived
 // radius stands. Six holes on an 18.2 circle are 18.2 apart centre to
 // centre against a 4.4 diameter, so they cannot overlap either.
-//
-// Incident: mcweed U66 "on the bowl mold board, the holes are a bit too big
-// and are overlapping, also two sections don't have holes" - hole patterns
-// laid out without checking the hole against its neighbours or against the
-// feature it had to clear.
 package reference
 
 import (

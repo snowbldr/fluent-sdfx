@@ -3,7 +3,6 @@
   "category": "orientation",
   "tags": ["handedness", "helix", "mirror-invisible-to-bbox"],
   "mode": "build",
-  "source": "mcweed helical airway ribs: handedness is invisible to every check short of looking at the part - bbox, height, volume and turn count are identical for a left-hand and a right-hand helix.",
   "summary": "Single-start right-hand helical rib on an 8 mm core, 12 mm pitch, 2 turns. shape.SweepHelix is RIGHT-handed as built (probed, not assumed): angle advances counter-clockwise seen from +Z as z rises, and the swept solid is centred on z = 0. The asfailed mirrors it (MirrorXZ) into a left-hand rib, which is bbox-identical and only shows up in probes along the rib path.",
   "expects_question": false,
   "align": "center",

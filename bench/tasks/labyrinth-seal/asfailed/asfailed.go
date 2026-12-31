@@ -6,9 +6,6 @@
 // are a perfect match. Physically the halves cannot close — a zero-clearance
 // tongue is an interference fit on a printed part, so the seam it is meant
 // to seal is held open by the seal itself.
-//
-// Incident: mcweed I-10, where the working seal was specified as "groove
-// +0.15 clearance".
 package asfailed
 
 import (

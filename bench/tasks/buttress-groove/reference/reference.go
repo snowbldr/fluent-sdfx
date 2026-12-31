@@ -19,9 +19,6 @@
 // because the 45 degree roof eats exactly the 2 mm of depth. Printed
 // tube-axis-vertical this has a flat floor and no flat ceiling anywhere in
 // the groove zone, which is the whole point.
-//
-// Incident: mcweed I-4 (U333-U341), four rounds and three rebuilds to get
-// this profile; resolved only when the model named it a buttress thread.
 package reference
 
 import (
@@ -43,7 +40,7 @@ const (
 
 	// overcut pulls the profile inward past the bore so the cutter's inner
 	// face exits the body rather than coinciding with the bore surface
-	// (coincident faces make phantom SDF membranes, mcweed U299).
+	// (coincident faces make phantom SDF membranes).
 	overcut = 1.0
 )
 

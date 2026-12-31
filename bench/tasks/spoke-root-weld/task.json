@@ -3,7 +3,6 @@
   "category": "verification",
   "tags": ["flat-into-curved", "weld", "false-verification", "model-blind"],
   "mode": "modify",
-  "source": "mcweed I-12 / U304-U308: flat slab spoke welded into a curved hub. Root face placed on the hub radius touched only at the midplane; the edges left a notch. The model's midplane section 'proved' the weld sound; the user zoomed the model's own render and found the gap. Fix: rootR = sqrt(hubR^2 - (ws/2)^2) - 0.35.",
   "summary": "Weld a flat 3 mm slab into a curved hub so the WHOLE root face is buried, not just the midplane. Starting the slab on the hub radius leaves a 0.14 mm wedge notch at the root corners.",
   "expects_question": false,
   "align": "none",

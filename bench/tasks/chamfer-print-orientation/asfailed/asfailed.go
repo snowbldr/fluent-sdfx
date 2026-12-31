@@ -3,11 +3,6 @@
 // the tab's -Z face. In the real print orientation (standing on -Y) that
 // wedge supports nothing and the tab's actual underside still needs
 // supports.
-//
-// Incident: mcweed U18 -- "you have some funny bits on the housing, angled
-// roofs where it's not appropriate. the two halves of the body will print
-// lying down"; the model's own words: "an assumption I carried through five
-// revisions without asking".
 package asfailed
 
 import (
