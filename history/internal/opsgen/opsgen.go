@@ -45,6 +45,9 @@ var skip = map[string]string{
 	"solid.Solid.Benchmark": "prints to stdout",
 	"solid.SetMinCells":     "global state",
 	"solid.Solid.Voxel":     "progress channel",
+	"sculpt.Grid.Save":      "writes a file",
+	"sculpt.Grid.Encode":    "writes to a stream",
+	"sculpt.DecodeGrid":     "reads a stream",
 }
 
 type op struct {

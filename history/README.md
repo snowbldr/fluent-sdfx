@@ -64,8 +64,9 @@ smooth), `kitchen.yaml` (every way of writing args).
   or a variadic parameter.
 - `$name`: a param.
 - `body`: another step's value. `head.Top`: a member of it, a method with
-  no arguments or a field (`head.Top`, `NoseTip.Normal`). A body anchor
-  goes where a point is wanted as its point.
+  no arguments or a field (`head.Top`, `NoseTip.Normal`), or a feature its
+  constructor knows (`boss.Axis`, below). A body anchor goes where a point
+  is wanted as its point.
 - `{op: solid.RoundMin, args: {k: 3}}`: an inline call, for blends and
   other values that are not steps.
 - `{anchor: {...}}`: an inline anchor; its surface defaults to the step's
@@ -100,6 +101,98 @@ using the step where a point is wanted gives `Pos`. A ray that misses is
 the anchor step's error, and the steps that use it are blocked. The same
 finding is available in Go as package `anchor`.
 
+## Feature anchors
+
+The geometry a step's constructor knows, by name: `boss.Axis`,
+`plate.TopFace`, `circle.Hole3`, `ring.Ring`. A box anchor (`plate.Top`) is
+a point on the box round whatever the solid has become; a feature is the
+face or the axis itself, and it turns and moves with the solid.
+
+```yaml
+- name: boss
+  op: solid.Cylinder
+  args: {height: $h, radius: 5, round: 0}
+  then:
+    - {op: RotateY, args: [30]}
+    - {op: Translate, args: [plate.TopFace]}
+- name: bore                 # down the boss's own axis, whatever h and the angle are
+  op: solid.Cylinder
+  args: {height: 40, radius: 1.5, round: 0}
+  then:
+    - {op: RotateToVector, args: {from: [0, 0, 1], to: boss.Axis}}
+    - {op: Translate, args: [boss.TopFace]}
+```
+
+What a feature gives depends on where it is written:
+
+- where a point is wanted, its position;
+- where a direction is wanted (a parameter named `axis`, `dir`,
+  `direction`, `directions`, `normal` or `up`, a ray's `dir`,
+  `RotateToVector`'s `from` and `to`, `Orient`'s `base`), its direction: an
+  axis's line, a face's outward normal, a ring's axis. A plain point
+  (`CenterPoint`) has none, and that is an error;
+- where a body anchor is wanted, the solid held at that point:
+  `{op: On, on: pin.BottomFace, args: [plate.TopFace]}`;
+- `.Pos`, `.Dir` and, for a ring, `.Radius` give one of them outright:
+  `radius: ring.Ring.Radius`.
+
+A member the solid already has (`head.Top`, `head.Center`) always wins, and
+no feature has such a name.
+
+Features follow the solid through:
+
+- every translate, rotate, mirror and scale, `Transform`, `Center`,
+  `ZeroZ`, `CenterAt`, `TopAt` and the like, in `then`, in later steps and
+  through a step's `mirror`. Names stay with the material: turn a box over
+  and `TopFace` faces down. Under an uneven scale a face's normal stays
+  square to the face; a ring that turns into an ellipse is lost, the other
+  features are not;
+- placements: `OnTopOf`, `On`, `Above`, `Inside`, `At` and their relatives,
+  with `Solid` after them. The solid placed is the one the method is called
+  on. The `Attach` family moves its argument instead, and loses features;
+- a step that is off, which passes its input's features on.
+
+Everything else loses them: booleans, blends, copies, `Shell`, `Offset`,
+`Grow`, sculpting and grids. The error names the call that lost them and
+says what to use: a body anchor, a surface anchor (a ray finds the face
+again on any solid), or the feature on an earlier step that still has it.
+
+`Axis` is the line a part is built round, `CenterPoint` the middle of the
+part as constructed, and a face the centre of the plane the part ends in on
+that side, even where a hole opens there. For an extruded profile that
+centre is the profile's origin.
+
+| Constructors | Features |
+|---|---|
+| `solid.Box`, `obj.Panel3D`, `obj.EuroRackPanel3D`, `obj.GridfinityBase`, `obj.GridfinityBody` | `CenterPoint`, `TopFace`, `BottomFace`, `LeftFace`, `RightFace`, `FrontFace`, `BackFace` (of a panel, the plate's) |
+| `obj.PipeConnector3D`, `obj.StdPipeConnector3D` | `CenterPoint`, and the mouth of each arm there is: `TopFace`, `BottomFace`, `LeftFace`, `RightFace`, `FrontFace`, `BackFace` |
+| `solid.PyramidFrustum`, `obj.TruncRectPyramid3D` | `Axis`, `CenterPoint`, `TopFace`, `BottomFace`, and the slopes at half height: `LeftFace`, `RightFace`, `FrontFace`, `BackFace` |
+| `obj.DroneMotorArmSocket` | `Axis` (the arm's), `CenterPoint`, `TopFace`, `BottomFace`, `LeftFace`, `RightFace`, `FrontFace`, `BackFace` |
+| `solid.Cylinder`, `solid.Extrude`, `solid.ExtrudeRounded`, `solid.TwistExtrude`, `solid.ScaleExtrude`, `solid.ScaleTwistExtrude`, `solid.Loft`, `solid.Screw`, `Through` | `Axis`, `CenterPoint`, `TopFace`, `BottomFace` |
+| `obj.ThreadedCylinder`, `obj.ChamferedHole3D`, `obj.CounterSunkHole3D`, `obj.KeyedHole3D`, `obj.PanelHole3D`, `obj.CircleGrille3D`, `obj.DrainCover`, `obj.Keyway3D`, `obj.Knurl3D`, `obj.KnurledHead3D`, `obj.Pipe3D`, `obj.StdPipe3D`, `obj.Standoff3D`, `obj.Washer3D` | `Axis`, `CenterPoint`, `TopFace`, `BottomFace` |
+| `solid.Cone` | `Axis`, `CenterPoint`, `TopFace`, `BottomFace`, and `Tip` instead of the face where a radius is 0 |
+| `solid.Capsule` | `Axis`, `CenterPoint`, `TopEnd`, `BottomEnd` |
+| `solid.Sphere` | `CenterPoint` |
+| `solid.Torus` | `Axis`, `CenterPoint`, `Ring` (the circle down the middle of the tube) |
+| `solid.Revolve`, `solid.RevolveAngle` | `Axis` |
+| `solid.SweepHelix` | `Axis`, `CenterPoint` |
+| `obj.Bolt`, `obj.CounterBoredHole3D` | `Axis`, `CenterPoint`, `TopFace`, `BottomFace`, `Seat` (under the head; the shoulder in the bore) |
+| `obj.Nut`, `obj.Hex3D`, `obj.HexHead3D` | `Axis`, `CenterPoint`, `TopFace`, `BottomFace`, `Flat1`, `Flat2`, `Flat3`, `Flat4`, `Flat5`, `Flat6` (not on a knurled nut) |
+| `obj.BoltCircle3D` | `Axis`, `CenterPoint`, `Ring` (through the hole centres), `HoleN`: `Hole1` on +X and on counter clockwise |
+| `obj.Display` | `PostN` for the supports; `Axis`, `CenterPoint`, `HoleN` for the cutouts |
+| `obj.Servo3D` | `Axis` and `ShaftEnd` of the shaft, `TopFace`, `BottomFace`, `HoleN` |
+| `obj.Angle3D` | `Axis`, `CenterPoint`, `TopFace`, `BottomFace` on the outer corner, `FrontFace`, `LeftFace` |
+| `obj.Spring3D` | `Axis` (it works along X), `CenterPoint`, `TopFace`, `BottomFace`, `LeftFace`, `RightFace` |
+| `obj.DroneMotorArm` | `Axis` (the motor's), `CenterPoint`, `TopFace`, `BottomFace`, `ArmEnd` |
+| `obj.Arrow3D`, `obj.DirectedArrow3D` | `Axis`, `CenterPoint`, `HeadEnd`, `TailEnd` |
+| `obj.Axes3D` | `CenterPoint`, `XAxis`, `YAxis`, `ZAxis` |
+
+The methods on a shape (`Extrude`, `Revolve`, `LoftTo` and the rest) give
+what their functions give, and `Solid` on a box (`body.Bounds`) what
+`solid.Box` gives. A gyroid, a mesh, `solid.New`, `solid.Wrap` and
+registered functions have none. The same sets are in Go as package
+`anchor/feature`, which the Go export calls.
+
 ## Statuses
 
 `Runtime.Eval` never fails as a whole. Each `StepResult` has `status`:
@@ -120,13 +213,14 @@ figure blocks the blend and everything after it, and the head still shows.
 
 | Call | What it does |
 |---|---|
-| `Load`, `Parse`, `(*History).Save`, `Marshal` | Read and write; unknown keys are an error; the header comment survives. |
+| `Load`, `Parse`, `(*History).Save`, `Marshal` | Read and write; unknown keys are an error; comments are kept. |
 | `Insert`, `Set`, `Remove`, `Move`, `SetOff`, `Index`, `Clone` | Edits; one that would leave the history invalid changes nothing. |
-| `NewRuntime(Options)`, `(*Runtime).Eval` | Evaluate with a cache. `Options.BakeEvery` samples the form onto a grid after that many pulls in a chain. Two runtimes are two caches (preview and final). |
+| `NewRuntime(Options)`, `(*Runtime).Eval` | Evaluate with a cache. `Options.BakeEvery` samples the form onto a grid after that many pulls in a chain; `Options.CacheDir` keeps grids between runs. Two runtimes are two caches (preview and final). |
+| `(*Runtime).Preview`, `CacheStats` | Evaluate without writing to the cache directory; what the cache directory did. |
 | `Result.Steps`, `Bodies`, `Solid`, `SolidOf`, `Value`, `Err` | Outcomes and geometry. A `StepResult` marshals to JSON for an agent. |
 | `Result.Pick(from, dir)` | The nearest body hit by a ray, against the field, not a mesh. |
-| `Result.Anchors()` | Every anchor a new step could use: anchor steps with normals, and the box anchors of every named solid. |
-| `Palette()` | Every op with its doc, parameters, types and a widget hint (point, offset, direction, size, length, angle, count, blend, step, struct). |
+| `Result.Anchors()` | Every anchor a new step could use: anchor steps with normals, and for every named solid its box anchors and its features, with `feature` (point, face, axis or ring), `dir` and `radius`. |
+| `Palette()` | Every op with its doc, parameters, types, the features its result can have and a widget hint (point, offset, direction, size, length, angle, count, blend, step, struct). |
 | `Register(name, fn, doc, params...)` | Make a Go function an op. |
 | `ExportGo(h, ExportOptions)` | The Go program that builds the same part; provenance is a comment above its step. |
 
@@ -144,10 +238,75 @@ pulls is sampled onto a grid (not redistanced, so the field keeps its
 values) and later steps read the grid. The surface moves by a fraction of
 a cell; the Go export has no bakes.
 
+## Grids on disk
+
+`Options.CacheDir` names a directory where bakes and the results of grid
+steps (`sculpt.Sample`, `Fill`, `Keep`, `Smooth`, `Redistance`) are kept,
+so a later run loads them instead of computing them. It is off unless set.
+`tools/sculptui` sets it to `fluent-sdfx/sculptui` in the user's cache
+directory (`-cache` changes that, `-cache ""` turns it off).
+
+```go
+rt := history.NewRuntime(history.Options{BakeEvery: 8, CacheDir: dir})
+res := rt.Eval(h)          // StepResult.FromDisk says which grids were loaded
+st := rt.CacheStats()      // loads, saves, files removed, errors and the last one
+```
+
+- A file is used only when its key matches in full: the format version,
+  the step's cache key (its definition, its inputs, its params), the bake
+  settings, and a hash of the running executable. The executable holds this
+  library, sdfx and every registered function, so any change to the code
+  makes new keys and an old grid is never met again. If the program file
+  cannot be read, or was rebuilt while the program runs, the cache turns
+  itself off and `CacheStats` says so.
+- Files are written whole, by renaming a finished temporary file, so
+  processes can share a directory. Each carries SHA-256 checksums. A file
+  that is cut short, damaged, or under the wrong name is counted as an
+  error, its grid is computed, and a good file replaces it. No problem with
+  the directory fails an evaluation.
+- `Options.CacheBytes` is what the directory may hold, 1 GiB unless set
+  (a bake at 128 cells is about 10 MB). After each save the files unused
+  for longest are removed until it fits; that is also how the grids of old
+  versions go. Only the cache's own files are ever touched, and the
+  directory can be deleted at any time.
+- `(*Runtime).Preview` evaluates like `Eval`, and reads the directory, but
+  writes nothing to it: for a drag, where every mouse move is a new form.
+- As with the cache in memory, a registered function must depend on
+  nothing but its arguments. One that reads a file will not notice, across
+  runs either, that the file changed.
+
+A single grid can be saved in Go with `(*sculpt.Grid).Save` and read back
+bit for bit with `sculpt.LoadGrid`.
+
+## Comments
+
+`Load` then `Save` keeps every `#` comment: above a step or key, at the end
+of a line, inside args, anchors and params, and at the end of the file. A
+comment belongs to a step, key or list item and lives as that does.
+
+- `Insert`, `Remove`, `Move`, `SetOff`, `Clone`: the comments of a step,
+  those above it included, move, stay, are copied and go with it.
+- `Set`: the comments of the step it replaces stay, on the step and on the
+  keys it still has. So an edit that came through JSON, as in sculptui,
+  loses none but those on what it removed.
+- In a list, a comment follows the value it was on, or its place when the
+  list is as long as before.
+- Whose is it? At the end of a line, the last thing that starts on that
+  line and is not closed yet: in `args: {radius: 12} # big` it is `args`. On
+  its own line, the next step or key; indented deeper than the next one,
+  the end of the block it is in; at the left edge after everything, the end
+  of the file.
+- The block at the very top is `History.Header`. A blank line ends it.
+
+They are no part of the data: cache keys, results and JSON do not have
+them. A save still writes the file in its own layout (params sorted, small
+maps on one line), and then a comment may move a little: a list or map
+with a comment inside gets a line per entry, a comment behind a step written
+as `- {op: ...}` goes above it, as does one on a key that is not written
+back (`off: false`), and blank lines are kept only between comments.
+
 ## Not yet
 
-- Feature anchors (`boss.Axis`, `plate.TopFace` from the constructor that
-  made them, plan 2.3). Box anchors and surface anchors cover the cases so
-  far.
-- Grid caches on disk (plan 1.3); bakes live in memory.
-- Comments inside the file other than the header are not kept on save.
+- Materials and colours on steps (plan, Phase 4).
+- Bakes in the Go export: it writes the exact calls, so a long sculpt
+  chain runs as slowly there as it does unbaked.

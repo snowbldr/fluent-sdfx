@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"path"
 	"reflect"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -57,14 +58,19 @@ func ExportGo(h *History, o ExportOptions) ([]byte, error) {
 		x.vars[i] = x.ident(base)
 	}
 
-	var body strings.Builder
+	code := make([]string, len(h.Steps))
+	x.feats, x.featVars, x.featLines = make([]*xfeats, len(h.Steps)), make([]string, len(h.Steps)), make([]string, len(h.Steps))
 	for i := range h.Steps {
 		x.i = i
-		code, err := x.step(i)
-		if err != nil {
+		var err error
+		if code[i], err = x.step(i); err != nil {
 			return nil, fmt.Errorf("export: %s: %w", x.label(i), err)
 		}
-		body.WriteString(code)
+	}
+	var body strings.Builder
+	for i := range h.Steps {
+		body.WriteString(code[i])
+		body.WriteString(x.featLines[i]) // empty unless a later step refers to a feature
 	}
 
 	var hs []string
@@ -118,7 +124,7 @@ func ExportGo(h *History, o ExportOptions) ([]byte, error) {
 	}
 	fmt.Fprintf(&out, "\treturn map[string]*%s.Solid{\n", x.imports[modPath+"/solid"])
 	for _, b := range res.Bodies {
-		e := expr{x.vars[b.Step], res.Steps[b.Step].value.Type()}
+		e := expr{code: x.vars[b.Step], t: res.Steps[b.Step].value.Type()}
 		e, err := x.fit(e, solidType)
 		if err != nil {
 			return nil, fmt.Errorf("export: body %s: %w", b.Name, err)
@@ -142,6 +148,16 @@ const modPath = "github.com/snowbldr/fluent-sdfx"
 type expr struct {
 	code string
 	t    reflect.Type
+	on   string // for a feature (featType), the expression of its solid
+}
+
+// xfeats writes the feature set of an expression, when one is asked for.
+type xfeats struct {
+	code func() (string, error)
+}
+
+func noXfeats(why string) *xfeats {
+	return &xfeats{func() (string, error) { return "", fmt.Errorf("%s", why) }}
 }
 
 type exporter struct {
@@ -160,6 +176,10 @@ type exporter struct {
 	helpers    map[string]bool
 	i          int
 	input      *expr // the current step's input, for inline anchors
+	wantDir    bool  // the vector being written is a direction
+	feats      []*xfeats
+	featVars   []string // the variable holding a step's features, once used
+	featLines  []string // the statement declaring it
 }
 
 func (x *exporter) label(i int) string { return x.res.Steps[i].label() }
@@ -188,6 +208,8 @@ func (x *exporter) pkg(p string) string {
 	switch p {
 	case "solid", "shape", "sculpt", "anchor", "obj", "layout", "plane":
 		full = modPath + "/" + p
+	case "feature":
+		full = modPath + "/anchor/feature"
 	case "v3", "v2", "v3i", "v2i", "p2":
 		full = modPath + "/vec/" + p
 	case "sdf":
@@ -249,21 +271,21 @@ func (x *exporter) declareParams() {
 			switch len(parts) {
 			case 3:
 				fmt.Fprintf(&vars, "\t%s = %s.XYZ(%s)\n", id, x.pkg("v3"), strings.Join(parts, ", "))
-				x.params[n] = expr{id, vec3Type}
+				x.params[n] = expr{code: id, t: vec3Type}
 			case 2:
 				fmt.Fprintf(&vars, "\t%s = %s.XY(%s)\n", id, x.pkg("v2"), strings.Join(parts, ", "))
-				x.params[n] = expr{id, vec2Type}
+				x.params[n] = expr{code: id, t: vec2Type}
 			}
 		case string:
 			fmt.Fprintf(&consts, "\t%s = %q\n", id, v)
-			x.params[n] = expr{id, stringType}
+			x.params[n] = expr{code: id, t: stringType}
 		case bool:
 			fmt.Fprintf(&consts, "\t%s = %v\n", id, v)
-			x.params[n] = expr{id, reflect.TypeOf(true)}
+			x.params[n] = expr{code: id, t: reflect.TypeOf(true)}
 		default:
 			if f, ok := toFloat(v); ok {
 				fmt.Fprintf(&consts, "\t%s = %s\n", id, num(f))
-				x.params[n] = expr{id, untypedNum}
+				x.params[n] = expr{code: id, t: untypedNum}
 			}
 		}
 	}
@@ -302,21 +324,24 @@ func (x *exporter) step(i int) (string, error) {
 		if info.input >= 0 && x.declared[info.input] {
 			fmt.Fprintf(&b, "\t%s := %s // off in the history: passes its input\n", v, x.useVar(info.input))
 			x.declared[i] = true
+			x.feats[i] = x.stepFeats(info.input)
 			return b.String(), nil
 		}
 		return "", nil
 	}
-	x.input = nil
+	x.input, x.wantDir = nil, false
 	var in *expr
+	var inFeats *xfeats
 	if s.Anchor == nil {
 		if s.On != "" {
-			e, err := x.ref(s.On)
+			e, f, err := x.refFeats(s.On)
 			if err != nil {
 				return "", err
 			}
-			in = &e
+			in, inFeats = &e, f
 		} else if info.input >= 0 {
-			e := expr{x.useVar(info.input), x.typeOf(info.input)}
+			inFeats = x.stepFeats(info.input)
+			e := expr{code: x.useVar(info.input), t: x.typeOf(info.input)}
 			in = &e
 		}
 	}
@@ -325,7 +350,7 @@ func (x *exporter) step(i int) (string, error) {
 	if s.Anchor != nil {
 		var surf *expr
 		if s.Anchor.On == "" && info.input >= 0 {
-			surf = &expr{x.useVar(info.input), x.typeOf(info.input)}
+			surf = &expr{code: x.useVar(info.input), t: x.typeOf(info.input)}
 		}
 		e, err := x.anchor(s.Anchor, surf)
 		if err != nil {
@@ -343,16 +368,23 @@ func (x *exporter) step(i int) (string, error) {
 	var err error
 	if method {
 		recv := *in
+		if recv.t == featType {
+			if recv, err = x.fit(recv, anchoredT); err != nil {
+				return "", err
+			}
+		}
 		mt, recvExpr, ok := methodOf(recv, s.Op)
 		if !ok {
 			return "", fmt.Errorf("no method %s on %s", s.Op, typeName(recv.t))
 		}
 		fnType = mt
-		args, err = x.args(x.sigParams(recv.t, s.Op), mt, 1, s.Args)
+		key := methodKey(recvExpr, s.Op)
+		args, err = x.args(key, x.sigParams(recv.t, s.Op), mt, 1, s.Args)
 		if err != nil {
 			return "", err
 		}
 		call = x.callExpr(recvExpr.code+"."+s.Op, mt, args)
+		inFeats = x.nextFeats(inFeats, key, &recvExpr, args, call)
 	} else {
 		c, ok := lookupFunc(s.Op)
 		if !ok {
@@ -372,18 +404,20 @@ func (x *exporter) step(i int) (string, error) {
 			}
 			first, start = []expr{f}, 1
 		}
-		args, err = x.args(c.params, fnType, start, s.Args)
+		args, err = x.args(c.key, c.params, fnType, start, s.Args)
 		if err != nil {
 			return "", err
 		}
-		call = x.callExpr(name, fnType, append(first, args...))
+		all := append(first, args...)
+		call = x.callExpr(name, fnType, all)
+		inFeats = x.nextFeats(inFeats, c.key, nil, all, call)
 	}
 	cur := call
 	if s.Mirror != "" {
 		// The op's result is the mirrored call's input, so it gets a name.
 		first := x.ident(v + "Unmirrored")
 		fmt.Fprintf(&b, "\t%s := %s\n", first, call.code)
-		cur = expr{first, call.t}
+		cur = expr{code: first, t: call.t}
 		axis := strings.ToUpper(s.Mirror)
 		mirrored := make([]expr, len(args))
 		for k, a := range args {
@@ -391,15 +425,16 @@ func (x *exporter) step(i int) (string, error) {
 			switch a.t {
 			case vec3Type:
 				x.helpers["mirror"+axis] = true
-				mirrored[k] = expr{"mirror" + axis + "(" + a.code + ")", vec3Type}
+				mirrored[k] = expr{code: "mirror" + axis + "(" + a.code + ")", t: vec3Type}
 			case vec3sType:
 				x.helpers["mirror"+axis+"s"] = true
-				mirrored[k] = expr{"mirror" + axis + "s(" + a.code + ")", vec3sType}
+				mirrored[k] = expr{code: "mirror" + axis + "s(" + a.code + ")", t: vec3sType}
 			}
 		}
 		if method {
 			mt, recvExpr, _ := methodOf(cur, s.Op)
 			cur = x.callExpr(recvExpr.code+"."+s.Op, mt, mirrored)
+			inFeats = x.nextFeats(inFeats, methodKey(recvExpr, s.Op), &recvExpr, mirrored, cur)
 		} else {
 			c, _ := lookupFunc(s.Op)
 			name, _ := x.funcName(c)
@@ -407,7 +442,9 @@ func (x *exporter) step(i int) (string, error) {
 			if err != nil {
 				return "", err
 			}
-			cur = x.callExpr(name, fnType, append([]expr{f}, mirrored...))
+			all := append([]expr{f}, mirrored...)
+			cur = x.callExpr(name, fnType, all)
+			inFeats = x.nextFeats(inFeats, c.key, nil, all, cur)
 		}
 	}
 	for k, t := range s.Then {
@@ -415,12 +452,15 @@ func (x *exporter) step(i int) (string, error) {
 		if !ok {
 			return "", fmt.Errorf("then[%d]: no method %s on %s", k, t.Op, typeName(cur.t))
 		}
-		targs, err := x.args(x.sigParams(cur.t, t.Op), mt, 1, t.Args)
+		key := methodKey(recvExpr, t.Op)
+		targs, err := x.args(key, x.sigParams(cur.t, t.Op), mt, 1, t.Args)
 		if err != nil {
 			return "", fmt.Errorf("then[%d]: %w", k, err)
 		}
 		cur = x.callExpr(recvExpr.code+"."+t.Op, mt, targs)
+		inFeats = x.nextFeats(inFeats, key, &recvExpr, targs, cur)
 	}
+	x.feats[i] = x.onVar(inFeats, cur.code, v)
 	if s.Mirror != "" {
 		fmt.Fprintf(&b, "\t%s := %s // mirrored in %s\n", v, cur.code, s.Mirror)
 	} else {
@@ -428,6 +468,96 @@ func (x *exporter) step(i int) (string, error) {
 	}
 	x.declared[i] = true
 	return b.String(), nil
+}
+
+// onVar writes f with the step's variable in place of the expression that
+// was assigned to it, so a placement is not worked out twice.
+func (x *exporter) onVar(f *xfeats, code, v string) *xfeats {
+	if f == nil || !strings.Contains(code, "(") {
+		return f
+	}
+	return &xfeats{func() (string, error) {
+		s, err := f.code()
+		if err == nil && strings.Contains(s, code) {
+			s, x.used[v] = strings.ReplaceAll(s, code, v), true
+		}
+		return s, err
+	}}
+}
+
+// stepFeats is the feature set of step i: its variable, declared after the
+// step the first time something asks for it.
+func (x *exporter) stepFeats(i int) *xfeats {
+	return &xfeats{func() (string, error) {
+		if x.featVars[i] != "" {
+			return x.featVars[i], nil
+		}
+		if x.feats[i] == nil {
+			return "", fmt.Errorf("%s has no features", x.label(i))
+		}
+		code, err := x.feats[i].code()
+		if err != nil {
+			return "", err
+		}
+		x.featVars[i] = x.ident(x.vars[i] + "Features")
+		x.featLines[i] = fmt.Sprintf("\t%s := %s\n", x.featVars[i], code)
+		return x.featVars[i], nil
+	}}
+}
+
+// nextFeats is feats.next as code: the features of out, which the call
+// named by key made from recv (nil for a function) and args.
+func (x *exporter) nextFeats(f *xfeats, key string, recv *expr, args []expr, out expr) *xfeats {
+	r, why := ruleFor(key, out.t)
+	if f == nil && r != makes {
+		r, why = loses, "what it was made from has no features"
+	}
+	list := func(es ...expr) string {
+		var parts []string
+		for _, e := range es {
+			parts = append(parts, e.code)
+		}
+		return strings.Join(parts, ", ")
+	}
+	op := key[strings.LastIndex(key, ".")+1:]
+	switch r {
+	case makes:
+		if recv != nil {
+			args = append([]expr{*recv}, args...)
+		}
+		fn := runtime.FuncForPC(reflect.ValueOf(ctors[key].fn).Pointer()).Name()
+		return &xfeats{func() (string, error) {
+			return x.pkg("feature") + fn[strings.LastIndex(fn, "."):] + "(" + list(args...) + ")", nil
+		}}
+	case turns, moves:
+		return &xfeats{func() (string, error) {
+			s, err := f.code()
+			if err != nil {
+				return "", err
+			}
+			if r == turns {
+				return s + "." + op + "(" + list(args...) + ")", nil
+			}
+			if out.t == placeType {
+				return s + ".Moved(" + out.code + ".Moved)", nil
+			}
+			return s + ".Moved(" + out.code + ")", nil
+		}}
+	case passes:
+		return f
+	}
+	return noXfeats(why)
+}
+
+// methodKey is callable.key for a method on an expression.
+func methodKey(recv expr, name string) string { return typeKey(recv.t) + "." + name }
+
+// fieldKey is memberKey for a field of an expression.
+func fieldKey(e expr, name string) string {
+	if key := methodKey(e, name); key != "solid.Placement.Moved" && key != "solid.AnchoredSolid.Solid" {
+		return key
+	}
+	return "solid.Placement.Solid"
 }
 
 func (x *exporter) typeOf(i int) reflect.Type { return x.res.Steps[i].value.Type() }
@@ -466,7 +596,7 @@ func methodOf(recv expr, name string) (reflect.Type, expr, bool) {
 		}
 	}
 	if t == gridType {
-		return methodOf(expr{recv.code + ".Solid()", solidType}, name)
+		return methodOf(expr{code: recv.code + ".Solid()", t: solidType}, name)
 	}
 	return nil, recv, false
 }
@@ -495,16 +625,22 @@ func (x *exporter) callExpr(fn string, t reflect.Type, args []expr) expr {
 		x.helpers["must"] = true
 		code = "must(" + code + ")"
 	}
-	return expr{code, t.Out(0)}
+	return expr{code: code, t: t.Out(0)}
 }
 
 // args converts a step's args to expressions, in parameter order from
 // start, as the evaluator's call does.
-func (x *exporter) args(params []string, t reflect.Type, start int, raw any) ([]expr, error) {
+func (x *exporter) args(key string, params []string, t reflect.Type, start int, raw any) ([]expr, error) {
 	n := t.NumIn()
 	nonVar := n
 	if t.IsVariadic() {
 		nonVar = n - 1
+	}
+	saved := x.wantDir
+	defer func() { x.wantDir = saved }()
+	value := func(raw any, k int, pt reflect.Type) (expr, error) {
+		x.wantDir = k < len(params) && isDirection(key, params[k])
+		return x.value(raw, pt)
 	}
 	var out []expr
 	add := func(e expr) {
@@ -522,7 +658,7 @@ func (x *exporter) args(params []string, t reflect.Type, start int, raw any) ([]
 		}
 		if n-start == 1 && !t.IsVariadic() && isParamStruct(t.In(start)) {
 			if _, named := lookupArg(m, params[start]); !named {
-				e, err := x.value(m, t.In(start))
+				e, err := value(m, start, t.In(start))
 				if err != nil {
 					return nil, err
 				}
@@ -531,17 +667,17 @@ func (x *exporter) args(params []string, t reflect.Type, start int, raw any) ([]
 			}
 		}
 		for k := start; k < n; k++ {
-			key, ok := lookupArg(m, params[k])
+			name, ok := lookupArg(m, params[k])
 			if k >= nonVar {
 				if !ok {
 					continue
 				}
-				list, isList := m[key].([]any)
+				list, isList := m[name].([]any)
 				if !isList {
-					list = []any{m[key]}
+					list = []any{m[name]}
 				}
 				for _, v := range list {
-					e, err := x.value(v, t.In(k).Elem())
+					e, err := value(v, k, t.In(k).Elem())
 					if err != nil {
 						return nil, err
 					}
@@ -552,7 +688,7 @@ func (x *exporter) args(params []string, t reflect.Type, start int, raw any) ([]
 			if !ok {
 				return nil, fmt.Errorf("missing %s", params[k])
 			}
-			e, err := x.value(m[key], t.In(k))
+			e, err := value(m[name], k, t.In(k))
 			if err != nil {
 				return nil, err
 			}
@@ -565,7 +701,7 @@ func (x *exporter) args(params []string, t reflect.Type, start int, raw any) ([]
 			if k >= nonVar {
 				pt = t.In(n - 1).Elem()
 			}
-			e, err := x.value(v, pt)
+			e, err := value(v, k, pt)
 			if err != nil {
 				return nil, err
 			}
@@ -587,11 +723,14 @@ func (x *exporter) value(raw any, t reflect.Type) (expr, error) {
 			return x.fit(p, t)
 		}
 		if t.Kind() == reflect.String {
-			return expr{strconv.Quote(r), t}, nil
+			return expr{code: strconv.Quote(r), t: t}, nil
 		}
 		e, err := x.ref(r)
 		if err != nil {
 			return expr{}, err
+		}
+		if e.t == featType && t == vec3Type && x.wantDir {
+			return expr{code: e.code + ".Dir", t: t}, nil
 		}
 		return x.fit(e, t)
 	case map[string]any:
@@ -605,7 +744,7 @@ func (x *exporter) value(raw any, t reflect.Type) (expr, error) {
 				return expr{}, err
 			}
 			saved := x.input
-			args, err := x.args(c.params, c.fn.Type(), 0, r["args"])
+			args, err := x.args(c.key, c.params, c.fn.Type(), 0, r["args"])
 			x.input = saved
 			if err != nil {
 				return expr{}, fmt.Errorf("%s: %w", op, err)
@@ -628,7 +767,7 @@ func (x *exporter) value(raw any, t reflect.Type) (expr, error) {
 			if err != nil {
 				return e, err
 			}
-			return expr{"&" + e.code, t}, nil
+			return expr{code: "&" + e.code, t: t}, nil
 		}
 		if t.Kind() == reflect.Struct {
 			var keys []string
@@ -642,13 +781,14 @@ func (x *exporter) value(raw any, t reflect.Type) (expr, error) {
 				if !ok {
 					return expr{}, fmt.Errorf("a %s has no field %s", typeName(t), k)
 				}
+				x.wantDir = isDirection(typeName(t), f.Name)
 				e, err := x.value(r[k], f.Type)
 				if err != nil {
 					return expr{}, err
 				}
 				fields = append(fields, f.Name+": "+e.code)
 			}
-			return expr{x.typeExpr(t) + "{" + strings.Join(fields, ", ") + "}", t}, nil
+			return expr{code: x.typeExpr(t) + "{" + strings.Join(fields, ", ") + "}", t: t}, nil
 		}
 		return expr{}, fmt.Errorf("want a %s, got a map", typeName(t))
 	case []any:
@@ -662,9 +802,9 @@ func (x *exporter) value(raw any, t reflect.Type) (expr, error) {
 				parts = append(parts, e.code)
 			}
 			if t == vec3Type {
-				return expr{x.pkg("v3") + ".XYZ(" + strings.Join(parts, ", ") + ")", t}, nil
+				return expr{code: x.pkg("v3") + ".XYZ(" + strings.Join(parts, ", ") + ")", t: t}, nil
 			}
-			return expr{x.pkg("v2") + ".XY(" + strings.Join(parts, ", ") + ")", t}, nil
+			return expr{code: x.pkg("v2") + ".XY(" + strings.Join(parts, ", ") + ")", t: t}, nil
 		}
 		if t.Kind() == reflect.Slice || t.Kind() == reflect.Array {
 			var parts []string
@@ -675,30 +815,46 @@ func (x *exporter) value(raw any, t reflect.Type) (expr, error) {
 				}
 				parts = append(parts, e.code)
 			}
-			return expr{x.typeExpr(t) + "{" + strings.Join(parts, ", ") + "}", t}, nil
+			return expr{code: x.typeExpr(t) + "{" + strings.Join(parts, ", ") + "}", t: t}, nil
 		}
 		return expr{}, fmt.Errorf("want a %s, got a list", typeName(t))
 	case bool:
-		return expr{strconv.FormatBool(r), t}, nil
+		return expr{code: strconv.FormatBool(r), t: t}, nil
 	}
 	f, ok := toFloat(raw)
 	if !ok {
 		return expr{}, fmt.Errorf("cannot use %v", raw)
 	}
-	return expr{num(f), t}, nil
+	return expr{code: num(f), t: t}, nil
 }
 
 // ref is the expression for a reference: a step's variable and members.
 func (x *exporter) ref(r string) (expr, error) {
+	e, _, err := x.refFeats(r)
+	return e, err
+}
+
+// refFeats is ref, with the features of the value.
+func (x *exporter) refFeats(r string) (expr, *xfeats, error) {
 	parts := strings.Split(r, ".")
 	j, ok := x.names[parts[0]]
 	if !ok || j >= x.i {
-		return expr{}, fmt.Errorf("no earlier step %s", parts[0])
+		return expr{}, nil, fmt.Errorf("no earlier step %s", parts[0])
 	}
-	e := expr{x.useVar(j), x.typeOf(j)}
+	e, feats := expr{code: x.useVar(j), t: x.typeOf(j)}, x.stepFeats(j)
 	for _, m := range parts[1:] {
+		if e.t == featType {
+			t := vec3Type
+			if m == "Radius" {
+				t = floatType
+			}
+			e, feats = expr{code: e.code + "." + m, t: t}, nil
+			continue
+		}
 		if mt, recv, ok := methodOf(e, m); ok && mt.NumIn() == 1 && mt.NumOut() == 1 {
-			e = expr{recv.code + "." + m + "()", mt.Out(0)}
+			next := expr{code: recv.code + "." + m + "()", t: mt.Out(0)}
+			feats = x.nextFeats(feats, methodKey(recv, m), &recv, nil, next)
+			e = next
 			continue
 		}
 		st := e.t
@@ -707,32 +863,49 @@ func (x *exporter) ref(r string) (expr, error) {
 		}
 		f, ok := st.FieldByName(m)
 		if !ok {
-			return expr{}, fmt.Errorf("%s: no %s", r, m)
+			on, err := x.fit(e, solidType)
+			if err != nil || feats == nil {
+				return expr{}, nil, fmt.Errorf("%s: no %s", r, m)
+			}
+			set, err := feats.code()
+			if err != nil {
+				return expr{}, nil, fmt.Errorf("%s: %w", r, err)
+			}
+			e = expr{code: fmt.Sprintf("%s.At(%q)", set, m), t: featType, on: on.code}
+			continue
 		}
-		e = expr{e.code + "." + m, f.Type}
+		next := expr{code: e.code + "." + m, t: f.Type}
+		feats = x.nextFeats(feats, fieldKey(e, m), &e, nil, next)
+		e = next
 	}
-	return e, nil
+	return e, feats, nil
 }
 
 // fit converts an expression to type t, as the evaluator's assign does.
 func (x *exporter) fit(e expr, t reflect.Type) (expr, error) {
 	switch {
 	case e.t == untypedNum:
-		return expr{e.code, t}, nil
+		return expr{code: e.code, t: t}, nil
+	case e.t == featType && t == vec3Type:
+		return expr{code: e.code + ".Pos", t: t}, nil
+	case e.t == featType && t == anchoredT:
+		return expr{code: fmt.Sprintf("%s.AnchoredSolid{Solid: %s, Point: %s.Pos}", x.pkg("solid"), e.on, e.code), t: t}, nil
+	case e.t == featType && (t == solidType || t == sdf3Type):
+		return expr{code: e.on, t: solidType}, nil
 	case e.t.AssignableTo(t):
 		return e, nil
 	case t == vec3Type && e.t == anchoredT:
-		return expr{e.code + ".Point", t}, nil
+		return expr{code: e.code + ".Point", t: t}, nil
 	case t == vec3Type && e.t == pointType:
-		return expr{e.code + ".Pos", t}, nil
+		return expr{code: e.code + ".Pos", t: t}, nil
 	case e.t == gridType && (t == solidType || t == sdf3Type):
-		return expr{e.code + ".Solid()", solidType}, nil
+		return expr{code: e.code + ".Solid()", t: solidType}, nil
 	case e.t == anchoredT && t == solidType:
-		return expr{e.code + ".Solid", t}, nil
+		return expr{code: e.code + ".Solid", t: t}, nil
 	case e.t.Kind() >= reflect.Int && e.t.Kind() <= reflect.Float64 && t == floatType:
-		return expr{"float64(" + e.code + ")", t}, nil
+		return expr{code: "float64(" + e.code + ")", t: t}, nil
 	case e.t.Kind() == reflect.Func && t.Kind() == reflect.Func && e.t.ConvertibleTo(t):
-		return expr{x.typeExpr(t) + "(" + e.code + ")", t}, nil
+		return expr{code: x.typeExpr(t) + "(" + e.code + ")", t: t}, nil
 	}
 	return expr{}, fmt.Errorf("a %s where a %s is wanted", typeName(e.t), typeName(t))
 }
@@ -753,6 +926,9 @@ func (x *exporter) anchor(d *AnchorDef, surf *expr) (expr, error) {
 	if err != nil {
 		return expr{}, err
 	}
+	saved := x.wantDir
+	defer func() { x.wantDir = saved }()
+	x.wantDir = false
 	a := x.pkg("anchor")
 	var code string
 	switch {
@@ -762,7 +938,9 @@ func (x *exporter) anchor(d *AnchorDef, surf *expr) (expr, error) {
 			return expr{}, err
 		}
 		if d.Ray.Dir != nil {
+			x.wantDir = true
 			dir, err := x.value(d.Ray.Dir, vec3Type)
+			x.wantDir = false
 			if err != nil {
 				return expr{}, err
 			}
@@ -789,7 +967,7 @@ func (x *exporter) anchor(d *AnchorDef, surf *expr) (expr, error) {
 		x.helpers["offset"] = true
 		code = fmt.Sprintf("offset(%s, %s)", code, off.code)
 	}
-	return expr{code, pointType}, nil
+	return expr{code: code, t: pointType}, nil
 }
 
 // typeExpr is the Go spelling of a type, importing its package.

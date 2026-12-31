@@ -25,6 +25,7 @@ import (
 	"math"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -81,10 +82,16 @@ func main() {
 	preview := flag.Int("preview", 90, "mesh resolution while dragging")
 	bakeEvery := flag.Int("bake-every", 8, "sample the form onto a grid after this many pulls in a row (0 never)")
 	bakeCells := flag.Int("bake", 128, "grid resolution of a bake")
+	cacheDir := flag.String("cache", defaultCacheDir(), "directory that keeps baked grids between runs; empty for none")
 	flag.Parse()
 
 	s := &server{path: *path, cells: *cells, previewCells: *preview, meshVersion: -1,
-		rt: history.NewRuntime(history.Options{BakeEvery: *bakeEvery, BakeCells: *bakeCells})}
+		rt: history.NewRuntime(history.Options{BakeEvery: *bakeEvery, BakeCells: *bakeCells, CacheDir: *cacheDir})}
+	if st := s.rt.CacheStats(); st.Error != "" {
+		log.Printf("baked grids are not kept: %s", st.Error)
+	} else if st.Dir != "" {
+		log.Printf("baked grids are kept in %s", st.Dir)
+	}
 	if h, err := history.Load(*path); err == nil {
 		s.hist = h
 	} else if old, lerr := legacy(*path); lerr == nil {
@@ -125,6 +132,17 @@ func main() {
 
 	log.Printf("sculptui: http://%s  (history: %s)", *addr, *path)
 	log.Fatal(http.ListenAndServe(*addr, mux))
+}
+
+// defaultCacheDir is this tool's folder in the user's cache directory
+// (~/Library/Caches, ~/.cache), outside any repository, or none when the
+// system names no such place.
+func defaultCacheDir() string {
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(dir, "fluent-sdfx", "sculptui")
 }
 
 // watch reloads the history when the file changes under us: a hand edit,
@@ -204,7 +222,7 @@ func (s *server) handleMesh(w http.ResponseWriter, _ *http.Request) {
 	s.meshMu.Lock()
 	defer s.meshMu.Unlock()
 	if s.meshVersion != v {
-		s.meshBytes, s.meshInfo = s.meshOf(h, s.cells)
+		s.meshBytes, s.meshInfo = meshOf(time.Now(), s.rt.Eval(h), s.cells)
 		s.meshVersion = v
 	}
 	writeMesh(w, s.meshBytes, s.meshInfo, v)
@@ -214,7 +232,8 @@ func (s *server) handleMesh(w http.ResponseWriter, _ *http.Request) {
 // resolution: the live view while a drag is under way or a step's form is
 // being edited. The body is the full step list to show; the runtime's
 // cache means only the steps that differ, and those after them, are
-// evaluated.
+// evaluated. A drag asks many times a second, so what it makes is kept in
+// memory and not written to the cache directory.
 func (s *server) handlePreview(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Steps []history.Step `json:"steps"`
@@ -232,7 +251,7 @@ func (s *server) handlePreview(w http.ResponseWriter, r *http.Request) {
 		writeMesh(w, nil, meshInfo{Error: err.Error()}, v)
 		return
 	}
-	b, info := s.meshOf(h, s.previewCells)
+	b, info := meshOf(time.Now(), s.rt.Preview(h), s.previewCells)
 	writeMesh(w, b, info, v)
 }
 
@@ -324,11 +343,9 @@ func (s *server) handleStart(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// meshOf evaluates the history and meshes its bodies with cells on the
-// longest side of their bounds.
-func (s *server) meshOf(h *history.History, cells int) ([]byte, meshInfo) {
-	t0 := time.Now()
-	res := s.rt.Eval(h)
+// meshOf meshes an evaluation's bodies with cells on the longest side of
+// their bounds. t0 is when the evaluation began.
+func meshOf(t0 time.Time, res *history.Result, cells int) ([]byte, meshInfo) {
 	var info meshInfo
 	for _, st := range res.Steps {
 		if st.Status == history.Failed || st.Status == history.Blocked {

@@ -23,6 +23,9 @@ type OpInfo struct {
 	// Input is set when a function's first parameter is a form that an
 	// omitted `on` fills with the previous step.
 	Input string `json:"input,omitempty"`
+	// Features are the feature anchors a constructor's result can have; a
+	// name ending in N is numbered from 1 (HoleN: Hole1, Hole2).
+	Features []string `json:"features,omitempty"`
 }
 
 // ParamInfo is one parameter.
@@ -42,7 +45,7 @@ func Palette() []OpInfo {
 	for _, name := range funcNames() {
 		c, _ := lookupFunc(name)
 		info := describeFunc(name, c.fn.Type(), c.params, c.doc, 0)
-		info.Kind, info.Registered = "function", c.reg != nil
+		info.Kind, info.Registered, info.Features = "function", c.reg != nil, ctors[name].names
 		if t := c.fn.Type(); t.NumIn() > 0 && formType(t.In(0)) && !(t.IsVariadic() && t.NumIn() == 1) {
 			info.Input = c.params[0]
 		}
@@ -63,7 +66,7 @@ func Palette() []OpInfo {
 			}
 			// The method's type includes the receiver as its first parameter.
 			info := describeFunc(m.Name, m.Type, append([]string{"recv"}, s.params...), s.doc, 1)
-			info.Kind, info.Receiver = "method", rk
+			info.Kind, info.Receiver, info.Features = "method", rk, ctors[rk+"."+m.Name].names
 			out = append(out, info)
 		}
 	}

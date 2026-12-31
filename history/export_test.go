@@ -45,9 +45,19 @@ func TestExportCompilesAndIsCongruent(t *testing.T) {
 	if testing.Short() {
 		t.Skip("compiles a program per history")
 	}
-	for _, name := range []string{"figure", "ornament", "cluster", "kitchen", "registered"} {
+	for _, name := range []string{"figure", "ornament", "cluster", "kitchen", "registered", "features", "constructors"} {
 		t.Run(name, func(t *testing.T) {
 			h := load(t, "testdata/"+name+".yaml")
+			if name == "constructors" {
+				// A ball on every feature of every constructor, so the export
+				// has to make and follow each set.
+				for _, a := range NewRuntime(Options{}).Eval(h).Anchors() {
+					if a.Feature != "" {
+						h.Steps = append(h.Steps, Step{Name: "at_" + strings.ReplaceAll(a.Ref, ".", "_"), Op: "solid.Sphere", Args: []any{1},
+							Then: []Call{{Op: "Translate", Args: []any{a.Ref}}}})
+					}
+				}
+			}
 			src, err := ExportGo(h, ExportOptions{Source: name + ".yaml"})
 			if err != nil {
 				t.Fatal(err)

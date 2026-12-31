@@ -13,14 +13,19 @@
 //
 // A step names its op (solid.Sphere, sculpt.Pull, or a method such as
 // Translate on its input), its args by parameter name or by position, and
-// optionally a name other steps refer to it by. Nothing else: no
+// optionally a name other steps refer to it by. A name also reaches the
+// geometry the step made: the anchors of its box (plate.Top) and the
+// features its constructor knows (boss.Axis, plate.TopFace; package
+// anchor/feature), which follow the solid through every transform and move
+// when a param changes. Nothing else: no
 // arithmetic, no control flow. Anything procedural is a Go function
 // registered with Register, which a history then calls like any other op.
 //
 // The runtime caches each step by a hash of its definition and of every
 // step it depends on, so evaluating again after an edit recomputes only
 // the edited step and what follows. Provenance (by, from) is not part of
-// the hash. Errors are per step: ok, error (with a message that names the
+// the hash. Options.CacheDir keeps the grids among the results on disk, for
+// the next run. Errors are per step: ok, error (with a message that names the
 // fix), blocked (something it needs failed or does not exist), or off.
 //
 // Palette describes every op for a UI or an agent's tool list, from the

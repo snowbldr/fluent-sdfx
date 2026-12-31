@@ -1,0 +1,95 @@
+# Every constructor with feature anchors, once or more, so the feature table
+# is checked against what each one gives (TestEveryConstructorsFeatures).
+params:
+  arrow: 12
+steps:
+  - {name: profile, op: shape.Rect, args: {size: [8, 6], round: 0}}
+  - {name: disc, op: shape.Circle, args: [2], then: [{op: Translate, args: [[6, 0]]}]}
+  - {name: thread, op: shape.ISOThread, args: {radius: 5, pitch: 1, external: true}}
+  - {name: box, op: solid.Box, args: {size: [10, 20, 30], round: 1}}
+  - {name: capsule, op: solid.Capsule, args: [20, 4]}
+  - {name: cone, op: solid.Cone, args: [10, 6, 3, 0.5]}
+  - {name: spike, op: solid.Cone, args: [10, 6, 0, 0]}
+  - {name: cylinder, op: solid.Cylinder, args: [20, 4, 1]}
+  - {name: sphere, op: solid.Sphere, args: [5]}
+  - {name: torus, op: solid.Torus, args: [17, 2]}
+  - {name: frustum, op: solid.PyramidFrustum, args: [10, 4, 8]}
+  - {name: extrude, op: solid.Extrude, args: {profile: profile, height: 12}}
+  - {name: extrudeRounded, op: solid.ExtrudeRounded, on: profile, args: {height: 12, round: 1}}
+  - {name: twist, op: solid.TwistExtrude, on: profile, args: {height: 12, twistDeg: 40}}
+  - {name: scaled, op: solid.ScaleExtrude, on: profile, args: {height: 12, scale: [0.5, 0.7]}}
+  - {name: scaleTwist, op: solid.ScaleTwistExtrude, on: profile, args: {height: 12, twistDeg: 30, scale: [0.5, 0.7]}}
+  - {name: loft, op: solid.Loft, args: [profile, disc, 12, 0]}
+  - {name: screw, op: solid.Screw, on: thread, args: {height: 12, start: 0, pitch: 1, num: 1}}
+  - {name: revolve, op: solid.Revolve, on: disc}
+  - {name: revolveAngle, op: solid.RevolveAngle, on: disc, args: [200]}
+  - {name: helix, op: solid.SweepHelix, args: [profile, 12, 2, 40, true]}
+  - {name: mExtrude, op: Extrude, on: profile, args: [12]}
+  - {name: mExtrudeRounded, op: ExtrudeRounded, on: profile, args: [12, 1]}
+  - {name: mTwist, op: TwistExtrude, on: profile, args: [12, 40]}
+  - {name: mScaled, op: ScaleExtrude, on: profile, args: [12, [0.5, 0.7]]}
+  - {name: mScaleTwist, op: ScaleTwistExtrude, on: profile, args: [12, 30, [0.5, 0.7]]}
+  - {name: mLoft, op: LoftTo, on: profile, args: [disc, 12, 0]}
+  - {name: mScrew, op: Screw, on: thread, args: [12, 0, 1, 1]}
+  - {name: mRevolve, op: Revolve, on: disc}
+  - {name: mRevolveAngle, op: RevolveAngle, on: disc, args: [200]}
+  - {name: mHelix, op: SweepHelix, on: profile, args: [12, 2, 40, true]}
+  - {name: through, op: Through, on: profile, args: {target: box, dir: [1, 0, 1], pad: 1}}
+  - {name: angle, op: obj.Angle3D, args: {X: {Length: 20, Thickness: 2}, Y: {Length: 14, Thickness: 3}, RootRadius: 1, Length: 10}}
+  - {name: arrow3, op: obj.Arrow3D, args: {Axis: [30, 1], Head: [5, 2], Tail: [5, 2], Style: cb}}
+  - {name: directed, op: obj.DirectedArrow3D, args: {p: {Axis: [$arrow, 1], Head: [5, 2], Tail: [5, 2], Style: cb}, head: [10, 20, 30], tail: [1, 2, 3]}}
+  - {name: axes, op: obj.Axes3D, args: [[-10, -20, 0], [30, 40, 50]]}
+  - {name: bolt, op: obj.Bolt, args: {Thread: M8x1.25, Style: hex, TotalLength: 30, ShankLength: 5}}
+  - {name: nut, op: obj.Nut, args: {Thread: M5x0.8, Style: hex}}
+  - {name: threaded, op: obj.ThreadedCylinder, args: {Height: 12, Diameter: 10, Thread: M5x0.8}}
+  - {name: circle, op: obj.BoltCircle3D, args: [10, 2, 15, 5]}
+  - {name: chamfered, op: obj.ChamferedHole3D, args: [20, 2, 1]}
+  - {name: sunk, op: obj.CounterSunkHole3D, args: [20, 2]}
+  - {name: bored, op: obj.CounterBoredHole3D, args: [20, 2, 4, 5]}
+  - {name: keyed, op: obj.KeyedHole3D, args: {Diameter: 10, KeySize: 0.7, NumKeys: 1, Thickness: 3}}
+  - {name: panelHole, op: obj.PanelHole3D, args: {Diameter: 6, Thickness: 3, Indent: [2, 1, 1], Offset: 5}}
+  - {name: grille, op: obj.CircleGrille3D, args: {HoleDiameter: 2, GrilleDiameter: 30, RadialSpacing: 0.4, TangentialSpacing: 0.4, Thickness: 2}}
+  - name: drain
+    op: obj.DrainCover
+    args: {WallDiameter: 60, WallHeight: 10, WallThickness: 2, WallDraft: 0.05, OuterWidth: 5, InnerWidth: 2, CoverThickness: 3, GrateNumber: 6, GrateWidth: 2, GrateDraft: 0.05, CrossBarWidth: 1, CrossBarWeb: true}
+  - name: display
+    op: obj.Display
+    args: {p: {Window: [40, 30], Rounding: 2, Supports: [50, 40], SupportHeight: 4, SupportDiameter: 5, HoleDiameter: 2, Offset: [1, 2], Thickness: 2}, negative: false}
+  - name: displayCut
+    op: obj.Display
+    args: {p: {Window: [40, 30], Rounding: 2, Supports: [50, 40], SupportHeight: 4, SupportDiameter: 5, HoleDiameter: 2, Offset: [1, 2], Thickness: 2}, negative: true}
+  - name: arm
+    op: obj.DroneMotorArm
+    args: {MotorSize: [28, 18], MotorMount: [20, 20, 3], RotorCavity: [24, 2], WallThickness: 2, SideClearance: 1, MountHeight: 1.4, ArmHeight: 0.9, ArmLength: 30}
+  - name: socket
+    op: obj.DroneMotorArmSocket
+    args:
+      Arm: {MotorSize: [28, 18], MotorMount: [20, 20, 3], RotorCavity: [24, 2], WallThickness: 2, SideClearance: 1, MountHeight: 1.4, ArmHeight: 0.9, ArmLength: 30}
+      Size: [40, 34, 30]
+      Clearance: 0.3
+      Stop: 4
+  - name: panel
+    op: obj.Panel3D
+    args: {Size: [70, 90], CornerRadius: 5, HoleDiameter: 3.5, HoleMargin: [5, 5, 5, 5], HolePattern: [x, x, x, x], Thickness: 3, Ridge: [2, 2]}
+  - {name: rack, op: obj.EuroRackPanel3D, args: {U: 3, HP: 10, CornerRadius: 1.5, Thickness: 2, Ridge: true}}
+  - {name: gridBase, op: obj.GridfinityBase, args: {Size: {X: 2, Y: 1}, Magnet: true, Hole: true}}
+  - {name: gridBody, op: obj.GridfinityBody, args: {Size: {X: 2, Y: 1, Z: 3}}}
+  - {name: hex, op: obj.Hex3D, args: [5, 4, 0.3]}
+  - {name: hexHead, op: obj.HexHead3D, args: [5, 4, tb]}
+  - {name: keyway, op: obj.Keyway3D, args: {ShaftRadius: 5, KeyRadius: 4, KeyWidth: 1.5, ShaftLength: 10}}
+  - {name: knurl, op: obj.Knurl3D, args: {Length: 10, Radius: 6, Pitch: 1.5, Height: 0.3, ThetaDeg: 45}}
+  - {name: knurledHead, op: obj.KnurledHead3D, args: [6, 4, 1.2]}
+  - {name: pipe, op: obj.Pipe3D, args: [8, 6, 25]}
+  - {name: stdPipe, op: obj.StdPipe3D, args: ["sch40:1", mm, 40]}
+  - name: tee
+    op: obj.PipeConnector3D
+    args: {Length: 25, OuterRadius: 8, InnerRadius: 6, RecessDepth: 10, RecessWidth: 1, Configuration: [true, true, true, true, true, true]}
+  - {name: stdTee, op: obj.StdPipeConnector3D, args: ["sch40:1", mm, 60, [true, true, true, true, true, true]]}
+  - name: servo
+    op: obj.Servo3D
+    args: {Body: [40.2, 20, 36.5], Mount: [54, 18, 2.5], Hole: [48, 10], MountOffset: 26, ShaftOffset: 14, ShaftLength: 4, ShaftRadius: 3, HoleRadius: 2}
+  - {name: spring, op: obj.Spring3D, args: {Width: 20, Height: 6, WallThickness: 1, Diameter: 5, NumSections: 4, Boss: [5, 5]}}
+  - {name: standoff, op: obj.Standoff3D, args: {PillarHeight: 10, PillarDiameter: 6, HoleDepth: 8, HoleDiameter: 3, NumberWebs: 4, WebHeight: 4, WebDiameter: 8, WebWidth: 1}}
+  - {name: truncated, op: obj.TruncRectPyramid3D, args: {Size: [40, 30, 10], BaseAngleDeg: 70, BaseRadius: 6, RoundRadius: 1}}
+  - {name: washer, op: obj.Washer3D, args: {Thickness: 2, InnerRadius: 4, OuterRadius: 8}}
+  - {name: bounds, op: Solid, on: box.Bounds}
