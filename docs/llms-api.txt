@@ -620,6 +620,8 @@ Constants and variables:
 - `validate.Unknown` — Unknown means the two screw-invariance errors were too close to call.
 
 Functions:
+- `validate.AirTraps(pattern *solid.Solid, cellsPerMM float64, o TrapOptions) []Pocket` — AirTraps finds where a mold keeps air when it is poured.
+- `validate.AirTrapsMesh(tris []mesh.Triangle3, o TrapOptions) []Pocket` — AirTrapsMesh is AirTraps for a mesh that is already rendered, which must be watertight.
 - `validate.At(s *solid.Solid, p v3.Vec) float64` — At returns the signed distance field of s at p: negative inside material, positive in air, zero on the surface.
 - `validate.Balance(s *solid.Solid, cellsPerMM float64) BalanceReport` — Balance meshes s at cellsPerMM and reports its centre of gravity, the base it rests on and the smallest lean that tips it over, in the current frame with Z up.
 - `validate.BalanceMesh(tris []mesh.Triangle3) BalanceReport` — BalanceMesh is Balance for a mesh that is already rendered, which must be watertight.
@@ -654,11 +656,13 @@ Functions:
 - `validate.OverhangFaces(tris []mesh.Triangle3, maxAngleDeg float64) []mesh.Triangle3` — OverhangFaces returns the triangles overhanging more than maxAngleDeg — useful for visualizing problem areas (write them to their own STL and load alongside the part).
 - `validate.Overhangs(s *solid.Solid, cellsPerMM float64, o OverhangOptions) OverhangReport` — Overhangs audits s for unsupported overhangs at mesh density cellsPerMM, in the solid's current frame (minimum Z is the build plate).
 - `validate.Percentile(xs []float64, q float64) float64` — Percentile returns the q-th percentile (0..100) of xs by nearest rank on a sorted copy; NaN for an empty slice.
+- `validate.PocketVolume(ps []Pocket) float64` — PocketVolume is the pockets' volume together, in mm³.
 - `validate.Probes(s *solid.Solid, probes []Probe) []ProbeResult` — Probes evaluates every probe against s in parallel and returns one result per probe, in the same order.
 - `validate.ProbesIn(solids map[string]*solid.Solid, probes []NamedProbe) []ProbeResult` — ProbesIn evaluates each NamedProbe against solids[probe.Solid] and returns results whose Name is "solid:name".
 - `validate.RequireBounds(t testing.TB, s *solid.Solid, want v3.Box, tol float64)` — RequireBounds calls t.Errorf if s's bounding box corners differ from want by more than tol mm in any component.
 - `validate.RequireClearance(t testing.TB, a, b *solid.Solid, cellsPerMM, minGap float64)` — RequireClearance fails the test unless every surface point of a is at least minGap mm clear of b's material (g.Min >= minGap).
 - `validate.RequireCongruent(t testing.TB, a, b *solid.Solid, cellsPerMM, tol float64)` — RequireCongruent fails the test unless a and b describe the same surface within tol mm (see Congruent).
+- `validate.RequireDrains(t testing.TB, s *solid.Solid, cellsPerMM float64, o TrapOptions, maxLiquid float64)` — RequireDrains fails the test if s has a sealed hollow, or a pocket that keeps more than maxLiquid mm³ of liquid in the current frame.
 - `validate.RequireHelixHand(t testing.TB, s *solid.Solid, pitch, cellsPerMM float64, want Hand)` — RequireHelixHand fails the test unless HelixHand decides s winds the way want does — the guard against a mirrored thread shipping as a right-hand one.
 - `validate.RequireIdentical(t testing.TB, a, b *solid.Solid, pts []v3.Vec, tol float64)` — RequireIdentical compares the two fields at pts, logs the report line, and calls t.Errorf if any point differs by more than tol mm (or if pts is empty, which would otherwise pass vacuously).
 - `validate.RequireInterference(t testing.TB, a, b *solid.Solid, cellsPerMM, atLeast float64)` — RequireInterference fails the test unless a penetrates b by at least atLeast mm somewhere (g.Min <= -atLeast).
@@ -686,6 +690,8 @@ Functions:
 - `validate.SurfaceR(s *solid.Solid, deg, z, rMin, rMax float64) (float64, bool)` — SurfaceR returns the radius (mm) at which a surface is met when marching outward from the Z axis at angle deg (degrees counter-clockwise from +X seen from +Z) and height z, starting at radius rMin and stopping at rMax.
 - `validate.SurfaceZ(s *solid.Solid, x, y, zTop, zBottom float64) (float64, bool)` — SurfaceZ returns the height (mm) of the first surface met marching down (-Z) from (x, y, zTop) to zBottom — the top surface of the solid at that plan-view point.
 - `validate.Sweep(moving, fixed *solid.Solid, poses []Pose, cellsPerMM float64) SweepResult` — Sweep samples moving's surface at cellsPerMM once, transforms those points by each pose, and reads fixed's signed field at every transformed point.
+- `validate.Traps(s *solid.Solid, cellsPerMM float64, o TrapOptions) TrapReport` — Traps meshes s at cellsPerMM and finds its sealed hollows and the pockets that keep liquid or air in the current frame, Z up.
+- `validate.TrapsMesh(tris []mesh.Triangle3, o TrapOptions) TrapReport` — TrapsMesh is Traps for a mesh that is already rendered, which must be watertight.
 - `validate.Vertices(tris []mesh.Triangle3) []v3.Vec` — Vertices returns the deduplicated vertices of a triangle mesh.
 - `validate.Volume(tris []mesh.Triangle3) float64` — Volume returns the enclosed volume in mm³, computed as the sum of signed tetrahedron volumes from the origin.
 - `validate.WallThickness(s *solid.Solid, p, dir v3.Vec, max float64) (float64, bool)` — WallThickness measures the material run (mm) through p along ±dir: p must be inside material (At < 0), and the result is the distance between the two surfaces found within max mm either side.
@@ -721,6 +727,8 @@ Functions:
 
 `validate.Part` — Part is a named solid in an assembly, as passed to FitCheck and Manifest.
 
+`validate.Pocket` — Pocket is one place that keeps air or liquid.
+
 `validate.Pose` — Pose is a rigid transform applied to the moving body before its surface points are read against the fixed body: a solid.M44, applied with MulPosition, in world coordinates.
 
 `validate.Probe` — Probe is one named point in the solid's own coordinate frame together with the material state expected there: Inside true means At(s, P) must be negative (inside material), false means it must be positive (air).
@@ -733,8 +741,57 @@ Functions:
 `validate.SweepResult` — SweepResult reports the worst clearance found over a whole motion: Min is the fixed body's signed field (mm) at the worst transformed surface point of the moving body, so negative means the bodies collide there.
 - `.String() string` — String renders the sweep as one test-log line: the worst clearance, which pose and world point produced it, and how much was sampled.
 
+`validate.TrapOptions` — TrapOptions tunes the trapped air and liquid checks.
+
+`validate.TrapReport` — TrapReport is what stays where, in the solid's current frame with Z up.
+- `.String() string` — String renders the report as one test-log line.
+
 `validate.WallReport` — WallReport is the thinnest material run MinWall found: its thickness in mm, the interior sample point it was measured through, the axis it was measured along, and how many interior points were sampled.
 - `.String() string` — String returns the one-line report, e.g.
+
+### strength — Will it hold: snap clips, stress and flex, printed material figures.
+
+Constants and variables:
+- `strength.ABS` — The materials.
+- `strength.ASA` — The materials.
+- `strength.ErrLoose` — ErrLoose is a push on a piece that is not one body with the held one.
+- `strength.ErrNotHeld` — ErrNotHeld is a load whose Held misses the part.
+- `strength.ErrNotPushed` — ErrNotPushed is a load whose Pushed misses the part, or only touches what is held.
+- `strength.ErrOpen` — ErrOpen is a mesh with no inside.
+- `strength.Materials` — Materials is all of them, the usual ones first.
+- `strength.Nylon` — The materials.
+- `strength.PETG` — The materials.
+- `strength.PLA` — The materials.
+- `strength.Resin` — The materials.
+- `strength.TPU95` — The materials.
+
+Functions:
+- `strength.Bend(s *solid.Solid, l Load, o BendOptions) (*Bent, error)` — Bend meshes s and solves it under the load, in the current frame with the layers lying flat in Z.
+- `strength.BendMesh(tris []mesh.Triangle3, l Load, o BendOptions) (*Bent, error)` — BendMesh is Bend for a mesh that is already rendered.
+- `strength.RequireClip(t testing.TB, c Clip, m Material, maxUse float64)` — RequireClip fails the test if the clip is stretched past maxUse of what the material allows.
+- `strength.RequireStrong(t testing.TB, s *solid.Solid, l Load, m Material, maxUse, maxBend float64)` — RequireStrong fails the test if s uses more than maxUse of the material's strength anywhere under the load, or bends further than maxBend mm (zero to allow any).
+
+`strength.BendOptions` — BendOptions tunes the solver.
+
+`strength.Bent` — Bent is a part under a load: how each point of it moved and how hard it is stressed.
+- `.Corners() []Corner` — Corners is every corner of the grid inside the part.
+- `.Most(m Material) (float64, v3.Vec)` — Most is how far the point that moves most goes, in mm, and where it is.
+- `.Summary(m Material) string` — Summary is one line on how the part takes the load in a material.
+- `.Weakest(m Material) Weakest` — Weakest finds the most used point of the part in a material, away from where it is held and pushed.
+
+`strength.Clip` — Clip is a springy arm fixed at its root and bent at its tip: a snap hook, a battery door tab, a flexure.
+- `.Check(m Material) (ClipReport, error)` — Check works out the strain in the arm by beam theory.
+
+`strength.ClipReport` — ClipReport is what a clip takes.
+- `.String() string` — String renders the report as one test-log line.
+
+`strength.Corner` — Corner is one corner of the grid inside the part, for drawing a map of it.
+
+`strength.Load` — Load is something holding a part still and something pushing on it.
+
+`strength.Material` — Material is what a printed material takes before it gives, along its layers and across them (pulling one layer off the next, which is where prints break).
+
+`strength.Weakest` — Weakest is where a part gives first.
 
 ### support — Print supports: fins under overhangs, for a solid or an existing STL.
 

@@ -131,6 +131,36 @@ Put the part in the pose it will sit in first. A part goes over when its centre 
 
 The material is taken as solid and even. Sparse infill moves the real centre of gravity toward the skin, so leave a margin, and weigh a hollow or weighted part by hand.
 
+## What stays inside
+
+```go
+r := validate.Traps(part, 5, validate.TrapOptions{})   // r.Sealed, r.Narrow, r.Liquid, r.Air
+validate.RequireDrains(t, part, 5, validate.TrapOptions{Passage: 2, OnPlate: true}, 50)
+vents := validate.AirTraps(pattern, 5, validate.TrapOptions{})
+```
+
+`Traps` floods the space round the part and reports what the flood cannot reach or leave, in the current pose with Z up. `Sealed` is a hollow with no way out at all. `Narrow` has a way out, but one narrower than `Passage` (1 mm unless you say otherwise; thick resin wants 2 or 3). `Liquid` is open and still holds liquid: a cup, or a hollow with its drain in the wrong place. Printed in resin in this pose the same pocket pulls suction against the film. `Air` keeps its air when the part goes under. Each `Pocket` has a volume, a depth, a box and `At`, its deepest point (highest, for air), which is where a drain or a vent does the most good.
+
+`OnPlate` closes the underside with the build plate: a tube open at both ends is a suction cup there. `AirTraps` looks inside a pattern, in the pose it is poured in with the opening at the top, for the high points where a mold keeps air.
+
+A mug holds liquid, and should. The check reports; `RequireDrains` is for the parts where it matters.
+
+## Will it hold
+
+```go
+strength.RequireClip(t, strength.Clip{Length: 20, Thick: 1.5, Bend: 1.2, Repeated: true}, strength.PETG, 0.7)
+
+hang := strength.Load{Held: []v3.Box{wallFace}, Pushed: hookTip, Force: v3.Z(-20)}
+strength.RequireStrong(t, part, hang, strength.PLA, 0.3, 1)   // 30% of the strength, 1 mm of give
+bent, err := strength.Bend(part, hang, strength.BendOptions{})
+```
+
+`Clip` is the snap-fit formula for one springy arm, tapered or not: the stretch at the root against what the material takes, once or again and again. Set `Upright` when the arm stands up from the bed, because bending it then peels its layers.
+
+`Bend` cuts the part into about 150,000 bricks and finds how each moves and how hard it is pulled, with whatever is inside `Held` fixed and the force shared by whatever is inside `Pushed`. `Weakest` names the worst point and whether the plastic or the bond between the layers goes first; `Most` is how far the part gives. It takes a second or a few.
+
+Read it for where a part is weak and which of two shapes is better. It takes the part as printed solid, at room temperature, loaded once and slowly, and a real print with sparse infill, a poor bond or a knock on it is weaker. The stress right at the grip and the push is left out, and so is a sharp inside corner's real peak, which no grid catches. When `Thin` is under 3 cells, ask for more cells before believing the number. The material figures are from makers' data sheets of printed specimens, named in the source.
+
 ## Regression guards
 
 ```go

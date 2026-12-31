@@ -53,6 +53,7 @@ var packages = []struct{ name, dir, blurb string }{
 	{"plane", "plane", "Planes for cross-sections."},
 	{"obj", "obj", "Parametric parts: bolts, nuts, panels, gears, keyed holes, pipes, and more. Each takes a parameter struct."},
 	{"validate", "validate", "Geometry checks for tests: probes, mesh stats, printability."},
+	{"strength", "strength", "Will it hold: snap clips, stress and flex, printed material figures."},
 	{"support", "support", "Print supports: fins under overhangs, for a solid or an existing STL."},
 	{"render", "render", "Output formats and renderer constructors."},
 	{"mesh", "mesh", "Triangle-mesh utilities."},

@@ -364,11 +364,23 @@ validate.RequireStandsOn(t, part, 0, 0.01)
 bal := validate.Balance(part, 5)                                 // bal.Center, bal.TipDeg, bal.Toward, bal.Stands()
 validate.RequireStable(t, part, 5, 10)                           // stands, and takes a 10° lean any way
 
+// Trapped air and liquid, in the current pose with Z up. Openings under 1 mm count as closed.
+tr := validate.Traps(part, 5, validate.TrapOptions{})            // tr.Sealed, tr.Narrow, tr.Liquid (also a resin suction cup), tr.Air
+validate.RequireDrains(t, part, 5, validate.TrapOptions{Passage: 2, OnPlate: true}, 50) // resin: at most 50 mm³ stays in
+vents := validate.AirTraps(pattern, 5, validate.TrapOptions{})   // pattern in its pour pose, opening at the top: where the mold wants a vent
+
 // Moldability along a draw direction: can a mold half pull away from this?
 // The direction is an argument, so a part is scored along candidates without being rotated.
 rep := validate.Moldability(part, v3.Z(1), 5, validate.MoldOptions{})
 rep.Moldable()                                                   // no undercuts, nothing under-drafted
 validate.RequireMoldable(t, part, v3.Z(1), 5, validate.MoldOptions{}, 2.0)  // last argument is the mm² budget
+
+// Will it hold: package strength. Solid print, loaded once and slowly: for where it is weak and which shape is better, not a promise.
+clip := strength.Clip{Length: 20, Thick: 1.5, Width: 6, Bend: 1.2, Upright: false, Repeated: true}
+strength.RequireClip(t, clip, strength.PETG, 0.7)                // at most 70% of the strain PETG allows
+hang := strength.Load{Held: []v3.Box{wallFace}, Pushed: hookTip, Force: v3.Z(-20)} // N; 1 kg is 9.8
+bent, _ := strength.Bend(part, hang, strength.BendOptions{})     // bent.Weakest(strength.PLA), bent.Most(strength.PLA)
+strength.RequireStrong(t, part, hang, strength.PLA, 0.3, 1)      // at most 30% of its strength, at most 1 mm of give
 
 // Regression guards: a refactor that should change nothing, proven pointwise; a change that should be local, proven local.
 validate.RequireIdentical(t, before, after, validate.GridPoints(before.Bounds().Box, 1), 1e-6)

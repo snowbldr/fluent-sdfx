@@ -78,6 +78,7 @@ fluent-sdfx/
 ├── render/     Output formats (STL, 3MF, DXF, SVG, PNG)
 ├── mesh/       Triangle-mesh utilities
 ├── validate/   Mesh validation: watertight, volume, overhang, *testing.T helpers
+├── strength/   Will it hold: snap clips, stress and flex
 ├── plane/      Plane helpers for cross-sections
 ├── units/      Constants and unit conversions
 ├── vec/        Vector types (v2, v3, v2i, v3i, p2)

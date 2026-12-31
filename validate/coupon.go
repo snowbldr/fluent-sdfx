@@ -81,11 +81,20 @@ func Components(s *solid.Solid, cellsPerMM float64) int {
 	return couponComponents(tris)
 }
 
-// couponComponents counts vertex-connected components of a triangle mesh by
+// couponComponents counts the bodies of a triangle mesh.
+func couponComponents(tris []mesh.Triangle3) int {
+	n := 0
+	for _, c := range couponBodies(tris) {
+		n = max(n, c+1)
+	}
+	return n
+}
+
+// couponBodies numbers each triangle's vertex-connected component, from 0, by
 // union-find over vertices quantised to couponQuantum, so two triangles
 // meeting at a shared corner join even if the renderer emitted the corner
 // with a last-bit difference.
-func couponComponents(tris []mesh.Triangle3) int {
+func couponBodies(tris []mesh.Triangle3) []int {
 	const couponQuantum = 1e-6 // mm
 	type key struct{ x, y, z int64 }
 	quant := func(p v3.Vec) key {
@@ -132,16 +141,24 @@ func couponComponents(tris []mesh.Triangle3) int {
 		}
 	}
 
-	for _, t := range tris {
+	first := make([]int, len(tris))
+	for i, t := range tris {
 		a, b, c := id(t[0]), id(t[1]), id(t[2])
+		first[i] = a
 		union(a, b)
 		union(a, c)
 	}
-	roots := make(map[int]struct{}, 8)
-	for i := range parent {
-		roots[find(i)] = struct{}{}
+	number := make(map[int]int, 8)
+	for i, v := range first {
+		root := find(v)
+		n, ok := number[root]
+		if !ok {
+			n = len(number)
+			number[root] = n
+		}
+		first[i] = n
 	}
-	return len(roots)
+	return first
 }
 
 // RequireOneBody fails the test when s renders as anything other than a
