@@ -588,17 +588,14 @@ func TestWithFinsLeavesASupportedPartAlone(t *testing.T) {
 	}
 }
 
-func TestCurvedUndersideGetsSpokesThatKeepTheGap(t *testing.T) {
+func TestCurvedUndersideGetsFinsThatKeepTheGap(t *testing.T) {
 	// A ball on the plate: everything below its 45 degree line overhangs,
-	// and the fins radiate from under it, following the curve.
+	// and the fins under it follow the curve.
 	part := solid.Sphere(10).ZeroZ()
 	pieces := partFins(part, FinOptions{TinePitch: -1, PadMargin: -1})
 	fins := solidOf(pieces)
 	if fins == nil {
 		t.Fatal("a ball on the plate got no fins")
-	}
-	if n := count(pieces, isWall); n < 4 {
-		t.Errorf("%d fins under a ball, want at least 4 spokes", n)
 	}
 	if d, at := closest(part, fins, 0.1); d < 0.2-0.02 || d > 0.2+0.1 {
 		t.Errorf("fins come within %.3f mm of the ball at %v, want the 0.2 gap", d, at)
@@ -624,8 +621,7 @@ func TestMeshColumnReadsShellsThatShareAPlane(t *testing.T) {
 func walls(pieces []piece) (out []piece, ends [][2]v3.Vec) {
 	for _, p := range pieces {
 		if isWall(p) {
-			a, b := p.secs[0], p.secs[len(p.secs)-1]
-			out, ends = append(out, p), append(ends, [2]v3.Vec{p.world(a.al, 0, 0), p.world(b.al, 0, 0)})
+			out, ends = append(out, p), append(ends, [2]v3.Vec{p.at(0, false, 0), p.at(len(p.secs)-1, false, 0)})
 		}
 	}
 	return out, ends
@@ -664,13 +660,18 @@ func TestRingGetsFinsRoundThreeQuartersOfIt(t *testing.T) {
 	// (2/3)(20^3 - 5^3)/(20^2 - 5^2) = 14, round three quarters of the way:
 	// a closed ring of fin could not be pulled out.
 	part := solid.Cylinder(22, 5, 0).Translate(v3.Z(11)).Union(solid.Cylinder(3, 20, 0).Translate(v3.Z(20.5)))
-	_, ends := walls(partFins(part, FinOptions{PadMargin: -1}))
-	if len(ends) < 12 {
-		t.Fatalf("%d pieces of fin under the disc, want a bent fin of many", len(ends))
+	pieces := partFins(part, FinOptions{PadMargin: -1})
+	ws, _ := walls(pieces)
+	// Three quarters of 2 pi 14 is 66: two arcs of 30 with a 1.5 break, and
+	// at most a short third. Each is one wall that turns with the ring.
+	if len(ws) < 2 || len(ws) > 3 {
+		t.Fatalf("%d walls under the disc, want 2 or 3 arcs", len(ws))
 	}
 	total := 0.0
-	for _, e := range ends {
-		for _, q := range e {
+	for _, w := range ws {
+		long := 0.0
+		for i := range w.secs {
+			q := w.at(i, false, 0)
 			if r := math.Hypot(q.X, q.Y); math.Abs(r-14) > 0.5 {
 				t.Errorf("a fin passes %.2f from the stem's axis, want 14", r)
 			}
@@ -678,12 +679,103 @@ func TestRingGetsFinsRoundThreeQuartersOfIt(t *testing.T) {
 			if a := math.Atan2(q.Y, q.X) * 180 / math.Pi; a > 95 && a < 175 {
 				t.Errorf("a fin stands at %.0f degrees, in the quarter left open", a)
 			}
+			if i > 0 {
+				long += q.Sub(w.at(i-1, false, 0)).Length()
+			}
 		}
-		total += math.Hypot(e[1].X-e[0].X, e[1].Y-e[0].Y)
+		if long > 30.6 {
+			t.Errorf("an arc is %.1f long, want no more than 30", long)
+		}
+		total += long
 	}
-	// Three quarters of 2 pi 14 is 66, less two 1.5 breaks.
 	if total < 58 || total > 66 {
 		t.Errorf("the fins are %.1f long together, want about 63", total)
+	}
+	// One foot under each arc, turning with it. The fins are 18.8 tall, so
+	// the foot reaches 0.12 x 18.8 = 2.26 each side: from 11.74 to 16.26 off
+	// the axis, all the way along.
+	var feet []piece
+	for _, p := range pieces {
+		if isFoot(p) {
+			feet = append(feet, p)
+		}
+	}
+	if len(feet) != len(ws) {
+		t.Fatalf("%d feet under %d arcs, want one each", len(feet), len(ws))
+	}
+	for _, f := range feet {
+		for i := range f.secs {
+			in, out := f.at(i, false, 0), f.at(i, true, 0)
+			ri, ro := math.Hypot(in.X, in.Y), math.Hypot(out.X, out.Y)
+			if ri > ro {
+				ri, ro = ro, ri
+			}
+			if math.Abs(ri-11.74) > 0.5 || math.Abs(ro-16.26) > 0.5 {
+				t.Errorf("a foot's edges pass %.2f and %.2f from the axis, want 11.74 and 16.26", ri, ro)
+			}
+		}
+	}
+}
+
+func TestBentPieceKeepsItsThicknessRoundCorners(t *testing.T) {
+	// A wall 2 thick and 5 tall along a line that turns 90 degrees in three
+	// steps of 30, each leg 10 long, and a foot 6 wide and 1 tall under it.
+	// Mitred, a strip along a bent line covers its width times the line's
+	// length exactly: 2 x 5 x 40 = 400 and 6 x 1 x 40 = 240.
+	f := &finder{}
+	path := [][2]float64{{0, 0}}
+	for i := 0; i < 4; i++ {
+		a := float64(i) * math.Pi / 6
+		last := path[len(path)-1]
+		path = append(path, [2]float64{last[0] + 10*math.Cos(a), last[1] + 10*math.Sin(a)})
+	}
+	f.follow(path)
+	sts := []station{{rib{u: 0}, 0}, {rib{u: 10}, 1}, {rib{u: 20}, 2}, {rib{u: 30}, 3}, {rib{u: 40}, 0}}
+	var wall, foot []section
+	for _, s := range sts {
+		wall = append(wall, section{s.u, 0, s.u, 5})
+		foot = append(foot, section{s.u, -3, s.u, 3})
+	}
+	for _, c := range []struct {
+		p    piece
+		want float64
+	}{
+		{piece{secs: wall, half: 1, bend: f.frames(sts, 0)}, 400},
+		{piece{secs: foot, flat: true, z0: 0, z1: 1, bend: f.frames(sts, 0)}, 240},
+	} {
+		tris := c.p.tris()
+		vol := 0.0
+		edges := map[[2][3]float64]int{}
+		for _, tr := range tris {
+			vol += tr[0].Dot(tr[1].Cross(tr[2])) / 6
+			for k := 0; k < 3; k++ {
+				a, b := tr[k], tr[(k+1)%3]
+				edges[[2][3]float64{{a.X, a.Y, a.Z}, {b.X, b.Y, b.Z}}]++
+				edges[[2][3]float64{{b.X, b.Y, b.Z}, {a.X, a.Y, a.Z}}]--
+			}
+		}
+		if math.Abs(vol-c.want) > 1e-6 {
+			t.Errorf("the shell holds %.4f mm3, want %v", vol, c.want)
+		}
+		for e, n := range edges {
+			if n != 0 {
+				t.Fatalf("the shell is open along %v", e)
+			}
+		}
+		// The field is the same shape: inside at the outside of the second
+		// corner, where straight blocks would leave a notch, and not past it.
+		s := c.p.solid()
+		o, n := c.p.bend[2].o, c.p.bend[2].n
+		reach := 1.0
+		if c.p.flat {
+			reach = 3
+		}
+		z := 0.5
+		in := v3.XYZ(o.X-0.98*reach*n.X, o.Y-0.98*reach*n.Y, z)
+		out := v3.XYZ(o.X-1.02*reach*n.X, o.Y-1.02*reach*n.Y, z)
+		if !validate.Inside(s, in) || validate.Inside(s, out) {
+			t.Errorf("the field's outside corner is not where the shell's is: inside at %v %v, at %v %v", in, validate.Inside(s, in), out, validate.Inside(s, out))
+		}
 	}
 }
 

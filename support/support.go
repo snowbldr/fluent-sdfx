@@ -252,8 +252,8 @@ func (f *finder) dir(u float64) (cos, sin float64) {
 	return d[0], d[1]
 }
 
-// stretch is a straight piece of a fin: all of a straight one, one segment
-// of a bent one.
+// stretch is a straight fin's wall: where it starts, the way it runs and
+// its ribs.
 type stretch struct {
 	o    v2.Vec
 	ang  float64
@@ -265,36 +265,7 @@ func (f *finder) stretches(r finRun) []stretch {
 	if f.path == nil {
 		return []stretch{{v2.XY(-r.v*f.sin, r.v*f.cos), f.ang, 0, r.ribs}}
 	}
-	first, last := r.ribs[0].u, r.ribs[len(r.ribs)-1].u
-	var out []stretch
-	for i, d := range f.dirs {
-		lo, hi := f.at[i], f.at[i+1]
-		if i == 0 {
-			lo = math.Inf(-1)
-		}
-		if i == len(f.dirs)-1 {
-			hi = math.Inf(1)
-		}
-		if hi <= first || lo >= last {
-			continue
-		}
-		var ribs []rib
-		if lo > first {
-			ribs = append(ribs, r.at(lo))
-		}
-		for _, b := range r.ribs {
-			if b.u > lo && b.u < hi {
-				ribs = append(ribs, b)
-			}
-		}
-		if hi < last {
-			ribs = append(ribs, r.at(hi))
-		}
-		if len(ribs) > 1 {
-			out = append(out, stretch{v2.XY(f.path[i][0]-r.v*d[1], f.path[i][1]+r.v*d[0]), math.Atan2(d[1], d[0]), f.at[i], ribs})
-		}
-	}
-	return out
+	return nil // a bent fin is built whole, by bent
 }
 
 // needs lists the faces on one vertical line that a fin may stand under:
@@ -923,18 +894,22 @@ func (f *finder) runsAlong(us []float64, v, h float64) []finRun {
 func (f *finder) pieces(r finRun) []piece {
 	o := f.o
 	var out []piece
-	for _, st := range f.stretches(r) {
-		secs := make([]section, len(st.ribs))
-		for i, b := range st.ribs {
-			secs[i] = section{b.u - st.off, b.bot, b.u - st.off, b.top}
-		}
-		out = append(out, piece{o: st.o, ang: st.ang, secs: thinSections(secs), half: o.Thickness / 2})
-		switch {
-		case o.Foot <= 0:
-		case f.wedge:
-			out = append(out, f.wedgeFoot(r, st.o)...)
-		default:
-			out = append(out, f.feet(st, r.v)...)
+	if f.path != nil {
+		out = f.bent(r)
+	} else {
+		for _, st := range f.stretches(r) {
+			secs := make([]section, len(st.ribs))
+			for i, b := range st.ribs {
+				secs[i] = section{b.u - st.off, b.bot, b.u - st.off, b.top}
+			}
+			out = append(out, piece{o: st.o, ang: st.ang, secs: thinSections(secs), half: o.Thickness / 2})
+			switch {
+			case o.Foot <= 0:
+			case f.wedge:
+				out = append(out, f.wedgeFoot(r, st.o)...)
+			default:
+				out = append(out, f.feet(st, r.v)...)
+			}
 		}
 	}
 	at := *f
@@ -1010,6 +985,162 @@ func (f *finder) feet(st stretch, v float64) []piece {
 		i = max(j, i+1)
 	}
 	return out
+}
+
+// station is a rib of a bent fin, and the corner of the fin's line it
+// stands on, if it stands on one.
+type station struct {
+	rib
+	corner int // index into the line's points; 0 for none
+}
+
+// bent builds a fin along a bent line: one wall that turns with the line,
+// mitred at each corner, and under each run of it that has room one foot
+// that turns the same way.
+func (f *finder) bent(r finRun) []piece {
+	n := len(r.ribs)
+	if n < 2 {
+		return nil
+	}
+	first, last := r.ribs[0].u, r.ribs[n-1].u
+	var sts []station
+	next := 1
+	for next < len(f.path)-1 && f.at[next] <= first {
+		next++
+	}
+	for _, b := range r.ribs {
+		for next < len(f.path)-1 && f.at[next] < last && f.at[next] <= b.u {
+			if f.at[next] < b.u {
+				sts = append(sts, station{r.at(f.at[next]), next})
+			} else {
+				sts = append(sts, station{b, next})
+				b.u = math.Inf(-1)
+			}
+			next++
+		}
+		if !math.IsInf(b.u, -1) {
+			sts = append(sts, station{b, 0})
+		}
+	}
+
+	wall := make([]section, len(sts))
+	for i, s := range sts {
+		wall[i] = section{s.u, s.bot, s.u, s.top}
+	}
+	wall, at := thinBent(wall, sts)
+	out := []piece{{secs: wall, half: f.o.Thickness / 2, bend: f.frames(at, r.v)}}
+	if f.o.Foot <= 0 {
+		return out
+	}
+
+	clear := func(b rib) bool {
+		if !b.onBed {
+			return false
+		}
+		reach, height := f.footOf(b)
+		for _, dv := range [2]float64{-reach - sideClear, reach + sideClear} {
+			x, y := f.xy(b.u, r.v+dv)
+			if s := f.col(x, y); len(s) > 0 && s[0].lo < f.bed+height+f.o.Gap {
+				return false
+			}
+		}
+		return true
+	}
+	for i := 0; i < len(sts); {
+		if !clear(sts[i].rib) {
+			i++
+			continue
+		}
+		_, height := f.footOf(sts[i].rib)
+		var secs []section
+		j := i
+		for ; j < len(sts) && clear(sts[j].rib); j++ {
+			reach, hj := f.footOf(sts[j].rib)
+			if hj != height {
+				break
+			}
+			right, left := f.room(sts[j].corner, r.v)
+			secs = append(secs, section{sts[j].u, -math.Min(reach, right), sts[j].u, math.Min(reach, left)})
+		}
+		if len(secs) > 1 {
+			secs, at := thinBent(secs, sts[i:j])
+			out = append(out, piece{secs: secs, flat: true, z0: f.bed, z1: f.bed + height, bend: f.frames(at, r.v)})
+		}
+		i = max(j, i+1)
+	}
+	return out
+}
+
+// thinBent thins the sections between a bent fin's corners and leaves the
+// corners in, since the fin turns there whatever its outline does.
+func thinBent(secs []section, sts []station) ([]section, []station) {
+	var out []section
+	var at []station
+	from := 0
+	for i := 1; i < len(secs); i++ {
+		if sts[i].corner == 0 && i < len(secs)-1 {
+			continue
+		}
+		kept := thinSections(secs[from : i+1])
+		if from > 0 {
+			kept = kept[1:]
+		}
+		for _, s := range kept {
+			k := from
+			for sts[k].u != s.al {
+				k++
+			}
+			out, at = append(out, s), append(at, sts[k])
+		}
+		from = i
+	}
+	return out, at
+}
+
+// mitreMost is the longest a mitre's way across may be, in thicknesses: a
+// line that all but doubles back would send its corner off to infinity.
+const mitreMost = 4.0
+
+// frames places a bent fin's sections: square to the line between corners,
+// and on the mitre at a corner.
+func (f *finder) frames(sts []station, v float64) []frame {
+	out := make([]frame, len(sts))
+	for i, s := range sts {
+		if c := s.corner; c > 0 {
+			a, b := f.dirs[c-1], f.dirs[c]
+			nx, ny := -(a[1] + b[1]), a[0]+b[0]
+			k := 1 / math.Max(1+a[0]*b[0]+a[1]*b[1], 2/mitreMost)
+			n := v2.XY(nx*k, ny*k)
+			out[i] = frame{v2.XY(f.path[c][0]+v*n.X, f.path[c][1]+v*n.Y), n}
+			continue
+		}
+		x, y := f.xy(s.u, v)
+		c, sn := f.dir(s.u)
+		out[i] = frame{v2.XY(x, y), v2.XY(-sn, c)}
+	}
+	return out
+}
+
+// room is how far a foot may reach to the right and to the left of the fin
+// at a corner of its line. On the inside of the turn the foot's edge is
+// shorter than the line; reaching further than half of what the shorter
+// stretch next to the corner allows, it would cross itself.
+func (f *finder) room(corner int, v float64) (right, left float64) {
+	right, left = math.Inf(1), math.Inf(1)
+	if corner == 0 {
+		return
+	}
+	a, b := f.dirs[corner-1], f.dirs[corner]
+	sin, cos := a[0]*b[1]-a[1]*b[0], a[0]*b[0]+a[1]*b[1]
+	tan := math.Abs(sin) / (1 + math.Max(cos, -0.99)) // of half the turn
+	if tan < 1e-9 {
+		return
+	}
+	most := 0.5 * math.Min(f.at[corner]-f.at[corner-1], f.at[corner+1]-f.at[corner]) / tan
+	if sin > 0 {
+		return right, math.Max(0, most-v)
+	}
+	return math.Max(0, most+v), left
 }
 
 // at interpolates the fin's rib at u, clamped to the fin's ends.

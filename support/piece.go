@@ -32,6 +32,31 @@ type piece struct {
 	flat   bool
 	half   float64 // upright: half the thickness across
 	z0, z1 float64 // flat: the vertical extent
+	bend   []frame // a piece along a bent line: where each section stands, in place of o and ang
+}
+
+// frame places one section of a bent piece: the point of the piece's middle
+// line it stands on, and the way across the piece there. At a corner of the
+// line n splits the corner and is as much longer than 1 as keeps the piece
+// its thickness on both sides of it, so the two sides meet in a mitre.
+type frame struct{ o, n v2.Vec }
+
+// at is a corner of section i in world coordinates: its low or high edge,
+// at depth e through the thickness.
+func (p piece) at(i int, high bool, e float64) v3.Vec {
+	s := p.secs[i]
+	a, b := s.al, s.bl
+	if high {
+		a, b = s.ah, s.bh
+	}
+	if p.bend == nil {
+		return p.world(a, b, e)
+	}
+	fr := p.bend[i]
+	if p.flat {
+		return v3.XYZ(fr.o.X+b*fr.n.X, fr.o.Y+b*fr.n.Y, e)
+	}
+	return v3.XYZ(fr.o.X+e*fr.n.X, fr.o.Y+e*fr.n.Y, b)
 }
 
 // world maps a point of the outline (a, b) at depth e through the
@@ -63,8 +88,8 @@ func (p piece) tris() []*sdf.Triangle3 {
 		out = append(out, &t)
 	}
 	quad := func(a, b, c, d v3.Vec) { tri(a, b, c); tri(a, c, d) }
-	lo := func(i int, e float64) v3.Vec { return p.world(p.secs[i].al, p.secs[i].bl, e) }
-	hi := func(i int, e float64) v3.Vec { return p.world(p.secs[i].ah, p.secs[i].bh, e) }
+	lo := func(i int, e float64) v3.Vec { return p.at(i, false, e) }
+	hi := func(i int, e float64) v3.Vec { return p.at(i, true, e) }
 	n := len(p.secs)
 	for i := 0; i+1 < n; i++ {
 		quad(lo(i, e0), lo(i+1, e0), hi(i+1, e0), hi(i, e0)) // one face of the outline
@@ -90,6 +115,9 @@ func (p piece) tris() []*sdf.Triangle3 {
 
 // solid is the piece as a field.
 func (p piece) solid() *solid.Solid {
+	if p.bend != nil {
+		return p.bentSolid()
+	}
 	var pts []v2.Vec
 	add := func(a, b float64) {
 		q := v2.XY(a, b)
@@ -115,6 +143,73 @@ func (p piece) solid() *solid.Solid {
 		s = s.RotateX(90)
 	}
 	return s.RotateZ(p.ang * 180 / math.Pi).Translate(v3.XYZ(p.o.X, p.o.Y, 0))
+}
+
+// bentSolid is a bent piece as a field. A flat one is its plan outline
+// pushed up. An upright one is built a stretch at a time: the stretch's plan
+// outline, mitred ends and all, cut to the stretch's outline in height.
+func (p piece) bentSolid() *solid.Solid {
+	plan := func(pts []v3.Vec, z0, z1 float64) *solid.Solid {
+		var flat []v2.Vec
+		for _, q := range pts {
+			if n := len(flat); n > 0 && math.Hypot(flat[n-1].X-q.X, flat[n-1].Y-q.Y) < 1e-9 {
+				continue
+			}
+			flat = append(flat, v2.XY(q.X, q.Y))
+		}
+		return shape.Polygon(flat).Extrude(z1 - z0).Translate(v3.Z((z0 + z1) / 2))
+	}
+	n := len(p.secs)
+	if p.flat {
+		var pts []v3.Vec
+		for i := 0; i < n; i++ {
+			pts = append(pts, p.at(i, false, 0))
+		}
+		for i := n - 1; i >= 0; i-- {
+			pts = append(pts, p.at(i, true, 0))
+		}
+		return plan(pts, p.z0, p.z1)
+	}
+	var out []*solid.Solid
+	for i := 0; i+1 < n; i++ {
+		// A run of sections all the same height is one outline pushed up.
+		j := i
+		for j+1 < n && p.secs[j+1].bl == p.secs[i].bl && p.secs[j+1].bh == p.secs[i].bh {
+			j++
+		}
+		if j > i {
+			var pts []v3.Vec
+			for k := i; k <= j; k++ {
+				pts = append(pts, p.at(k, false, -p.half))
+			}
+			for k := j; k >= i; k-- {
+				pts = append(pts, p.at(k, false, p.half))
+			}
+			out = append(out, plan(pts, p.secs[i].bl, p.secs[i].bh))
+			i = j - 1
+			continue
+		}
+		a, b := p.bend[i].o, p.bend[i+1].o
+		l := math.Hypot(b.X-a.X, b.Y-a.Y)
+		if l < 1e-9 {
+			continue
+		}
+		s, t := p.secs[i], p.secs[i+1]
+		z0, z1 := math.Min(s.bl, t.bl), math.Max(s.bh, t.bh)
+		// The height outline is run on past both ends at its own slope, far
+		// enough to cover the mitres, and the plan outline cuts it back. At
+		// the outside of a mitre this is the slope times a fraction of the
+		// thickness off the mesh's height: far less than a layer.
+		ext := 2 * p.half
+		lerp := func(k float64) section {
+			return section{k * l, s.bl + k*(t.bl-s.bl), k * l, s.bh + k*(t.bh-s.bh)}
+		}
+		high := piece{o: a, ang: math.Atan2(b.Y-a.Y, b.X-a.X), half: 3 * p.half,
+			secs: []section{lerp(-ext / l), lerp(1 + ext/l)}}
+		quad := []v3.Vec{p.at(i, false, -p.half), p.at(i+1, false, -p.half), p.at(i+1, false, p.half), p.at(i, false, p.half)}
+		out = append(out, plan(quad, z0-1, z1+1).Intersect(high.solid()))
+	}
+	return solid.UnionAll(out...)
 }
 
 func solidOf(pieces []piece) *solid.Solid {
